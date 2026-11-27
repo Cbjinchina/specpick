@@ -261,5 +261,43 @@ check('翻不成规则时不硬造', unsure.hards.length === 0 && unsure.fields.
 check('null 不炸', HS(null, cur).hards.length === 0);
 check('不传现有字段也不炸', HS({ hards: [{ field: 'x', op: '<=', value: 1, label: 'x' }] }).hards.length === 0);
 
+/* ---------- 第八节：游戏皮肤这类虚拟物品 ---------- */
+console.log('\n— 游戏皮肤（跨游戏，档位是中文词）');
+
+const skin = S({
+  fields: [
+    { key: 'rarity', label: '稀有度', rule: 'rank|higher|span', weight: 5,
+      ranks: '勇者,史诗,传说,典藏,无双', why: '越高越少见' },
+    { key: 'limited', label: '是否限定', rule: 'rank|higher|span', weight: 4,
+      ranks: ['常驻', '限时返场', '已绝版'] },
+    { key: 'movement', label: '回城特效', rule: 'rank|higher|span', weight: 2, ranks: '无,有' },
+    { key: 'price_cny', label: '价格', rule: 'number|lower|log', weight: 3 }
+  ]
+}, []);
+check('中文档位按逗号拆开', skin.fields[0].ranks.length === 5 && skin.fields[0].ranks[4] === '无双',
+  JSON.stringify(skin.fields[0] && skin.fields[0].ranks));
+check('数组形式的档位照收', skin.fields[1].ranks.join('/') === '常驻/限时返场/已绝版',
+  JSON.stringify(skin.fields[1] && skin.fields[1].ranks));
+check('rank 字段的 type 是 rank', skin.fields.every(f => f.type === 'rank' || f.type === 'number'),
+  skin.fields.map(f => f.type).join(','));
+check('两档的「有 / 无」也留得住', skin.fields[2].ranks.length === 2,
+  JSON.stringify(skin.fields[2] && skin.fields[2].ranks));
+check('皮肤的权重不被改动', skin.fields[0].weight === 5 && skin.fields[1].weight === 4);
+
+const noRanks = S({ fields: [{ key: 'rarity', label: '稀有度', rule: 'rank|higher|span', weight: 4 }] }, []);
+check('模型忘了给档位词时退回低/中/高',
+  noRanks.fields[0].ranks.join('/') === '低/中/高', JSON.stringify(noRanks.fields[0].ranks));
+
+const tooManyRanks = S({ fields: [{ key: 'rarity', label: '稀有度', rule: 'rank|higher|span', weight: 4,
+  ranks: 'a,b,c,d,e,f,g,h,i,j,k' }] }, []);
+check('档位最多 8 个，别让下拉框炸掉', tooManyRanks.fields[0].ranks.length === 8,
+  String(tooManyRanks.fields[0].ranks.length));
+
+const skinHard = S({ fields: [
+    { key: 'limited', label: '是否限定', rule: 'rank|higher|span', weight: 4, ranks: '常驻,限时,绝版' }
+  ], hards: [{ field: 'limited', op: '==', value: '已绝版', label: '只要绝版' }] }, []);
+check('档位也能进硬条件', skinHard.hards.length === 1 && skinHard.hards[0].field === 'limited',
+  JSON.stringify(skinHard.hards));
+
 console.log('\n共 ' + (pass + fail) + ' 项 · 通过 ' + pass + ' · 失败 ' + fail);
 process.exit(fail ? 1 : 0);

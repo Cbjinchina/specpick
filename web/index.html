@@ -88,6 +88,9 @@ button.del{color:var(--warn);background:transparent;border-color:transparent;pad
 .aiplan .ap-act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .aiplan .ap-note{font-size:12px;color:var(--muted);min-width:0}
 .aiplan .ap-note:empty{display:none}
+.aiplan .ap-tpl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;
+  padding-top:10px;border-top:1px dashed var(--line)}
+.aiplan .ap-tplcap{font-size:12px;color:var(--muted)}
 button.mini.go{background:linear-gradient(180deg,#1c7d5a,#125a41);border-color:#125a41;color:#fff}
 button.mini.go:hover{background:linear-gradient(180deg,#1b7a58,#0f4f39);border-color:#0f4f39;color:#fff}
 button.mini.go[disabled]{opacity:.55}
@@ -105,6 +108,16 @@ button.mini.go[disabled]{opacity:.55}
 .plan .pl-rule{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:0 7px;white-space:nowrap}
 .plan .pl-w{font-size:11.5px;color:var(--accent);white-space:nowrap}
 .plan .pl-why{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:3px}
+.plan .pl-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.plan .pl-pickline{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;cursor:pointer;grid-column:1}
+.plan .pl-pick{width:16px;height:16px;min-height:0;max-height:16px;padding:0;margin:0;flex:0 0 16px;
+  border:1px solid var(--line);border-radius:4px;background:var(--card);accent-color:var(--accent);cursor:pointer;transform:translateY(1px)}
+.plan .pl-ranks{font-size:11.5px;color:var(--muted);background:var(--chip);border-radius:6px;padding:1px 6px}
+.plan .pl-wbox{grid-column:2;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.plan .pl-wl{font-size:11.5px;color:var(--muted)}
+.plan .pl-w{height:26px;min-height:0;padding:1px 4px;font-size:12px;border-radius:7px}
+.plan .pl-why,.plan .pl-hard,.plan .pl-note,.plan .pl-traps{grid-column:1 / -1}
+.plan .pl-hint{font-size:11.5px;color:var(--muted);margin-top:8px}
 .plan .pl-hard{font-size:12.5px;line-height:1.7;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
 .plan .pl-hard b{color:var(--text)}
 .plan .pl-cap2{display:block;font-size:11.5px;color:var(--muted);margin-bottom:1px}
@@ -867,6 +880,12 @@ footer .mini{margin-top:4px}
           <button class="mini go" id="btnAiPlan" type="button">✦ AI 定比较项</button>
           <span class="ap-note" id="aiPlanNote">写一句话再点，比如「27 寸显示器」</span>
         </div>
+        <div class="ap-tpl">
+          <span class="ap-tplcap">不想等 AI 或打不开 AI，用现成模板：</span>
+          <button class="mini" type="button" data-tpl="skin_bind">游戏皮肤 · 绑账号</button>
+          <button class="mini" type="button" data-tpl="skin_trade">游戏皮肤 · 能交易</button>
+          <button class="mini" type="button" data-tpl="digital">数码硬件</button>
+        </div>
         <div id="aiPlanOut"></div>
       </div>
 
@@ -1100,7 +1119,7 @@ footer .mini{margin-top:4px}
   手填的数据只留在本机浏览器、不上传；只有你主动选的那张截图会发给看图模型做识别，不保存。
   不用 API Key、不抓商品；换设备时用「导出备份 / 导入备份」搬走。
   <div style="margin-top:10px"><button class="mini" id="btnGuideOpen">显示 3 步新手引导</button></div>
-  <p class="sub" id="buildTag">v2026.11.27 10:20 · 营养表扩到 159 种（USDA 数据），果蔬单独成类可挑；补维C时并列排序按含量走</p>
+  <p class="sub" id="buildTag">v2026.11.27 11:05 · 比较项改成可勾可选（AI 列菜单、权重自己调）；游戏皮肤（王者、CS2 等）能直接比</p>
 </footer>
 
 <div id="coach" class="coach hidden" role="dialog" aria-live="polite" aria-label="分步指引">
@@ -2692,7 +2711,8 @@ async function visionRecognize(dataUrl){
     + (autoFields
         ? '用户还没设比较项：请从图里这些同类商品都在标的规格中，归纳 2–4 个能逐件填数字、档位或文字的项放进 fields；'
           + '每项给 key（小写英文加下划线）、label（带单位，不超过 10 字）、rule、weight（1–5，最重要的给 5）；'
-          + '每个 item 里都要带上这些 key 的原文值，读不到的填 null。图上没有的规格不要硬凑。\n'
+          + '每个 item 里都要带上这些 key 的原文值，读不到的填 null。图上没有的规格不要硬凑。'
+          + CATALOG_RULES + '\n'
         : '比较项：' + fieldSpec + '\n')
     + '规则：1) price 必须是卡片上明示的价格数字，广告图价与列表价不一致时取列表中正在售卖的那个，并在 notes 说明；'
     + '2) name 保留品牌型号原文，不要改写；3) 图里没有的商品不要编；'
@@ -2948,7 +2968,7 @@ async function runVision(source){
     if(fp) visionSeen[fp] = 1;   // 读成功才记指纹，失败后允许重传同一张
 
     // 空白起步：先用图里归纳出的规格换掉占位项，候选的值才装得进去、报告才算得出来
-    var applied = 0, budgetHint = '';
+    var applied = 0, budgetHint = '', appliedPlan = null;
     if(fieldsArePlaceholder() && Array.isArray(payload.fields) && payload.fields.length){
       var plan = sanitizePlan({ fields: payload.fields }, []);
       if(plan.fields.length >= 2){
@@ -2957,6 +2977,7 @@ async function runVision(source){
         state.fields = plan.fields.map(function(f){ return JSON.parse(JSON.stringify(f)); });
         state.hard = plan.hards.map(function(h){ return { field:h.field, op:h.op, value:h.value, label:h.label }; });
         applied = plan.fields.length;
+        appliedPlan = plan;
       }
     }
     // 空白起步的 ¥1000 只是占位：图里全是四千的显卡还按 1000 卡，报告会把每件都判成超预算
@@ -2971,6 +2992,7 @@ async function runVision(source){
     var n = applyVision(payload, { fieldsAdded: applied, budgetHint: budgetHint });
     if(!n) vNote('图里没认出带价格的商品。试试把商品列表截得更完整，或改用「粘文字」。');
     else toast('已识别 ' + n + ' 件');
+    offerPlanEdit(appliedPlan);
   } catch(e){
     vNote(visionErrText(e));
   } finally {
@@ -3529,12 +3551,25 @@ function sanitizeHardSay(raw, curFields){
   };
 }
 
+/* 品类知识：AI 定比较项和识图自动归纳都要用。
+   游戏皮肤跨游戏通用，但必须分两类——能转手卖的和绑账号的，字段完全不同，
+   混用会给出「王者皮肤磨损度」这种荒唐的比较项。 */
+var CATALOG_RULES = '如果对象是游戏里的皮肤、外观、枪皮、角色、坐骑、饰品（任何游戏，不止射击类），按这两类给字段：'
+  + 'A 能转手卖（CS2、DOTA2、TF2 这类市场里能挂单的）：价格用 number|lower|log（跨几十到几万，线性会把贵的压成 0）；'
+  + '成色用 rank，ranks 按该游戏的档位从低到高写（CS2 是「战痕累累,破损不堪,久经沙场,略有磨损,崭新出厂」）；'
+  + '稀有度用 rank；是否 StatTrak 或纪念品用 rank（否,是）；出手快慢用 number|lower|span，label 写「出手 天」。'
+  + 'B 绑账号卖不掉（王者荣耀、英雄联盟、原神、和平精英这类）：价格照给，但绝对不要「磨损」「保值」「出手速度」这三项；'
+  + '稀有度用 rank，ranks 用玩家真会说的词（如「勇者,史诗,传说,典藏,无双」）；有没有回城/动作/特效用 rank（无,有）；'
+  + '是否限定或联动用 rank（常驻,限时返场,已绝版）；有没有专属语音用 rank（无,有）。'
+  + 'C 两类都不要重量、尺寸、续航、接口这些实物参数。D 档位顺序按玩家心里的高低从低到高排；拿不准就用「低,中,高」，别自造名词。';
+
 var PLAN_SYS = '你是购物决策顾问，只负责把「要买什么」拆成一套能用数字算的比较项。铁律：'
   + '1) 绝对不写任何具体商品、品牌、型号、价格或参数数值，那些是用户自己填的；'
   + '2) 不推荐买哪个，不下结论；'
   + '3) 每个比较项都要能逐件填一个数字、档位或文字，"售后好不好""颜值"这种没法量化的不要；'
   + '4) 给 3–6 项，最重要的一项权重给 5，权重只用 1–5；'
-  + '5) 只输出 JSON，不要解释、不要 Markdown。';
+  + '5) 只输出 JSON，不要解释、不要 Markdown。'
+  + '6) ' + CATALOG_RULES;
 
 async function aiPlan(){
   if(planBusy) return;
@@ -3617,36 +3652,179 @@ async function aiPlan(){
   }
 }
 
+/* 不联网也能起一套：本地单文件版和镜像页没有 AI，但「不知道该比什么」这个问题还在。
+   模板只是起点，出来照样能勾、能改权重、能删。 */
+var PLAN_PRESETS = {
+  skin_bind: {
+    label: '游戏皮肤（绑账号）',
+    fields: [
+      { key:'skin_price', label:'价格', type:'number', direction:'lower', shape:'log', weight:4,
+        why:'同样想要，便宜的那个不亏' },
+      { key:'skin_rarity', label:'稀有度', type:'rank', direction:'higher', shape:'span', weight:4,
+        ranks:['勇者','史诗','传说','典藏','无双'], why:'按这个游戏自己的档位改' },
+      { key:'skin_limited', label:'是否限定', type:'rank', direction:'higher', shape:'span', weight:4,
+        ranks:['常驻','限时返场','已绝版'], why:'绝版就不用等返场了' },
+      { key:'skin_effect', label:'特效与动作', type:'rank', direction:'higher', shape:'span', weight:3,
+        ranks:['无','普通','全特效'], why:'回城、击杀、拖尾有没有' },
+      { key:'skin_voice', label:'专属语音', type:'rank', direction:'higher', shape:'span', weight:2,
+        ranks:['无','有'] }
+    ],
+    hards: [],
+    notes:'绑账号的皮肤买了卖不掉，所以不比保值，只比「还想不想要」。稀有度那一档按你玩的游戏改。',
+    traps:['限定返场经常打折，别在返场前一周高价收']
+  },
+  skin_trade: {
+    label: '游戏皮肤（能交易）',
+    fields: [
+      { key:'skin_price', label:'价格', type:'number', direction:'lower', shape:'log', weight:4,
+        why:'跨几十到几万，用对数才不会被贵的压死' },
+      { key:'skin_wear', label:'成色', type:'rank', direction:'higher', shape:'span', weight:4,
+        ranks:['战痕累累','破损不堪','久经沙场','略有磨损','崭新出厂'],
+        why:'磨损是一档一档跳价的，别按小数比' },
+      { key:'skin_rarity', label:'稀有度', type:'rank', direction:'higher', shape:'span', weight:3,
+        ranks:['消费级','工业级','军规级','受限','保密','隐秘','违禁'] },
+      { key:'skin_st', label:'StatTrak / 纪念品', type:'rank', direction:'higher', shape:'span', weight:3,
+        ranks:['无','StatTrak','纪念品'] },
+      { key:'skin_days', label:'出手天数', type:'number', direction:'lower', shape:'span', weight:3,
+        why:'挂多久能卖掉，估算就行' }
+    ],
+    hards: [],
+    notes:'能交易的别只看价格：成色差一档，价格差两三成；冷门图案挂半年都出不了手。',
+    traps:['组合溢价（某个相位 + 极低磨损）算不出来，这类只能自己判断']
+  },
+  digital: {
+    label: '数码硬件',
+    fields: [
+      { key:'hw_price', label:'价格', type:'number', direction:'lower', shape:'log', weight:4 },
+      { key:'hw_perf', label:'关键性能', type:'number', direction:'higher', shape:'span', weight:5,
+        why:'把最在意的那项填进来：跑分、显存、续航都行' },
+      { key:'hw_size', label:'体积 升', type:'number', direction:'lower', shape:'span', weight:2 },
+      { key:'hw_warranty', label:'保修 年', type:'number', direction:'higher', shape:'span', weight:2 }
+    ],
+    hards: [],
+    notes:'模板只给了四个通用项，具体到品类（显示器要看色域、笔记本要看重量）自己加。',
+    traps:['标价和券后价经常不是一个数，统一按你实际要付的那个填']
+  }
+};
+
+function usePlanPreset(name){
+  var p = PLAN_PRESETS[name];
+  if(!p) return;
+  renderPlan({ fields:JSON.parse(JSON.stringify(p.fields)), hards:p.hards.slice(),
+    notes:p.notes, traps:p.traps.slice(), keyMap:{}, dropped:0 });
+  var out = $('#aiPlanOut');
+  if(out && out.scrollIntoView) out.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  toast('这是「' + p.label + '」的起手式，勾你要的再点替换');
+}
+
+[].slice.call(document.querySelectorAll('.ap-tpl [data-tpl]')).forEach(function(b){
+  b.onclick = function(){ usePlanPreset(b.getAttribute('data-tpl')); };
+});
+
+/* 识图按图归纳的比较项已经自动套上了，但用户可能不认同其中几项——
+   在识图卡里留个入口，点开就是同一套勾选界面，不用自己手动删。 */
+function offerPlanEdit(plan){
+  var note = $('#visionNote');
+  if(!note || !note.parentNode) return;
+  var box = $('#visionPlanHint');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'visionPlanHint';
+    box.style.marginTop = '8px';
+    note.parentNode.insertBefore(box, note.nextSibling);
+  }
+  box.innerHTML = '';
+  if(!plan || !plan.fields.length) return;
+  var names = plan.fields.map(function(f){ return f.label; }).join('、');
+  var head = document.createElement('div');
+  head.className = 'small';
+  head.style.color = 'var(--muted)';
+  head.style.marginBottom = '6px';
+  head.textContent = '这次按图归纳了 ' + plan.fields.length + ' 项：' + names;
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'mini';
+  b.textContent = '改成我勾的';
+  b.onclick = function(){
+    renderPlan(plan);
+    var s2 = $('#step2');
+    if(s2 && s2.scrollIntoView) s2.scrollIntoView({ behavior:'smooth', block:'start' });
+    toast('勾你要的项、改权重，再点「用勾选的替换」');
+  };
+  box.appendChild(head);
+  box.appendChild(b);
+}
+
+/* AI 只是列菜单：每一项都能取消、权重能改，由用户决定这套比法。
+   之前只能「全盘接受」或「只补没有的」，用户没法删掉不认同的项。 */
 function renderPlan(p){
-  var rows = p.fields.map(function(f){
-    return '<div class="pl-row"><div class="pl-line">'
-      + '<span class="pl-name">' + esc(f.label) + '</span>'
-      + '<span class="pl-rule">' + esc(PLAN_RULE_TEXT[ruleValue(f)] || '') + '</span>'
-      + '<span class="pl-w">权重 ' + f.weight + '</span>'
-      + '</div>' + (f.why ? '<div class="pl-why">' + esc(f.why) + '</div>' : '') + '</div>';
+  var rows = p.fields.map(function(f, i){
+    var ws = [1,2,3,4,5].map(function(n){
+      return '<option value="'+n+'"'+(n === f.weight ? ' selected' : '')+'>'+n+'</option>';
+    }).join('');
+    return '<div class="pl-row">'
+      + '<label class="pl-pickline">'
+      +   '<input type="checkbox" class="pl-pick" data-i="'+i+'" checked aria-label="采用「'+esc(f.label)+'」">'
+      +   '<span class="pl-name">' + esc(f.label) + '</span>'
+      +   '<span class="pl-rule">' + esc(PLAN_RULE_TEXT[ruleValue(f)] || '') + '</span>'
+      +   (f.ranks && f.ranks.length ? '<span class="pl-ranks">' + esc(f.ranks.join(' → ')) + '</span>' : '')
+      + '</label>'
+      + '<span class="pl-wbox"><span class="pl-wl">重要度</span>'
+      +   '<select class="pl-w" data-i="'+i+'" aria-label="「'+esc(f.label)+'」的权重">'+ws+'</select></span>'
+      + (f.why ? '<div class="pl-why">' + esc(f.why) + '</div>' : '')
+      + '</div>';
   }).join('');
   var hards = p.hards.length
     ? '<div class="pl-hard"><span class="pl-cap2">卡死的条件 · 不满足直接淘汰</span>'
-      + esc(p.hards.map(function(h){ return h.label; }).join('；')) + '</div>' : '';
+      + esc(p.hards.map(function(h){ return h.label; }).join('；'))
+      + '</div>' : '';
   var notes = p.notes ? '<div class="pl-note">' + esc(p.notes) + '</div>' : '';
   var traps = p.traps.length
     ? '<ul class="pl-traps">' + p.traps.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '';
   $('#aiPlanOut').innerHTML = '<div class="plan">'
-    + '<div class="pl-cap">AI 建议这么比 · ' + p.fields.length + ' 项</div>'
+    + '<div class="pl-cap">这套比较项 · 勾你要的，权重也能改</div>'
     + rows + hards + notes + traps
     + '<div class="pl-acts">'
-    +   '<button class="mini go" id="btnPlanTake" type="button">用这套（替换现有）</button>'
-    +   '<button class="mini" id="btnPlanMerge" type="button">只补我没有的</button>'
+    +   '<button class="mini go" id="btnPlanTake" type="button">用勾选的替换</button>'
+    +   '<button class="mini" id="btnPlanMerge" type="button">把勾选的补进去</button>'
     +   '<button class="mini" id="btnPlanAgain" type="button">换一套</button>'
-    + '</div></div>';
-  $('#btnPlanTake').onclick = function(){ applyPlan(p, false); };
-  $('#btnPlanMerge').onclick = function(){ applyPlan(p, true); };
+    + '</div>'
+    + '<div class="pl-hint">取消勾选＝这一项不参与比。卡死的条件只会跟着被勾上的项走。</div>'
+    + '</div>';
+  $('#btnPlanTake').onclick = function(){ applyPlan(pickedPlan(p), false); };
+  $('#btnPlanMerge').onclick = function(){ applyPlan(pickedPlan(p), true); };
   $('#btnPlanAgain').onclick = aiPlan;
+}
+
+/* 把界面上的勾选和权重读回来。全不勾时返回 null，交给调用方提示。 */
+function pickedPlan(p){
+  var picks = [].slice.call(document.querySelectorAll('#aiPlanOut .pl-pick'));
+  var wsel = [].slice.call(document.querySelectorAll('#aiPlanOut .pl-w'));
+  var fields = [], keep = {};
+  picks.forEach(function(cb){
+    if(!cb.checked) return;
+    var i = Number(cb.getAttribute('data-i'));
+    var f = p.fields[i];
+    if(!f) return;
+    var o = JSON.parse(JSON.stringify(f));
+    var sel = wsel.filter(function(s){ return Number(s.getAttribute('data-i')) === i; })[0];
+    var w = sel ? Number(sel.value) : o.weight;
+    if(isFinite(w) && w >= 1 && w <= 5) o.weight = w;
+    fields.push(o);
+    keep[o.key] = 1;
+  });
+  if(!fields.length) return null;
+  var hards = p.hards.filter(function(h){
+    return h.field === 'price' || keep[h.field];
+  });
+  return { fields:fields, hards:hards, notes:p.notes, traps:p.traps,
+    keyMap:p.keyMap, dropped:p.fields.length - fields.length };
 }
 
 /* 采纳：替换会把比较项整体换掉，候选里对不上新项目的数字只能丢——所以给 8 秒撤回。
    「只补我没有的」不动现有项，只把缺的追加进去、并补上引用了新项的硬条件。 */
 function applyPlan(p, merge){
+  if(!p){ toast('至少要勾一项——全取消就没有可比的了'); return; }
   var fields = state.fields.map(function(f){ return f; });
   var used = {}, additions = [];
   if(merge){
@@ -3710,7 +3888,7 @@ function applyPlan(p, merge){
   renderForm(); saveNow(); run(true);
   var msg = merge
     ? '已补 ' + additions.length + ' 个比较项，前面的都没动'
-    : '已换成 AI 给的 ' + state.fields.length + ' 个比较项';
+    : '已换成你勾的 ' + state.fields.length + ' 个比较项';
   if(lostItems) msg += '；有 ' + lostItems + ' 件候选的参数对不上新项目，已清空（8 秒内可撤回）';
   toast(msg);
   if(window.innerWidth < 920){
