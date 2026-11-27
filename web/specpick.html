@@ -41,6 +41,9 @@ input,select,textarea{font:16px/1.4 inherit;font-family:inherit;color:var(--text
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{min-height:60px;resize:vertical}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.urow{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.urow select{flex:0 1 auto;width:auto;min-height:32px;padding:4px 8px;font-size:12.5px}
+.uhint{font-size:12px;color:var(--muted);line-height:1.4}
 .mb{margin-bottom:12px}
 button{border:1px solid var(--line);background:var(--chip);color:var(--text);
   border-radius:9px;min-height:42px;padding:8px 14px;font:500 14px/1.2 inherit;cursor:pointer}
@@ -866,7 +869,9 @@ footer .mini{margin-top:4px}
       </div>
       <div class="mb"><label class="f" for="fScene">场景说明（可留空）</label><textarea id="fScene"></textarea></div>
       <div class="two">
-        <div><label class="f" for="fBudget">预算 ¥</label><input id="fBudget" type="number" inputmode="decimal" min="0"></div>
+        <div><label class="f" for="fBudget" id="lbBudget">预算 ¥</label><input id="fBudget" type="number" inputmode="decimal" min="0">
+          <div class="urow"><select id="fPriceUnit" aria-label="价格单位"></select>
+            <span class="uhint" id="budgetCny"></span></div></div>
         <div><label class="f" for="fPriceWeight">价格有多重要（0 = 不看价格）</label>
           <select id="fPriceWeight"></select></div>
       </div>
@@ -1119,7 +1124,7 @@ footer .mini{margin-top:4px}
   手填的数据只留在本机浏览器、不上传；只有你主动选的那张截图会发给看图模型做识别，不保存。
   不用 API Key、不抓商品；换设备时用「导出备份 / 导入备份」搬走。
   <div style="margin-top:10px"><button class="mini" id="btnGuideOpen">显示 3 步新手引导</button></div>
-  <p class="sub" id="buildTag">v2026.11.27 11:05 · 比较项改成可勾可选（AI 列菜单、权重自己调）；游戏皮肤（王者、CS2 等）能直接比</p>
+  <p class="sub" id="buildTag">v2026.11.27 11:30 · 价格可以按点券填（1 元 = 10 点券，自动折算）；识图不会再把读不到的项塞进比较表</p>
 </footer>
 
 <div id="coach" class="coach hidden" role="dialog" aria-live="polite" aria-label="分步指引">
@@ -2197,8 +2202,27 @@ var CASES = {
   }
 };
 
+/* 价格单位。游戏商店标的是点券（1 元 = 10 点券），要是直接当人民币比，
+   3180 点券（其实是 318 元）会被判成超预算，整套候选一个不剩。
+   换算只在这里做一次，引擎和 Python 侧仍然只认人民币。 */
+var PRICE_UNITS = [
+  { key:'cny', label:'人民币（元）', k:1 },
+  { key:'vp',  label:'点券（1 元 = 10 点券）', k:0.1 }
+];
+function priceUnit(){
+  var k = state && state.priceUnit;
+  for(var i = 0; i < PRICE_UNITS.length; i++){ if(PRICE_UNITS[i].key === k) return PRICE_UNITS[i]; }
+  return PRICE_UNITS[0];
+}
+function toCny(v){
+  var n = Specpick.toNum(v);
+  if(n == null) return null;
+  return Math.round(n * priceUnit().k * 100) / 100;
+}
+
 function blank(){
   return { caseId:'custom', title:'我的新对比', scene:'', budget:1000, priceWeight:3,
+    priceUnit:'cny',
     fields:[{key:'m1',label:'综合评分（1-5）',type:'number',direction:'higher',weight:3}],
     hard:[],
     items:[]};
@@ -2332,6 +2356,8 @@ function normalize(s){
   s.priceWeight = Number(s.priceWeight)||0;
   s.title = String(s.title||''); s.scene = String(s.scene||'');
   s.caseId = String(s.caseId||'custom');
+  // 旧存档没有这个字段，按人民币解释；只有明确选了点券才折
+  s.priceUnit = (s.priceUnit === 'vp') ? 'vp' : 'cny';
   s.records = (s.records||[]).map(function(r){
     return { name:String(r.name||''), rebuy:!!r.rebuy, use:Number(r.use)||0,
              lesson:String(r.lesson||''), on:String(r.on||'') };
@@ -2524,10 +2550,22 @@ function renderItems(){
       '<div class="fields">'+fs+'</div></div>';
   }).join('');
 }
+/* 预算旁那行小字：选了点券就把「≈ 多少元」算给用户看，别让 3180 看着像三千块 */
+function refreshUnitHint(){
+  var u = priceUnit();
+  var lb = $('#lbBudget');
+  if(lb) lb.textContent = (u.k === 1) ? '预算 ¥' : '预算（点券）';
+  var el = $('#budgetCny'), b = Number(($('#fBudget') || {}).value) || 0;
+  if(el) el.textContent = (u.k !== 1 && b > 0) ? ('≈ ¥' + Math.round(b * u.k)) : '';
+}
 function renderForm(){
   $('#fTitle').value = state.title;
   $('#fScene').value = state.scene;
   $('#fBudget').value = state.budget;
+  $('#fPriceUnit').innerHTML = PRICE_UNITS.map(function(u){
+    return '<option value="'+u.key+'"'+(priceUnit().key === u.key ? ' selected' : '')+'>'+u.label+'</option>';
+  }).join('');
+  refreshUnitHint();
   $('#fPriceWeight').innerHTML = [0,1,2,3,4,5].map(function(n){
     return '<option value="'+n+'"'+(state.priceWeight===n?' selected':'')+'>'+n+'</option>';
   }).join('');
@@ -2899,8 +2937,22 @@ function buildCase(){
   if(Object.keys(ranks).length) needs.ranks = ranks;
   if(Object.keys(shapes).length) needs.shapes = shapes;
   state.hard.forEach(function(h){ needs.hard.push({field:h.field,op:h.op,value:h.value,label:h.label||h.field}); });
+  // 单位不是人民币时，预算、候选价格、价格硬条件一起折成人民币——引擎只认一个口径，
+  // 不然点券和元混在一个量表里，超预算判断会差十倍。
+  var uk = priceUnit().k;
+  if(uk !== 1){
+    needs.budget = Math.round(Number(needs.budget || 0) * uk * 100) / 100;
+    needs.hard.forEach(function(h){
+      if(h.field === 'price') h.value = Math.round((Specpick.toNum(h.value) || 0) * uk * 100) / 100;
+    });
+  }
   var items = state.items.map(function(it){
-    var o = {id:it.id,name:it.name,price:it.price};
+    var price = it.price;
+    if(uk !== 1){
+      var pn = Specpick.toNum(price);
+      if(pn != null) price = Math.round(pn * uk * 100) / 100;
+    }
+    var o = {id:it.id,name:it.name,price:price};
     state.fields.forEach(function(f){
       var v = it[f.key];
       o[f.key] = (v === undefined) ? null : v;
@@ -3046,6 +3098,11 @@ function renderReport(res){
   }
   var r = res.result;
   var html = '<div class="reptop">'+esc(String(r.title||'').trim() || '这次对比')+'</div>';
+  // 折算是算完就不见了的，得留一句让用户对得上账：我填 3180，报告里怎么是 318
+  if(priceUnit().k !== 1){
+    html += '<div class="small" style="margin:-2px 0 12px">价格按 <b>1 元 = 10 点券</b> 折算成人民币再比，'
+      + '这里显示的是折后价（你填的是点券）。预算也已经按同一口径折算。</div>';
+  }
   if(!r.accepted.length){
     html += '<div class="hero"><div class="k">裁决</div><div class="name">没有候选通过硬约束</div>'+
       '<div class="small">这不是打分问题，是要求或候选需要放宽。下面逐条写了被淘汰的原因。</div></div>';
@@ -3228,6 +3285,9 @@ function toToml(){
   var c = buildCase(), n = c.needs;
   var L = ['# 由 specpick 网页版导出，可直接用 python -m specpick decide <目录> 复现',
     'title = '+tStr(n.title),''];
+  if(priceUnit().k !== 1){
+    L.splice(1, 0, '# 价格与预算已按 1 元 = 10 点券折算成人民币');
+  }
   if(n.scene) L.push('scene = '+tStr(n.scene));
   L = L.concat(['budget = '+n.budget,'','[weights]']);
   Object.keys(n.weights).forEach(function(m){ L.push(m+' = '+n.weights[m]); });
@@ -3321,6 +3381,8 @@ function sync(){
   state.title = $('#fTitle').value;
   state.scene = $('#fScene').value;
   state.budget = Number($('#fBudget').value)||0;
+  var pu = $('#fPriceUnit');
+  if(pu && pu.value) state.priceUnit = pu.value;
   state.priceWeight = Number($('#fPriceWeight').value)||0;
   Array.prototype.forEach.call(document.querySelectorAll('.f-label'),function(el){ state.fields[+el.dataset.i].label = el.value; });
   Array.prototype.forEach.call(document.querySelectorAll('.f-ranks'),function(el){
@@ -3441,6 +3503,7 @@ $('#fileInput').addEventListener('change', function(){
 });
 $('#formCard').addEventListener('input', function(e){
   if(e.target.type==='range'){ var v=e.target.parentNode.querySelector('.wv'); if(v) v.textContent=e.target.value; }
+  if(e.target.id === 'fBudget') refreshUnitHint();
   if(e.target.classList.contains('i-field')){
     var sp = e.target.parentNode.querySelector('.i-hint');
     if(sp){
@@ -3454,6 +3517,10 @@ $('#formCard').addEventListener('input', function(e){
   autoSave();
 });
 $('#formCard').addEventListener('change', function(e){
+  // 换计价单位 = 重新解释现有这些数字，报告要立刻按新口径重算
+  if(e.target.id === 'fPriceUnit'){
+    sync(); refreshUnitHint(); autoSave(); run(true); return;
+  }
   if(e.target.classList.contains('f-rule')){
     var fi = +e.target.dataset.i;
     var prevType = state.fields[fi].type;
@@ -3972,7 +4039,13 @@ async function runVision(source){
         budgetHint = '预算原来留着默认的 ¥1000，已按图里的价格暂设为 ¥' + state.budget + '，记得改成你的实际预算。';
       }
     }
-    var n = applyVision(payload, { fieldsAdded: applied, budgetHint: droppedHint + budgetHint });
+    // 图上标的是点券/游戏币时提一句。不擅自改用户的设置，但十倍的差必须说出来
+    var unitHint = '';
+    if(priceUnit().k === 1 && /点券|哈夫币|三角券|钻石|积分/.test(String(payload.notes || ''))){
+      unitHint = '图上标的像是点券或游戏币，记得把「预算」下面那个单位改成点券——'
+        + '不然 3180 点券（318 元）会被当成 3180 元。';
+    }
+    var n = applyVision(payload, { fieldsAdded: applied, budgetHint: unitHint + droppedHint + budgetHint });
     if(!n) vNote('图里没认出带价格的商品。试试把商品列表截得更完整，或改用「粘文字」。');
     else toast('已识别 ' + n + ' 件');
     offerPlanEdit(appliedPlan);

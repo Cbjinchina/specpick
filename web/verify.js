@@ -134,9 +134,18 @@ let parity = null;
 try {
   const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const start = html.indexOf('var CASES = ');
-  const end = html.indexOf('\nfunction blank()', start);
-  if (start < 0 || end < 0) throw new Error('index.html 里找不到 CASES 字面量');
-  const lit = html.slice(start + 'var CASES = '.length, end).trim().replace(/;\s*$/, '');
+  if (start < 0) throw new Error('index.html 里找不到 CASES 字面量');
+  // 按括号配对取字面量。别用「下一个函数名」当结束标记——往那个函数前面插一段代码，
+  // 这种截法就把新代码一起吞进去，报错还只是「Unexpected token」这种看不出所以然的。
+  const open = html.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let i = open; i < html.length; i++){
+    const c = html[i];
+    if (c === '{') depth++;
+    else if (c === '}'){ depth--; if (depth === 0){ end = i + 1; break; } }
+  }
+  if (end < 0) throw new Error('CASES 字面量的括号没配对');
+  const lit = html.slice(open, end);
   const CASES = vm.runInNewContext('(' + lit + ')');
   parity = {};
   ['kitchen', 'laptop', 'gpu'].forEach(function (k) {
