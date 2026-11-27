@@ -2712,9 +2712,11 @@ async function visionRecognize(dataUrl){
         ? '用户还没设比较项：请从图里这些同类商品都在标的规格中，归纳 2–4 个能逐件填数字、档位或文字的项放进 fields；'
           + '每项给 key（小写英文加下划线）、label（带单位，不超过 10 字）、rule、weight（1–5，最重要的给 5）；'
           + '每个 item 里都要带上这些 key 的原文值，读不到的填 null。图上没有的规格不要硬凑。'
+          + '铁律：归纳的每一项，至少要有一件商品真能读到值；一件都读不到的就别列进去。'
           + CATALOG_RULES + '\n'
         : '比较项：' + fieldSpec + '\n')
     + '规则：1) price 必须是卡片上明示的价格数字，广告图价与列表价不一致时取列表中正在售卖的那个，并在 notes 说明；'
+    + '价格单位不是人民币时（游戏点券、哈夫币、积分、钻石等），在 notes 里写清是什么单位，别当成人民币；'
     + '2) name 保留品牌型号原文，不要改写；3) 图里没有的商品不要编；'
     + '4) 数字项照抄卡面上的写法，保留单位（如 "8GB GDDR7"、"28000 分"），不要自己换算或四舍五入；'
     + '5) 只输出 JSON，不要解释。';
@@ -2805,6 +2807,20 @@ function fieldsArePlaceholder(){
         && String(state.fields[0].label || '').indexOf('综合评分') === 0);
 }
 /* 识图时模型自拟的 key 会被 sanitizePlan 改名，候选里的同名字段要跟着搬过去 */
+/* 图里一件都没读到的字段不要占位置。模型会凭品类印象补「品质」「成色」，
+   可这些格子四件候选全是空——用户得手填四遍，还未必填得出来。
+   只要有一件读到值就留下（剩下的让用户自己补）。 */
+function keepFilledFields(plan, items){
+  var keep = [], gone = [];
+  ((plan && plan.fields) || []).forEach(function(f){
+    var filled = (items || []).some(function(it){
+      var v = it[f.key];
+      return v !== null && v !== undefined && String(v).trim() !== '';
+    });
+    (filled ? keep : gone).push(f);
+  });
+  return { keep: keep, gone: gone };
+}
 function remapItemKeys(it, keyMap){
   var o = {};
   Object.keys(it).forEach(function(k){
@@ -2968,16 +2984,31 @@ async function runVision(source){
     if(fp) visionSeen[fp] = 1;   // 读成功才记指纹，失败后允许重传同一张
 
     // 空白起步：先用图里归纳出的规格换掉占位项，候选的值才装得进去、报告才算得出来
-    var applied = 0, budgetHint = '', appliedPlan = null;
+    var applied = 0, budgetHint = '', appliedPlan = null, droppedHint = '';
     if(fieldsArePlaceholder() && Array.isArray(payload.fields) && payload.fields.length){
       var plan = sanitizePlan({ fields: payload.fields }, []);
       if(plan.fields.length >= 2){
-        snapshot('按图里的规格换比较项');
         payload.items = payload.items.map(function(it){ return remapItemKeys(it, plan.keyMap); });
-        state.fields = plan.fields.map(function(f){ return JSON.parse(JSON.stringify(f)); });
-        state.hard = plan.hards.map(function(h){ return { field:h.field, op:h.op, value:h.value, label:h.label }; });
-        applied = plan.fields.length;
-        appliedPlan = plan;
+        // 图里一件都没读到的项不要占位置。模型会凭品类印象补「品质」「成色」，
+        // 可这几个格子四件候选全是空——用户得手填四遍，还未必填得出来。
+        var split = keepFilledFields(plan, payload.items);
+        var keep = split.keep, gone = split.gone;
+        if(keep.length){
+          var keepMap = {};
+          keep.forEach(function(f){ keepMap[f.key] = 1; });
+          snapshot('按图里的规格换比较项');
+          state.fields = keep.map(function(f){ return JSON.parse(JSON.stringify(f)); });
+          state.hard = plan.hards.filter(function(h){ return keepMap[h.field]; })
+            .map(function(h){ return { field:h.field, op:h.op, value:h.value, label:h.label }; });
+          applied = keep.length;
+          plan.fields = keep;
+          plan.hards = state.hard;
+          appliedPlan = plan;
+          if(gone.length){
+            droppedHint = '图里读不到「' + gone.map(function(f){ return f.label; }).join('、')
+              + '」的值，这几项没给你加；要的话到第 2 步手动补。';
+          }
+        }
       }
     }
     // 空白起步的 ¥1000 只是占位：图里全是四千的显卡还按 1000 卡，报告会把每件都判成超预算
@@ -2989,7 +3020,7 @@ async function runVision(source){
         budgetHint = '预算原来留着默认的 ¥1000，已按图里的价格暂设为 ¥' + state.budget + '，记得改成你的实际预算。';
       }
     }
-    var n = applyVision(payload, { fieldsAdded: applied, budgetHint: budgetHint });
+    var n = applyVision(payload, { fieldsAdded: applied, budgetHint: droppedHint + budgetHint });
     if(!n) vNote('图里没认出带价格的商品。试试把商品列表截得更完整，或改用「粘文字」。');
     else toast('已识别 ' + n + ' 件');
     offerPlanEdit(appliedPlan);
@@ -3558,10 +3589,11 @@ var CATALOG_RULES = '如果对象是游戏里的皮肤、外观、枪皮、角�
   + 'A 能转手卖（CS2、DOTA2、TF2 这类市场里能挂单的）：价格用 number|lower|log（跨几十到几万，线性会把贵的压成 0）；'
   + '成色用 rank，ranks 按该游戏的档位从低到高写（CS2 是「战痕累累,破损不堪,久经沙场,略有磨损,崭新出厂」）；'
   + '稀有度用 rank；是否 StatTrak 或纪念品用 rank（否,是）；出手快慢用 number|lower|span，label 写「出手 天」。'
-  + 'B 绑账号卖不掉（王者荣耀、英雄联盟、原神、和平精英这类）：价格照给，但绝对不要「磨损」「保值」「出手速度」这三项；'
+  + 'B 绑账号卖不掉（无畏契约、王者荣耀、英雄联盟、原神、和平精英这类）：价格照给，但绝对不要「磨损」「成色」「品相」「保值」「出手速度」这些项——在这类游戏里根本不成立；'
   + '稀有度用 rank，ranks 用玩家真会说的词（如「勇者,史诗,传说,典藏,无双」）；有没有回城/动作/特效用 rank（无,有）；'
   + '是否限定或联动用 rank（常驻,限时返场,已绝版）；有没有专属语音用 rank（无,有）。'
-  + 'C 两类都不要重量、尺寸、续航、接口这些实物参数。D 档位顺序按玩家心里的高低从低到高排；拿不准就用「低,中,高」，别自造名词。';
+  + 'C 两类都不要重量、尺寸、续航、接口这些实物参数。D 档位顺序按玩家心里的高低从低到高排；拿不准就用「低,中,高」，别自造名词。'
+  + 'E 图里混着不同类的东西（比如近战武器和枪械排在一起）时，在 notes 里说明一句，别硬当同类比。';
 
 var PLAN_SYS = '你是购物决策顾问，只负责把「要买什么」拆成一套能用数字算的比较项。铁律：'
   + '1) 绝对不写任何具体商品、品牌、型号、价格或参数数值，那些是用户自己填的；'

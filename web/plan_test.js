@@ -82,15 +82,18 @@ ${grabFunc('hardNum')}
 ${grabFunc('sanitizeHards')}
 ${grabFunc('sanitizePlan')}
 ${grabFunc('sanitizeHardSay')}
+${grabFunc('keepFilledFields')}
 ${grabFunc('remapItemKeys')}
 return { sanitizePlan: sanitizePlan, sanitizeHards: sanitizeHards, planKeyOf: planKeyOf,
   sanitizeHardSay: sanitizeHardSay,
+  keepFilledFields: keepFilledFields,
   remapItemKeys: remapItemKeys,
   PLAN_RULES: PLAN_RULES, PLAN_RULE_TEXT: PLAN_RULE_TEXT };
 `;
 
 const api = new Function(code)();
 const S = api.sanitizePlan;
+const KF = api.keepFilledFields;
 
 console.log('\n一、字段清洗');
 
@@ -298,6 +301,35 @@ const skinHard = S({ fields: [
   ], hards: [{ field: 'limited', op: '==', value: '已绝版', label: '只要绝版' }] }, []);
 check('档位也能进硬条件', skinHard.hards.length === 1 && skinHard.hards[0].field === 'limited',
   JSON.stringify(skinHard.hards));
+
+console.log('\n九、图里读不到值的项不留');
+
+/* 真实样例：《无畏契约》商店截图，四件商品都在卖，但「品质」只有个橙色六边形图标、
+   「成色」这游戏根本没有。模型照样会把它们当比较项吐出来，结果四格全空。 */
+const shotFields = [
+  { key: 'want_people', label: '想要人数' },
+  { key: 'quality', label: '品质' },
+  { key: 'condition', label: '成色' }
+];
+const shotItems = [
+  { name: '光荣异象 歧途', want_people: '19万', quality: null, condition: null },
+  { name: '神罚 军刀', want_people: '21.9万', quality: null, condition: null },
+  { name: '偃月苍龙 判官', want_people: '14万', quality: null, condition: null },
+  { name: '迷邃星云 军刀', want_people: '5万', quality: null, condition: null }
+];
+const shotSplit = KF({ fields: shotFields }, shotItems);
+check('只留图里真有值的那项', shotSplit.keep.length === 1 && shotSplit.keep[0].key === 'want_people',
+  JSON.stringify(shotSplit.keep.map(function(f){ return f.key; })));
+check('空项报出来，好告诉用户「这几项没加」',
+  shotSplit.gone.map(function(f){ return f.label; }).join('/') === '品质/成色',
+  shotSplit.gone.map(function(f){ return f.label; }).join('/'));
+
+check('四件里只有一件有值也留', KF({ fields: [{ key: 'a' }] }, [{ a: null }, { a: 'x' }]).keep.length === 1);
+check('空白字符串算没读值', KF({ fields: [{ key: 'a' }] }, [{ a: '   ' }]).gone.length === 1);
+check('0 是真值，不能当没读到', KF({ fields: [{ key: 'a' }] }, [{ a: 0 }]).keep.length === 1);
+check('候选列表为空时不炸', KF({ fields: [{ key: 'a' }] }, []).gone.length === 1);
+check('字段列表为空时不炸', KF({ fields: [] }, shotItems).keep.length === 0);
+check('plan 为 null 时不炸', KF(null, shotItems).keep.length === 0);
 
 console.log('\n共 ' + (pass + fail) + ' 项 · 通过 ' + pass + ' · 失败 ' + fail);
 process.exit(fail ? 1 : 0);
