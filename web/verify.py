@@ -195,6 +195,31 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
         [{"id": "A", "name": "甲", "price": 10, "w": 1}],
     ))
 
+    out.append((
+        "price_sort_strings",
+        {"title": "价格写成字符串，平分按数值排", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "九元", "price": "9", "m": 1},
+         {"id": "B", "name": "十元", "price": "10", "m": 1}],
+    ))
+
+    out.append((
+        "price_sort_mixed_types",
+        {"title": "数字与数字字符串混用，平分按数值排", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "九元", "price": 9, "m": 1},
+         {"id": "B", "name": "十元", "price": "10", "m": 1}],
+    ))
+
+    out.append((
+        "price_sort_unknown_last",
+        {"title": "没报价的平分时排最后", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "没报价", "price": "暂无报价", "m": 1},
+         {"id": "B", "name": "九元", "price": "9", "m": 1},
+         {"id": "C", "name": "空价格", "price": "", "m": 1}],
+    ))
+
     return out
 
 

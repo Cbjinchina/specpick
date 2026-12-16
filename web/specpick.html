@@ -1638,9 +1638,13 @@ footer .mini{margin-top:4px}
         parts: parts
       };
     });
+    // 与 engine.py 一致：平局时价格先转数字再比，读不出数字的排在后面，item_id 兜底。
     scored.sort(function (a, b) {
       if (a.total !== b.total) return b.total - a.total;
-      if (a.price !== b.price) return a.price - b.price;
+      var pa = toNum(a.price), pb = toNum(b.price);
+      if (pa === null && pb !== null) return 1;
+      if (pa !== null && pb === null) return -1;
+      if (pa !== null && pb !== null && pa !== pb) return pa - pb;
       return a.item_id < b.item_id ? -1 : (a.item_id > b.item_id ? 1 : 0);
     });
     return scored;

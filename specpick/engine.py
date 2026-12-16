@@ -391,7 +391,13 @@ def score_items(
                 parts=parts,
             )
         )
-    scored.sort(key=lambda s: (-s.total, s.price, s.item_id))
+    # 平局时用规范化后的价格：数字字符串（"9"）按数值比，不按字典序；
+    # 读不出数字的价格排在有数字的价格之后，item_id 兜底。JS 侧保持同一规则。
+    def _price_key(raw: Any) -> tuple[int, float]:
+        num = to_num(raw)
+        return (1, 0.0) if num is None else (0, num)
+
+    scored.sort(key=lambda s: (-s.total, _price_key(s.price), s.item_id))
     return scored
 
 

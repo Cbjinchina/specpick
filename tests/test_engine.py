@@ -203,6 +203,44 @@ class ScoringShapes(unittest.TestCase):
         self.assertTrue(any("容差" in e or "tol" in e for e in errors), errors)
 
 
+class PriceSortingTests(unittest.TestCase):
+    """总分打平时按价格升序；价格写成数字字符串也要按数值比，读不出数字的排最后。"""
+
+    def _order(self, items):
+        scored = score_items(items, {"m": 1}, {"m": "higher"})
+        return [(s.name, s.total) for s in scored]
+
+    def test_string_prices_compare_as_numbers(self):
+        # 字典序会把 "10" 排在 "9" 前；按数值应是 9 元在前
+        items = [
+            {"id": "A", "name": "九元", "price": "9", "m": 1},
+            {"id": "B", "name": "十元", "price": "10", "m": 1},
+        ]
+        self.assertEqual(self._order(items), [("九元", 1.0), ("十元", 1.0)])
+
+    def test_mixed_number_and_string_prices_do_not_crash(self):
+        # 修复前：Python 排序键里 str 与 int 比较会抛 TypeError
+        mixed = [
+            {"id": "A", "name": "九元", "price": 9, "m": 1},
+            {"id": "B", "name": "十元", "price": "10", "m": 1},
+        ]
+        all_str = [
+            {"id": "A", "name": "九元", "price": "9", "m": 1},
+            {"id": "B", "name": "十元", "price": "10", "m": 1},
+        ]
+        self.assertEqual(self._order(mixed), self._order(all_str))
+
+    def test_unknown_price_sorts_after_known_prices(self):
+        items = [
+            {"id": "A", "name": "没报价", "price": "暂无报价", "m": 1},
+            {"id": "B", "name": "十二元", "price": 12, "m": 1},
+            {"id": "C", "name": "空价格", "price": "", "m": 1},
+            {"id": "D", "name": "九元", "price": "9", "m": 1},
+        ]
+        self.assertEqual(self._order(items)[:2], [("九元", 1.0), ("十二元", 1.0)])
+        self.assertEqual({name for name, _ in self._order(items)[2:]}, {"没报价", "空价格"})
+
+
 class ReviewReport(unittest.TestCase):
     def test_review_summary(self):
         text = render_review(
