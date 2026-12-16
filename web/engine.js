@@ -267,31 +267,54 @@
     var totalW = 0;
     metrics.forEach(function (m) { if (scorers[m][0] !== null) totalW += Number(weights[m]); });
     var scored = items.map(function (item, idx) {
-      var parts = {}, avail = 0, known = 0;
+      var parts = {}, avail = 0, known = 0, missing = [];
       metrics.forEach(function (m) {
         var fn = scorers[m][0];
         var weight = Number(weights[m]);
         var v = values[m][idx];
+        if (v === null) missing.push(m);
         if (fn === null || v === null) { parts[m] = null; return; }
         parts[m] = pyRound(weight * fn(v), 4);
         known += parts[m];
         avail += weight;
       });
-      var total;
-      if (avail <= 0) total = 0.0;
-      else if (avail < totalW) total = pyRound(known * totalW / avail, 4);
-      else total = pyRound(known, 4);
+      // 兼容字段：加权原始分（= 有数据的 parts 之和），不再乘 totalW/avail 放大
+      var total = pyRound(known, 4);
+      var scorable = avail > 0 && totalW > 0;
+      var perf = null, display = null;
+      if (scorable) {
+        var perfRaw = known / avail;
+        perf = pyRound(perfRaw, 4);
+        display = pyRound(perfRaw * 100, 1);
+      }
+      var completeness = totalW > 0 ? pyRound(avail / totalW, 4) : 0.0;
+      var incomplete = totalW > 0 && avail + 1e-9 < totalW;
       return {
         item_id: String(item.id),
         name: String(item.name),
         price: item.price,
         total: total,
-        parts: parts
+        parts: parts,
+        performance_score: perf,
+        display_score: display,
+        data_completeness: completeness,
+        known_weight: pyRound(avail, 4),
+        total_weight: pyRound(totalW, 4),
+        missing_metrics: missing,
+        is_data_incomplete: incomplete,
+        is_scorable: scorable
       };
     });
-    // 与 engine.py 一致：平局时价格先转数字再比，读不出数字的排在后面，item_id 兜底。
+    // 与 engine.py 一致：可评分的在前，按表现得分降序；同分数据更全的在前；
+    // 再按价格（数值，读不出数字的排后）与 item_id 兜底。
     scored.sort(function (a, b) {
-      if (a.total !== b.total) return b.total - a.total;
+      if (a.is_scorable !== b.is_scorable) return a.is_scorable ? -1 : 1;
+      var fa = a.performance_score === null ? 0 : a.performance_score;
+      var fb = b.performance_score === null ? 0 : b.performance_score;
+      if (fa !== fb) return fb - fa;
+      if (a.data_completeness !== b.data_completeness) {
+        return b.data_completeness - a.data_completeness;
+      }
       var pa = toNum(a.price), pb = toNum(b.price);
       if (pa === null && pb !== null) return 1;
       if (pa !== null && pb === null) return -1;
@@ -304,8 +327,11 @@
   function counterfactual(items, winner, runnerUp, weights, directions, ranks, shapes) {
     ranks = ranks || {};
     shapes = shapes || {};
-    var gap = winner.total - runnerUp.total;
+    if (winner.performance_score === null || runnerUp.performance_score === null) return [];
+    var gap = winner.performance_score - runnerUp.performance_score;
     if (gap <= 0) return [];
+    var avail = runnerUp.known_weight;
+    if (!(avail > 0)) return [];
     var byId = {};
     items.forEach(function (it) { byId[String(it.id)] = it; });
     var challenger = byId[runnerUp.item_id];
@@ -324,7 +350,8 @@
       if (meta.shape === 'ordinal') return;
       var current = toNum(challenger[metric], ranks[metric]);
       if (current === null) return;
-      var needed = gap / weight;
+      // 挑战者表现得分 = known / avail；这项归一化分提高 Δ，得分提高 w·Δ/avail
+      var needed = gap * avail / weight;
       var targetScore = fn(current) + needed;
       if (targetScore > 1.0 + 1e-4) return;
 
@@ -422,10 +449,12 @@
       result.accepted = scoreItems(eligible, needs.weights, needs.directions,
                                    needs.ranks, needs.shapes || {});
     }
-    result.winner = result.accepted[0] || null;
-    result.runner_up = result.accepted[1] || null;
-    if (result.accepted.length >= 2) {
-      result.moves = counterfactual(eligible, result.accepted[0], result.accepted[1],
+    // 没有正常表现得分的候选不能当推荐赢家
+    var scorable = result.accepted.filter(function (s) { return s.is_scorable; });
+    result.winner = scorable[0] || null;
+    result.runner_up = scorable[1] || null;
+    if (scorable.length >= 2) {
+      result.moves = counterfactual(eligible, scorable[0], scorable[1],
                                     needs.weights, needs.directions, needs.ranks,
                                     needs.shapes || {});
       result.sensitivity = sensitivity(eligible, needs.weights, needs.directions,

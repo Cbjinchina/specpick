@@ -265,7 +265,7 @@ class PriceSortingTests(unittest.TestCase):
 
 
 class MissingMetricTests(unittest.TestCase):
-    """缺失的比较项不算格式错误：跳过该项、按有效权重折算总分，不扣分也不编数据。"""
+    """缺失的比较项不算格式错误：跳过该项，按有效指标算平均，不放大、不扣分、不编数据。"""
 
     NEEDS = {
         "title": "t", "budget": 100,
@@ -287,18 +287,36 @@ class MissingMetricTests(unittest.TestCase):
         errors = validate_case(needs, self.ITEMS)
         self.assertTrue(any("硬约束字段 mat" in e for e in errors), errors)
 
-    def test_missing_metric_skipped_and_reweighted(self):
+    def test_missing_metric_does_not_inflate_score(self):
         scored = {s.name: s for s in score_items(
             self.ITEMS, {"m1": 1, "m2": 1}, {"m1": "higher", "m2": "higher"})}
         a = scored["甲"]
         self.assertIsNone(a.parts["m2"])          # 不编数据
         self.assertEqual(a.parts["m1"], 1.0)      # 也不因缺项扣分
-        # 甲只算 m1：有效权重 1，总权重 2 → 1.0 * 2 / 1 = 2.0
-        self.assertEqual(a.total, 2.0)
-        # 乙：m1 0.5 + m2 0 = 0.5；丙：m1 0 + m2 1 = 1.0
+        # 修复前：1.0 * 2 / 1 = 2.0（放大到总权重）；现在加权原始分只记实际拿到的 1.0
+        self.assertEqual(a.total, 1.0)
+        # 表现得分 = 有效指标加权平均 = known / avail = 1.0 / 1
+        self.assertEqual(a.performance_score, 1.0)
+        self.assertEqual(a.display_score, 100.0)
+        self.assertEqual(a.known_weight, 1.0)
+        self.assertEqual(a.total_weight, 2.0)
+        self.assertEqual(a.data_completeness, 0.5)
+        self.assertEqual(a.missing_metrics, ["m2"])
+        self.assertTrue(a.is_data_incomplete)
+        self.assertTrue(a.is_scorable)
+        # 乙：m1 0.5 + m2 0 = 0.5，完整；丙：m1 0 + m2 1 = 1.0，完整
         self.assertEqual(scored["乙"].total, 0.5)
+        self.assertEqual(scored["乙"].performance_score, 0.25)
+        self.assertEqual(scored["乙"].display_score, 25.0)
+        self.assertEqual(scored["乙"].data_completeness, 1.0)
+        self.assertFalse(scored["乙"].is_data_incomplete)
         self.assertEqual(scored["丙"].total, 1.0)
-        self.assertEqual(a.item_id, "A")
+        self.assertEqual(scored["丙"].performance_score, 0.5)
+        self.assertEqual(scored["丙"].display_score, 50.0)
+        # 按表现得分排序：甲 1.0 > 丙 0.5 > 乙 0.25
+        self.assertEqual([s.name for s in score_items(
+            self.ITEMS, {"m1": 1, "m2": 1}, {"m1": "higher", "m2": "higher"})],
+            ["甲", "丙", "乙"])
 
     def test_missing_key_equals_explicit_none(self):
         absent = [{"id": "A", "name": "甲", "price": 50, "m1": 30},
@@ -308,8 +326,91 @@ class MissingMetricTests(unittest.TestCase):
         def snap(items):
             out = score_items(items, {"m1": 1, "m2": 1},
                               {"m1": "higher", "m2": "higher"})
-            return [(s.item_id, s.total, s.parts) for s in out]
+            return [(s.item_id, s.total, s.parts, s.performance_score,
+                     s.display_score, s.data_completeness, s.missing_metrics,
+                     s.is_data_incomplete, s.is_scorable) for s in out]
         self.assertEqual(snap(absent), snap(explicit))
+
+
+class ScoringFairnessTests(unittest.TestCase):
+    """P0.5：缺失指标不放大得分；数据完整度单独计算；无可评数据不作为赢家。"""
+
+    def test_missing_multiple_metrics_completeness(self):
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10},
+            {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 5, "m3": 2},
+            {"id": "C", "name": "丙", "price": 50, "m1": 30, "m2": 10, "m3": 4},
+        ]
+        weights = {"m1": 2, "m2": 1, "m3": 1}
+        dirs = {"m1": "higher", "m2": "higher", "m3": "higher"}
+        got = {s.name: s for s in score_items(items, weights, dirs)}
+        a = got["甲"]
+        self.assertEqual(a.missing_metrics, ["m2", "m3"])
+        self.assertEqual(a.known_weight, 2.0)
+        self.assertEqual(a.total_weight, 4.0)
+        self.assertEqual(a.data_completeness, 0.5)
+        self.assertTrue(a.is_data_incomplete)
+        self.assertEqual(a.performance_score, 0.0)   # known=0 / avail=2
+        b = got["乙"]
+        self.assertEqual(b.missing_metrics, [])
+        self.assertEqual(b.data_completeness, 1.0)
+        self.assertFalse(b.is_data_incomplete)
+        self.assertEqual(b.known_weight, 4.0)
+
+    def test_all_metrics_missing_cannot_score_or_win(self):
+        from specpick.engine import Result
+        items = [
+            {"id": "A", "name": "甲", "price": 50},
+            {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
+            {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200},
+        ]
+        scored = score_items(items, {"m1": 1, "m2": 1},
+                             {"m1": "higher", "m2": "higher"})
+        a = scored[-1]
+        self.assertEqual(a.name, "甲")
+        self.assertIsNone(a.performance_score)
+        self.assertIsNone(a.display_score)
+        self.assertEqual(a.total, 0.0)
+        self.assertEqual(a.data_completeness, 0.0)
+        self.assertEqual(a.missing_metrics, ["m1", "m2"])
+        self.assertFalse(a.is_scorable)
+        # 只有这件候补能评（全部缺数据）时，不能产生推荐赢家
+        res = Result(case_id="t", title="t", scene="", budget=100,
+                     weights={"m1": 1, "m2": 1},
+                     directions={"m1": "higher", "m2": "higher"},
+                     shapes={}, hard_rules=[], accepted=[a])
+        self.assertIsNone(res.winner)
+        self.assertIsNone(res.runner_up)
+
+    def test_complete_items_keep_weighted_behaviour(self):
+        items = [
+            {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
+            {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200},
+        ]
+        scored = score_items(items, {"m1": 1, "m2": 1},
+                             {"m1": "higher", "m2": "higher"})
+        got = {s.name: s for s in scored}
+        for s in scored:
+            self.assertEqual(s.total, 1.0)
+            self.assertEqual(s.performance_score, 0.5)
+            self.assertEqual(s.display_score, 50.0)
+            self.assertEqual(s.data_completeness, 1.0)
+            self.assertEqual(s.missing_metrics, [])
+            self.assertFalse(s.is_data_incomplete)
+            self.assertTrue(s.is_scorable)
+            # 完整数据时：performance_score = total / total_weight
+            self.assertEqual(s.performance_score, round(s.total / s.total_weight, 4))
+        self.assertEqual(set(got), {"乙", "丙"})
+
+    def test_display_score_rounding(self):
+        items = [
+            {"id": "A", "name": "甲", "price": 10, "m": 10},
+            {"id": "B", "name": "乙", "price": 10, "m": 20},
+            {"id": "C", "name": "丙", "price": 10, "m": 40},
+        ]
+        scored = {s.name: s for s in score_items(items, {"m": 1}, {"m": "higher"})}
+        self.assertEqual(scored["乙"].performance_score, 0.3333)
+        self.assertEqual(scored["乙"].display_score, 33.3)
 
 
 class ReviewReport(unittest.TestCase):

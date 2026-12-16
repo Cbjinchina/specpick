@@ -233,12 +233,32 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
 
     out.append((
         "missing_metric_key",
-        {"title": "缺一项指标不弃赛，按有效权重折算", "budget": 100,
+        {"title": "缺一项指标不放大得分，按有效权重算平均", "budget": 100,
          "weights": {"price": 1, "m1": 1, "m2": 1},
          "directions": {"price": "lower", "m1": "higher", "m2": "higher"}},
         [{"id": "A", "name": "甲", "price": 50, "m1": 30},
          {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
          {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200}],
+    ))
+
+    out.append((
+        "fairness_all_metrics_missing",
+        {"title": "整件没有任何可评数据，不产生赢家", "budget": 100,
+         "weights": {"m1": 1, "m2": 1},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "空数据", "price": 50},
+         {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
+         {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200}],
+    ))
+
+    out.append((
+        "fairness_complete_only",
+        {"title": "完整候选按加权平均比较", "budget": 100,
+         "weights": {"m1": 2, "m2": 1},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 30, "m2": 100},
+         {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 200},
+         {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 300}],
     ))
 
     return out
@@ -283,10 +303,11 @@ def decide_data(needs: dict, items: list[dict], case_id: str) -> tuple[dict, lis
         score_items(eligible, needs["weights"], needs["directions"], ranks, shapes)
         if eligible else []
     )
+    scorable = [s for s in accepted if s.is_scorable]
     moves: list = []
     sens: dict = {}
-    if len(accepted) >= 2:
-        moves = counterfactual(eligible, accepted[0], accepted[1],
+    if len(scorable) >= 2:
+        moves = counterfactual(eligible, scorable[0], scorable[1],
                                needs["weights"], needs["directions"], ranks, shapes)
         sens = sensitivity(eligible, needs["weights"], needs["directions"], ranks, shapes)
     return {
@@ -295,8 +316,8 @@ def decide_data(needs: dict, items: list[dict], case_id: str) -> tuple[dict, lis
         "rejected": rejected,
         "moves": moves,
         "sensitivity": sens,
-        "winner": accepted[0] if accepted else None,
-        "runner_up": accepted[1] if len(accepted) > 1 else None,
+        "winner": scorable[0] if scorable else None,
+        "runner_up": scorable[1] if len(scorable) > 1 else None,
     }, []
 
 
@@ -306,10 +327,17 @@ def summarize(data: dict, errors: list[str]) -> dict:
         "errors": errors,
         "winner": data["winner"].item_id if data["winner"] else None,
         "winner_total": data["winner"].total if data["winner"] else None,
+        "winner_performance": data["winner"].performance_score if data["winner"] else None,
+        "winner_display": data["winner"].display_score if data["winner"] else None,
+        "winner_data_completeness": data["winner"].data_completeness if data["winner"] else None,
         "runner_up": data["runner_up"].item_id if data["runner_up"] else None,
         "accepted": [
             {"id": s.item_id, "name": s.name, "price": s.price,
-             "total": s.total, "parts": s.parts}
+             "total": s.total, "parts": s.parts,
+             "performance_score": s.performance_score, "display_score": s.display_score,
+             "data_completeness": s.data_completeness, "known_weight": s.known_weight,
+             "total_weight": s.total_weight, "missing_metrics": s.missing_metrics,
+             "is_data_incomplete": s.is_data_incomplete, "is_scorable": s.is_scorable}
             for s in data["accepted"]
         ],
         "rejected": [

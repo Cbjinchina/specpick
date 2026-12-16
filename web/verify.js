@@ -18,9 +18,18 @@ function summarize(out) {
     errors: out.errors,
     winner: r.winner ? r.winner.item_id : null,
     winner_total: r.winner ? r.winner.total : null,
+    winner_performance: r.winner ? r.winner.performance_score : null,
+    winner_display: r.winner ? r.winner.display_score : null,
+    winner_data_completeness: r.winner ? r.winner.data_completeness : null,
     runner_up: r.runner_up ? r.runner_up.item_id : null,
     accepted: r.accepted.map(function (s) {
-      return { id: s.item_id, name: s.name, price: s.price, total: s.total, parts: s.parts };
+      return {
+        id: s.item_id, name: s.name, price: s.price, total: s.total, parts: s.parts,
+        performance_score: s.performance_score, display_score: s.display_score,
+        data_completeness: s.data_completeness, known_weight: s.known_weight,
+        total_weight: s.total_weight, missing_metrics: s.missing_metrics,
+        is_data_incomplete: s.is_data_incomplete, is_scorable: s.is_scorable
+      };
     }),
     rejected: r.rejected.map(function (x) {
       return { id: x.item_id, name: x.name, reasons: x.reasons };

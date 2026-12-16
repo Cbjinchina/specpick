@@ -67,8 +67,21 @@ class Scored:
     item_id: str
     name: str
     price: Number
+    # 兼容字段：加权原始分 = 有数据的各项 parts 之和（满分 = total_weight）。
+    # 不再因缺指标按比例放大；跨候选比较请用 performance_score。
     total: float
-    parts: dict[str, float] = field(default_factory=dict)
+    parts: dict[str, float | None] = field(default_factory=dict)
+    # 表现得分 = known_weight / avail × 每项归一化分，0~1；没有任何可评数据时为 None
+    performance_score: float | None = None
+    # 展示用百分制 = performance_score × 100（保留 1 位小数）
+    display_score: float | None = None
+    # 数据完整度 = 有效权重 / 可评分总权重，0~1
+    data_completeness: float = 0.0
+    known_weight: float = 0.0   # 这件候选实际参与评分的权重（avail）
+    total_weight: float = 0.0   # 当前比较中可评分的指标总权重（total_w）
+    missing_metrics: list[str] = field(default_factory=list)  # 该候选没填/读不出值的指标
+    is_data_incomplete: bool = False
+    is_scorable: bool = False
 
 
 @dataclass
@@ -98,11 +111,14 @@ class Result:
 
     @property
     def winner(self) -> Scored | None:
-        return self.accepted[0] if self.accepted else None
+        # 没有一个候选拿到正常表现得分时，不产生推荐赢家
+        return self.accepted[0] if self.accepted and self.accepted[0].is_scorable else None
 
     @property
     def runner_up(self) -> Scored | None:
-        return self.accepted[1] if len(self.accepted) > 1 else None
+        if len(self.accepted) > 1 and self.accepted[1].is_scorable:
+            return self.accepted[1]
+        return None
 
 
 def load_toml(path: Path) -> dict[str, Any]:
@@ -362,8 +378,9 @@ def score_items(
 ) -> list[Scored]:
     """按权重打分。
 
-    缺数据的候选不会被打成 0 分：它在剩余项上按权重等比折算总分，
-    也就是「这项不知道，就只按我知道的评」。
+    表现得分只按有效指标算加权平均：performance_score = known / avail。
+    缺失指标不记 0 分，也不把剩余项放大到完整总权重；数据完整度单独给出：
+    data_completeness = avail / total_w，由调用方决定怎么提示，模型不设阈值。
     """
     ranks = ranks or {}
     shapes = shapes or {}
@@ -373,7 +390,7 @@ def score_items(
         m: _make_scorer(values[m], directions.get(m, "higher"), shapes.get(m))
         for m in metrics
     }
-    # 比不了的项（没数据 / 只有一个人有）对整个评分体系都不算权重，否则会把别的项放大
+    # 比不了的项（没数据 / 只有一个人有）对所有候选都不参与总权重，否则会互相影响
     total_w = sum(float(weights[m]) for m in metrics if scorers[m][0] is not None)
     scored: list[Scored] = []
     for idx, item in enumerate(items):
@@ -389,12 +406,18 @@ def score_items(
             parts[metric] = round(weight * fn(v), 4)
             avail += weight
         known = sum(p for p in parts.values() if p is not None)
-        if avail <= 0:
-            total = 0.0
-        elif avail < total_w:
-            total = round(known * total_w / avail, 4)
+        total = round(known, 4)  # 兼容字段：不再放大，只记实际拿到的加权原始分
+        missing = [m for m in metrics if values[m][idx] is None]
+        scorable = avail > 0 and total_w > 0
+        if scorable:
+            perf_raw = known / avail
+            perf: float | None = round(perf_raw, 4)
+            display: float | None = round(perf_raw * 100, 1)
         else:
-            total = round(known, 4)
+            perf = None
+            display = None
+        completeness = round(avail / total_w, 4) if total_w > 0 else 0.0
+        incomplete = total_w > 0 and avail + 1e-9 < total_w
         scored.append(
             Scored(
                 item_id=str(item["id"]),
@@ -402,15 +425,28 @@ def score_items(
                 price=item["price"],
                 total=total,
                 parts=parts,
+                performance_score=perf,
+                display_score=display,
+                data_completeness=completeness,
+                known_weight=round(avail, 4),
+                total_weight=round(total_w, 4),
+                missing_metrics=missing,
+                is_data_incomplete=incomplete,
+                is_scorable=scorable,
             )
         )
-    # 平局时用规范化后的价格：数字字符串（"9"）按数值比，不按字典序；
-    # 读不出数字的价格排在有数字的价格之后，item_id 兜底。JS 侧保持同一规则。
+    # 排序：可评分的在前，按表现得分降序；同分时数据更完整的在前；再按价格（数值）与 id 兜底。
+    # JS 侧保持同一规则。
     def _price_key(raw: Any) -> tuple[int, float]:
         num = to_num(raw)
         return (1, 0.0) if num is None else (0, num)
 
-    scored.sort(key=lambda s: (-s.total, _price_key(s.price), s.item_id))
+    def _sort_key(s: Scored) -> tuple:
+        yes = 0 if s.is_scorable else 1
+        perf = s.performance_score if s.performance_score is not None else 0.0
+        return (yes, -perf, -s.data_completeness, _price_key(s.price), s.item_id)
+
+    scored.sort(key=_sort_key)
     return scored
 
 
@@ -426,8 +462,13 @@ def counterfactual(
     """解析求解：只改一个字段，最少要改到多少才能反超。"""
     ranks = ranks or {}
     shapes = shapes or {}
-    gap = winner.total - runner_up.total
+    if winner.performance_score is None or runner_up.performance_score is None:
+        return []
+    gap = winner.performance_score - runner_up.performance_score
     if gap <= 0:
+        return []
+    avail = runner_up.known_weight
+    if avail <= 0:
         return []
     by_id = {str(it["id"]): it for it in items}
     challenger = by_id[runner_up.item_id]
@@ -451,7 +492,8 @@ def counterfactual(
         current = to_num(challenger.get(metric), ranks.get(metric))
         if current is None:
             continue  # 这件候选本来就没填，谈不上「改到多少」
-        needed = gap / w  # 归一化分数需要提高的量
+        # 挑战者的表现得分 = known / avail；把这项归一化分提高 Δ，总分提高 w·Δ/avail
+        needed = gap * avail / w  # 归一化分数需要提高的量
         target_score = fn(current) + needed
         if target_score > 1.0 + 1e-4:
             continue  # 单改这个字段也追不上
