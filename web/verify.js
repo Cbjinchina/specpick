@@ -36,7 +36,8 @@ function summarize(out) {
       return { id: x.item_id, name: x.name, reasons: x.reasons };
     }),
     moves: r.moves.map(function (m) {
-      return { metric: m.metric, current: m.current, target: m.target, relative: m.relative };
+      return { metric: m.metric, current: m.current, target: m.target,
+               relative: m.relative, outcome: m.outcome };
     }),
     sensitivity: {
       baseline: r.sensitivity.baseline || null,

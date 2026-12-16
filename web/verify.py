@@ -349,6 +349,66 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "C", "name": "丙", "price": 50, "m1": 9, "m2": 11}],
     ))
 
+    out.append((
+        "cf_span_range_change",
+        {"title": "反事实：span 范围随修改重算", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 10},
+         {"id": "B", "name": "乙", "price": 50, "m": 5}],
+    ))
+
+    out.append((
+        "cf_tie_item_id",
+        {"title": "反事实：平分时 item_id 决定先后", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 10},
+         {"id": "B", "name": "乙", "price": 50, "m": 5}],
+    ))
+
+    out.append((
+        "cf_tie_price",
+        {"title": "反事实：平分时价格决定先后", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 100, "m": 10},
+         {"id": "B", "name": "乙", "price": 50, "m": 5}],
+    ))
+
+    out.append((
+        "cf_target_10004",
+        {"title": "反事实：目标值 10.004 不能舍成 10.00", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "B", "name": "原第一", "price": 50, "m": 10.004},
+         {"id": "A", "name": "挑战者", "price": 50, "m": 10}],
+    ))
+
+    out.append((
+        "cf_log_range_change",
+        {"title": "反事实：log 归一化范围随修改重算", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "shapes": {"m": {"shape": "log"}}},
+        [{"id": "B", "name": "原第一", "price": 50, "m": 1000},
+         {"id": "A", "name": "挑战者", "price": 50, "m": 10}],
+    ))
+
+    out.append((
+        "cf_missing_incomplete",
+        {"title": "反事实：缺失指标与不完整候选", "budget": 100,
+         "weights": {"m1": 1, "m2": 1},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 10},
+         {"id": "B", "name": "乙", "price": 50, "m1": 10},
+         {"id": "C", "name": "丙", "price": 50, "m1": 0, "m2": 20}],
+    ))
+
+    out.append((
+        "cf_no_feasible_target",
+        {"title": "反事实：不存在单字段可行目标", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "shapes": {"m": {"shape": "target", "lo": 0, "hi": 10, "tol": 5}}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 5},
+         {"id": "B", "name": "乙", "price": 50, "m": 6}],
+    ))
+
     return out
 
 
@@ -447,7 +507,7 @@ def summarize(data: dict, errors: list[str]) -> dict:
         ],
         "moves": [
             {"metric": m.metric, "current": m.current,
-             "target": m.target, "relative": m.relative}
+             "target": m.target, "relative": m.relative, "outcome": m.outcome}
             for m in data["moves"]
         ],
         "sensitivity": {

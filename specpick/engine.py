@@ -175,12 +175,18 @@ class Scored:
 
 @dataclass
 class Move:
-    """单变量反事实：改动一个字段刚好反超所需的值。"""
+    """单变量反事实：改动一个字段并重新评分后，挑战者真正胜出所需的最小目标值。
+
+    - target 是经过「改值 → 完整重新评分 → 排序」验证的数值，不是只用闭式公式推出来的。
+    - outcome：'反超' 表示表现得分严格高于原第一名；'追平' 表示表现得分相同，
+      依靠完整度 / 价格 / item_id 的排序规则排在前面。
+    """
 
     metric: str
     current: float
     target: float
     relative: float  # 变化量占该指标取值范围的比例
+    outcome: str = ""  # "反超" / "追平"
 
 
 @dataclass
@@ -549,6 +555,37 @@ def score_items(
     return scored
 
 
+def _decimal_places(x: float) -> int:
+    """从数值的最短十进制表示推断小数位数（用于确定反事实目标精度）。"""
+    if not math.isfinite(x):
+        return 0
+    s = repr(float(x))
+    if "e" in s or "E" in s:
+        mant, _, exp_text = s.replace("E", "e").partition("e")
+        exp = int(exp_text)
+        frac = len(mant.split(".")[1]) if "." in mant else 0
+        return max(0, frac - exp)
+    return len(s.split(".")[1]) if "." in s else 0
+
+
+def _from_scaled_int(k: int, digits: int) -> float:
+    sign = "-" if k < 0 else ""
+    s = str(abs(k))
+    if digits == 0:
+        return 0.0 if k == 0 else float(sign + s)
+    s = s.zfill(digits + 1)
+    return float(sign + s[:-digits] + "." + s[-digits:])
+
+
+def _metric_precision(values: list[float | None]) -> int:
+    """目标值精度：至少 4 位小数（与评分精度一致），并覆盖该指标数据本身的小数位。"""
+    p = 4
+    for v in values:
+        if v is not None:
+            p = max(p, min(12, _decimal_places(v)))
+    return min(9, p)
+
+
 def counterfactual(
     items: list[dict[str, Any]],
     winner: Scored,
@@ -558,79 +595,193 @@ def counterfactual(
     ranks: dict[str, list[str]] | None = None,
     shapes: dict[str, dict[str, Any]] | None = None,
 ) -> list[Move]:
-    """解析求解：只改一个字段，最少要改到多少才能反超。"""
+    """P0.6-2：反事实求解 = 生成目标值 → 修改候选副本 → 重新完整评分排序 → 验证胜出。
+
+    关键点：
+    - span / log 的归一化范围会随候选池改变，必须重新用真实评分引擎计算，
+      绝不用原始 min/max 闭式外推后就直接展示。
+    - 只对确认单调的评分形态使用二分查找：span / log 朝有利方向移动时，挑战者
+      自身得分不降、原第一名得分不升；target 朝区间移动时挑战者得分单调升，
+      其余候选得分不变；ordinal 是离散跳变，跳过。
+    - 目标值按指标精度量化（至少 4 位小数），再重新评分验证；失败就向外微调，
+      不固定舍入到两位小数。
+    - 区分「表现得分反超」与「表现得分追平、靠完整度/价格/id 排序胜出」。
+    - 通道：保持原始 candidates 不变，每次只改副本。
+    """
     ranks = ranks or {}
     shapes = shapes or {}
     if winner.performance_score is None or runner_up.performance_score is None:
         return []
-    gap = winner.performance_score - runner_up.performance_score
-    if gap <= 0:
-        return []
-    avail = runner_up.known_weight
-    if avail <= 0:
-        return []
     by_id = {str(it["id"]): it for it in items}
-    challenger = by_id[runner_up.item_id]
-    info = {
-        m: _make_scorer(
-            [to_num(it.get(m), ranks.get(m)) for it in items],
-            directions.get(m, "higher"),
-            shapes.get(m),
-        )
-        for m in weights
-    }
+    challenger = by_id.get(str(runner_up.item_id))
+    if challenger is None:
+        return []
+    winner_id = str(winner.item_id)
+    challenger_id = str(runner_up.item_id)
+
+    def rescore_with(metric: str, value: float):
+        """复制候选池、只改挑战者一个字段，再走完整 score_items（含归一化/缺失/完整度/排序）。"""
+        trial = [dict(it) for it in items]
+        for it in trial:
+            if str(it["id"]) == challenger_id:
+                it[metric] = value
+        rescored = score_items(trial, weights, directions, ranks, shapes)
+        top = rescored[0] if rescored else None
+        ok = top is not None and top.is_scorable and top.item_id == challenger_id
+        return ok, rescored
+
+    def describe_outcome(rescored: list[Scored]) -> str:
+        new_challenger = next((s for s in rescored if s.item_id == challenger_id), None)
+        old_winner = next((s for s in rescored if s.item_id == winner_id), None)
+        if new_challenger is None or new_challenger.performance_score is None:
+            return ""
+        if old_winner is None or old_winner.performance_score is None:
+            return "反超"
+        if new_challenger.performance_score > old_winner.performance_score:
+            return "反超"
+        return "追平"  # 表现得分相同，靠完整度 / 价格 / item_id 排序胜出
+
+    def quantize_verified(good: float, direction: int, precision: int):
+        """在已验证可行的 good 附近按十进制精度量化，找到移动量最小的、验证通过的值。"""
+        factor = 10 ** precision
+        scaled = good * factor
+        if direction > 0:
+            k = int(math.floor(scaled)) - 2
+            limit = k + 200
+            step = 1
+        else:
+            k = int(math.ceil(scaled)) + 2
+            limit = k - 200
+            step = -1
+        while (k <= limit if direction > 0 else k >= limit):
+            candidate = _from_scaled_int(k, precision)
+            ok, rescored = rescore_with(metric, candidate)
+            if ok:
+                return candidate, rescored
+            k += step
+        return None, None
+
     moves: list[Move] = []
     for metric, weight in weights.items():
         w = float(weight)
-        fn, meta = info[metric]
+        fn, meta = _make_scorer(
+            [to_num(it.get(metric), ranks.get(metric)) for it in items],
+            directions.get(metric, "higher"),
+            shapes.get(metric),
+        )
         if w <= 0 or fn is None:
             continue
-        if meta.get("shape") == "ordinal":
-            # 名次型的「改到多少」取决于别人改不改，说不清就不说
-            continue
+        shape = meta.get("shape")
+        if shape == "ordinal":
+            continue  # 名次在各候选之间跳变，不满足连续单调，不用二分
         current = to_num(challenger.get(metric), ranks.get(metric))
         if current is None:
-            continue  # 这件候选本来就没填，谈不上「改到多少」
-        # 挑战者的表现得分 = known / avail；把这项归一化分提高 Δ，总分提高 w·Δ/avail
-        needed = gap * avail / w  # 归一化分数需要提高的量
-        target_score = fn(current) + needed
-        if target_score > 1.0 + 1e-4:
-            continue  # 单改这个字段也追不上
+            continue  # 原本就没填的指标仍不在本版范围（保留 P0.5 口径）
+        all_known = [to_num(it.get(metric), ranks.get(metric)) for it in items]
+        known = [v for v in all_known if v is not None]
+        precision = _metric_precision(all_known)
 
-        if meta.get("shape") == "target":
-            lo, hi, tol = meta["lo"], meta["hi"], meta["tol"]
+        # 确认区间是否单调、找可行上界（good）与不可行下界（bad）
+        if shape == "target":
+            lo, hi = meta["lo"], meta["hi"]
             if lo <= current <= hi:
-                continue  # 已经在最舒服的区间里，再改也加不了分
-            dist = (lo - current) if current < lo else (current - hi)
-            new_dist = max(0.0, dist - needed * tol)
-            target = (lo - new_dist) if current < lo else (hi + new_dist)
-            scale = tol
+                continue  # 已经在最舒服区间，再改也加不了分
+            if current < lo:
+                direction, bound = 1, lo
+            else:
+                direction, bound = -1, hi
+            ok_bound, _ = rescore_with(metric, bound)
+            if not ok_bound:
+                continue  # 单改这项到满分也赢不了
+            bad, good = current, bound
         else:
-            low, high = meta["low"], meta["high"]
-            if high == low:
-                continue
-            if directions.get(metric) == "higher":
-                t = low + target_score * (high - low)
+            direction = 1 if directions.get(metric) == "higher" else -1
+            use_log = bool(meta.get("log"))
+            low_limit = 1e-12 if use_log else -MAX_ABS
+            high_limit = MAX_ABS
+            value_min = min(known) if known else current
+            value_max = max(known) if known else current
+            if direction > 0:
+                probe = value_max if value_max > current else current + max(
+                    value_max - value_min, max(abs(current) * 0.01, 1e-6))
             else:
-                t = high - target_score * (high - low)
-            if meta.get("log"):
-                low, high = 10 ** low, 10 ** high
-                target = 10 ** t
-            else:
-                target = t
-            target = max(low, min(high, target))  # 不外推到样本取值范围之外
-            scale = high - low
+                probe = value_min if value_min < current else current - max(
+                    value_max - value_min, max(abs(current) * 0.01, 1e-6))
+            probe = max(low_limit, min(high_limit, probe))
+            ok_probe, _ = rescore_with(metric, probe) if probe != current else (False, None)
+            dist = abs(probe - current)
+            guard = 0
+            while not ok_probe and guard < 120:
+                guard += 1
+                if dist <= 0:
+                    dist = max(abs(current) * 0.01, 1e-6)
+                dist *= 2.0
+                probe = current + direction * dist
+                if direction > 0 and probe > high_limit:
+                    if probe != high_limit:
+                        probe = high_limit
+                    else:
+                        break
+                if direction < 0 and probe < low_limit:
+                    if probe != low_limit:
+                        probe = low_limit
+                    else:
+                        break
+                ok_probe, _ = rescore_with(metric, probe)
+                if probe == (high_limit if direction > 0 else low_limit) and not ok_probe:
+                    break
+            if not ok_probe:
+                continue  # 搜索到可表达数值边界仍无法让挑战者胜出
+            bad, good = current, probe
 
-        delta = abs(target - current)
+        # 二分：在 [bad(不可行), good(可行)] 之间逼近阈值（仅 shape 已确认单调）
+        for _ in range(80):
+            mid = bad + (good - bad) / 2.0
+            if mid == bad or mid == good:
+                break
+            ok_mid, _ = rescore_with(metric, mid)
+            if ok_mid:
+                good = mid
+            else:
+                bad = mid
+
+        # 按指标精度量化并重新验证；精度不够时逐级提高
+        final_target = None
+        final_rescored = None
+        for extra in range(0, 4):
+            final_target, final_rescored = quantize_verified(good, direction, precision + extra)
+            if final_target is not None:
+                break
+        if final_target is None or final_rescored is None:
+            continue
+        # 最终再次确认：修改后的挑战者确实排在第一位（用真实重排结果）
+        ok_final, rescored_final = rescore_with(metric, final_target)
+        if not ok_final:
+            continue
+
+        # 改动幅度描述（相对原候选池该指标的范围）
+        if shape == "target":
+            scale = float(meta["tol"])
+            delta = abs(final_target - current)
+            relative = delta / scale if scale > 0 else 0.0
+        elif meta.get("log"):
+            scale = float(meta["high"]) - float(meta["low"])
+            delta = abs(_log10(final_target) - _log10(current)) if final_target > 0 and current > 0 else 0.0
+            relative = delta / scale if scale > 0 else 0.0
+        else:
+            scale = max(known) - min(known) if len(known) > 1 else 0.0
+            relative = abs(final_target - current) / scale if scale > 0 else 0.0
+
         moves.append(
             Move(
                 metric=metric,
                 current=current,
-                target=round_half_even(target, 2),
-                relative=round_half_even(delta / scale, 4) if scale else 0.0,
+                target=final_target,
+                relative=round_half_even(relative, 4) if relative else 0.0,
+                outcome=describe_outcome(rescored_final),
             )
         )
-    moves.sort(key=lambda m: m.relative)
+    moves.sort(key=lambda m: (m.relative, m.metric))
     return moves
 
 

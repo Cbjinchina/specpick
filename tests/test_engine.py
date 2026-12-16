@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from specpick.engine import (  # noqa: E402
     Result,
     _log10,
+    counterfactual,
     decide,
     hard_reasons,
     round_half_even,
@@ -135,10 +136,27 @@ class ExampleCase(unittest.TestCase):
 
     def test_counterfactual_is_actionable(self):
         self.assertGreaterEqual(len(self.result.moves), 2)
-        self.assertEqual(self.result.moves[0].metric, "easy_clean")
-        self.assertGreater(self.result.moves[0].target, 4)
-        self.assertLess(self.result.moves[0].target, 5)
-        self.assertTrue(any(m.metric == "price" for m in self.result.moves))
+        metrics = {m.metric for m in self.result.moves}
+        self.assertIn("easy_clean", metrics)
+        self.assertIn("price", metrics)
+        easy = next(m for m in self.result.moves if m.metric == "easy_clean")
+        self.assertGreater(easy.target, 4)
+        self.assertLess(easy.target, 5)
+        # 每条 move 都真正经过「改副本 → 重新评分 → 排第一」验证
+        from specpick.engine import load_case
+        needs, all_items = load_case(CASE)
+        eligible = [it for it in all_items if not hard_reasons(it, needs)]
+        runner_id = self.result.runner_up.item_id
+        for move in self.result.moves:
+            trial = [dict(it) for it in eligible]
+            for it in trial:
+                if str(it["id"]) == runner_id:
+                    it[move.metric] = move.target
+            rescored = score_items(
+                trial, needs["weights"], needs["directions"],
+                needs.get("ranks"), needs.get("shapes") or {})
+            self.assertEqual(rescored[0].item_id, runner_id, move)
+            self.assertIn(move.outcome, ("反超", "追平"))
 
     def test_sensitivity_shape(self):
         s = self.result.sensitivity
@@ -588,6 +606,144 @@ class HardConstraintCandidateTests(unittest.TestCase):
         self.assertEqual(len(res.rejected), 2)
         self.assertIsNone(res.winner)
         self.assertIsNone(res.runner_up)
+
+
+class CounterfactualVerificationTests(unittest.TestCase):
+    """P0.6-2：反事实必须修改副本 → 重新完整评分 → 真实排序胜出；并区分追平/反超。"""
+
+    def _solve(self, items, weights, directions, shapes=None, ranks=None):
+        scored = score_items(items, weights, directions, ranks, shapes)
+        winner, runner = scored[0], scored[1]
+        moves = counterfactual(items, winner, runner, weights, directions, ranks, shapes)
+        return scored, winner, runner, moves
+
+    def _verify(self, items, weights, directions, shapes, runner_id, move):
+        # 原始数据不能被修改：每次操作副本
+        import copy
+        before = copy.deepcopy(items)
+        trial = [dict(it) for it in items]
+        for it in trial:
+            if str(it["id"]) == runner_id:
+                it[move.metric] = move.target
+        rescored = score_items(trial, weights, directions, None, shapes)
+        self.assertEqual(items, before)
+        self.assertTrue(rescored[0].is_scorable, move)
+        self.assertEqual(rescored[0].item_id, runner_id, move)
+        return rescored
+
+    def test_span_range_changes_after_modification(self):
+        # 两候选 span：B 改到超过 A 后，min/max 随候选池重算；在 x=A 时平分且 id A 胜出，
+        # 所以最小可行目标必须严格大于 10（不是旧闭式解算出的 10）。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m": 10},
+            {"id": "B", "name": "乙", "price": 50, "m": 5},
+        ]
+        weights, dirs = {"m": 1}, {"m": "higher"}
+        _, _, runner, moves = self._solve(items, weights, dirs)
+        self.assertTrue(moves)
+        move = moves[0]
+        self.assertEqual(move.metric, "m")
+        self.assertGreater(move.target, 10.0)
+        self.assertEqual(move.outcome, "反超")
+        rescored = self._verify(items, weights, dirs, None, runner.item_id, move)
+        # 修改后范围确实重算：B 成为最大值，A 变成范围内最低分
+        by_id = {s.item_id: s for s in rescored}
+        self.assertEqual(by_id["B"].performance_score, 1.0)
+        self.assertEqual(by_id["A"].performance_score, 0.0)
+
+    def test_tie_broken_by_item_id_requires_breaking_tie(self):
+        # 平分时 item_id 小的 A 排前；B 只追到平分（10）还不够，必须严格反超。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m": 10},
+            {"id": "B", "name": "乙", "price": 50, "m": 5},
+        ]
+        weights, dirs = {"m": 1}, {"m": "higher"}
+        _, _, runner, moves = self._solve(items, weights, dirs)
+        self.assertEqual(runner.item_id, "B")
+        move = moves[0]
+        self.assertGreater(move.target, 10.0)
+        self.assertEqual(move.outcome, "反超")
+        self._verify(items, weights, dirs, None, runner.item_id, move)
+
+    def test_tie_broken_by_price_allows_exact_tie(self):
+        # B 价格更低：只要表现得分追平就能按价格胜出，最小目标是精确的 10.0。
+        items = [
+            {"id": "A", "name": "甲", "price": 100, "m": 10},
+            {"id": "B", "name": "乙", "price": 50, "m": 5},
+        ]
+        weights, dirs = {"m": 1}, {"m": "higher"}
+        _, _, runner, moves = self._solve(items, weights, dirs)
+        self.assertEqual(runner.item_id, "B")
+        move = moves[0]
+        self.assertEqual(move.target, 10.0)
+        self.assertEqual(move.outcome, "追平")
+        self._verify(items, weights, dirs, None, runner.item_id, move)
+
+    def test_target_10004_not_rounded_to_two_decimals(self):
+        # 追平阈值就是 10.004；固定保留两位小数会变成 10.00，重新评分无法胜出。
+        # 平分时 id "A" 在 "B" 前，因此 10.004 正好让挑战者 A 靠 id 胜出。
+        items = [
+            {"id": "B", "name": "原第一", "price": 50, "m": 10.004},
+            {"id": "A", "name": "挑战者", "price": 50, "m": 10},
+        ]
+        weights, dirs = {"m": 1}, {"m": "higher"}
+        scored, winner, runner, moves = self._solve(items, weights, dirs)
+        self.assertEqual(winner.item_id, "B")
+        self.assertEqual(runner.item_id, "A")
+        self.assertTrue(moves)
+        move = moves[0]
+        self.assertAlmostEqual(move.target, 10.004, places=6)
+        self.assertNotEqual(move.target, 10.0)
+        self.assertEqual(move.outcome, "追平")
+        self._verify(items, weights, dirs, None, runner.item_id, move)
+
+    def test_log_range_changes_after_modification(self):
+        items = [
+            {"id": "B", "name": "原第一", "price": 50, "m": 1000},
+            {"id": "A", "name": "挑战者", "price": 50, "m": 10},
+        ]
+        weights, dirs = {"m": 1}, {"m": "higher"}
+        shapes = {"m": {"shape": "log"}}
+        scored, winner, runner, moves = self._solve(items, weights, dirs, shapes)
+        self.assertEqual(winner.item_id, "B")
+        self.assertTrue(moves)
+        move = moves[0]
+        # 对数范围重算后，挑战者要追到原最大值附近；id 有利所以可精确追平
+        self.assertAlmostEqual(move.target, 1000.0, places=4)
+        self.assertEqual(move.outcome, "追平")
+        rescored = self._verify(items, weights, dirs, shapes, runner.item_id, move)
+        self.assertEqual(rescored[0].item_id, "A")
+
+    def test_missing_metric_and_incomplete_candidate(self):
+        # 甲完整、乙缺 m2（数据完整度低）、丙完整；按完整度/表现分排序后，
+        # 反事实必须在包含缺失候选的真实候选池里重新评分验证，并考虑完整度排序。
+        items = [
+            {"id": "甲", "name": "甲", "price": 50, "m1": 10, "m2": 10},
+            {"id": "乙", "name": "乙", "price": 50, "m1": 10},
+            {"id": "丙", "name": "丙", "price": 50, "m1": 0, "m2": 20},
+        ]
+        weights = {"m1": 1, "m2": 1}
+        dirs = {"m1": "higher", "m2": "higher"}
+        scored, winner, runner, moves = self._solve(items, weights, dirs)
+        # 乙表现分 1.0、完整度 50%，数据不完整但表现分仍第一
+        self.assertEqual(winner.item_id, "乙")
+        self.assertTrue(winner.is_data_incomplete)
+        self.assertTrue(moves)
+        for move in moves:
+            self.assertIn(move.outcome, ("反超", "追平"))
+            self._verify(items, weights, dirs, None, runner.item_id, move)
+
+    def test_no_feasible_target_returns_empty(self):
+        # 单一目标型指标，双方都已在最优区间内拿满分；挑战者再怎么改也加不了分 → 明确无解。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m": 5},
+            {"id": "B", "name": "乙", "price": 50, "m": 6},
+        ]
+        weights, dirs = {"m": 1}, {"m": "higher"}
+        shapes = {"m": {"shape": "target", "lo": 0, "hi": 10, "tol": 5}}
+        scored, winner, runner, moves = self._solve(items, weights, dirs, shapes)
+        self.assertEqual(winner.item_id, "A")
+        self.assertEqual(moves, [])
 
 
 class ReportDisplayTests(unittest.TestCase):

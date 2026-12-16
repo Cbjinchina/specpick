@@ -428,69 +428,195 @@
     return scored;
   }
 
+  function decimalPlaces(x) {
+    if (!isFinite(x)) return 0;
+    var s = String(x);
+    var ei = s.indexOf('e');
+    if (ei === -1) ei = s.indexOf('E');
+    if (ei !== -1) {
+      var mant = s.slice(0, ei);
+      var exp = parseInt(s.slice(ei + 1), 10);
+      var frac = mant.indexOf('.') !== -1 ? mant.split('.')[1].length : 0;
+      return Math.max(0, frac - exp);
+    }
+    return s.indexOf('.') !== -1 ? s.split('.')[1].length : 0;
+  }
+
+  function fromScaledInt(k, digits) {
+    var neg = k < 0;
+    var s = String(Math.abs(k));
+    if (digits === 0) return k === 0 ? 0 : Number((neg ? '-' : '') + s);
+    while (s.length <= digits) s = '0' + s;
+    var text = (neg ? '-' : '') + s.slice(0, s.length - digits) + '.' + s.slice(s.length - digits);
+    return Number(text);
+  }
+
+  function metricPrecision(values) {
+    var p = 4;
+    values.forEach(function (v) {
+      if (v !== null) p = Math.max(p, Math.min(12, decimalPlaces(v)));
+    });
+    return Math.min(9, p);
+  }
+
   function counterfactual(items, winner, runnerUp, weights, directions, ranks, shapes) {
     ranks = ranks || {};
     shapes = shapes || {};
     if (winner.performance_score === null || runnerUp.performance_score === null) return [];
-    var gap = winner.performance_score - runnerUp.performance_score;
-    if (gap <= 0) return [];
-    var avail = runnerUp.known_weight;
-    if (!(avail > 0)) return [];
-    var byId = {};
-    items.forEach(function (it) { byId[String(it.id)] = it; });
-    var challenger = byId[runnerUp.item_id];
-    var info = {};
-    Object.keys(weights).forEach(function (m) {
-      info[m] = makeScorer(
-        items.map(function (it) { return toNum(it[m], ranks[m]); }),
-        directions[m] || 'higher', shapes[m]);
-    });
+    var winnerId = String(winner.item_id);
+    var challengerId = String(runnerUp.item_id);
+    var challenger = null;
+    items.forEach(function (it) { if (String(it.id) === challengerId) challenger = it; });
+    if (!challenger) return [];
+
+    function rescoreWith(metric, value) {
+      var trial = items.map(function (it) {
+        var copy = {};
+        Object.keys(it).forEach(function (k) { copy[k] = it[k]; });
+        if (String(it.id) === challengerId) copy[metric] = value;
+        return copy;
+      });
+      var rescored = scoreItems(trial, weights, directions, ranks, shapes);
+      var top = rescored.length ? rescored[0] : null;
+      var ok = !!(top && top.is_scorable && top.item_id === challengerId);
+      return [ok, rescored];
+    }
+
+    function describeOutcome(rescored) {
+      var newCh = null, oldW = null;
+      rescored.forEach(function (s) {
+        if (s.item_id === challengerId) newCh = s;
+        if (s.item_id === winnerId) oldW = s;
+      });
+      if (!newCh || newCh.performance_score === null) return '';
+      if (!oldW || oldW.performance_score === null) return '反超';
+      if (newCh.performance_score > oldW.performance_score) return '反超';
+      return '追平';
+    }
+
+    function quantizeVerified(metric, good, direction, precision) {
+      var factor = Math.pow(10, precision);
+      var scaled = good * factor;
+      var k, limit, step;
+      if (direction > 0) {
+        k = Math.floor(scaled) - 2; limit = k + 200; step = 1;
+      } else {
+        k = Math.ceil(scaled) + 2; limit = k - 200; step = -1;
+      }
+      while (direction > 0 ? k <= limit : k >= limit) {
+        var candidate = fromScaledInt(k, precision);
+        var r = rescoreWith(metric, candidate);
+        if (r[0]) return [candidate, r[1]];
+        k += step;
+      }
+      return [null, null];
+    }
+
     var moves = [];
     Object.keys(weights).forEach(function (metric) {
       var weight = Number(weights[metric]);
-      var fn = info[metric][0], meta = info[metric][1];
+      var info = makeScorer(
+        items.map(function (it) { return toNum(it[metric], ranks[metric]); }),
+        directions[metric] || 'higher', shapes[metric]);
+      var fn = info[0], meta = info[1];
       if (weight <= 0 || fn === null) return;
-      // 名次型的「改到多少」取决于别人改不改，说不清就不说
-      if (meta.shape === 'ordinal') return;
+      var shape = meta.shape;
+      // 名次型离散跳变，不满足连续单调，不用二分
+      if (shape === 'ordinal') return;
       var current = toNum(challenger[metric], ranks[metric]);
-      if (current === null) return;
-      // 挑战者表现得分 = known / avail；这项归一化分提高 Δ，得分提高 w·Δ/avail
-      var needed = gap * avail / weight;
-      var targetScore = fn(current) + needed;
-      if (targetScore > 1.0 + 1e-4) return;
+      if (current === null) return; // 保留 P0.5 口径：不处理缺的指标补值
+      var allKnown = items.map(function (it) { return toNum(it[metric], ranks[metric]); });
+      var known = allKnown.filter(function (v) { return v !== null; });
+      var precision = metricPrecision(allKnown);
+      var direction, bad, good;
 
-      var target, scale, low, high, t;
-      if (meta.shape === 'target') {
-        var lo = meta.lo, hi = meta.hi, tol = meta.tol;
-        if (current >= lo && current <= hi) return;   // 已经在最舒服的区间里
-        var dist = current < lo ? lo - current : current - hi;
-        var newDist = Math.max(0.0, dist - needed * tol);
-        target = current < lo ? lo - newDist : hi + newDist;
-        scale = tol;
+      if (shape === 'target') {
+        var lo = meta.lo, hi = meta.hi;
+        if (current >= lo && current <= hi) return;
+        direction = current < lo ? 1 : -1;
+        var bound = current < lo ? lo : hi;
+        if (!rescoreWith(metric, bound)[0]) return;
+        bad = current; good = bound;
       } else {
-        low = meta.low; high = meta.high;
-        if (high === low) return;
-        t = directions[metric] === 'higher'
-          ? low + targetScore * (high - low)
-          : high - targetScore * (high - low);
-        if (meta.log) {
-          low = Math.pow(10, low); high = Math.pow(10, high); target = Math.pow(10, t);
+        direction = directions[metric] === 'higher' ? 1 : -1;
+        var useLog = !!meta.log;
+        var lowLimit = useLog ? 1e-12 : -MAX_ABS;
+        var highLimit = MAX_ABS;
+        var valueMin = known.length ? Math.min.apply(null, known) : current;
+        var valueMax = known.length ? Math.max.apply(null, known) : current;
+        var probe;
+        if (direction > 0) {
+          probe = valueMax > current ? valueMax
+            : current + Math.max(valueMax - valueMin, Math.max(Math.abs(current) * 0.01, 1e-6));
         } else {
-          target = t;
+          probe = valueMin < current ? valueMin
+            : current - Math.max(valueMax - valueMin, Math.max(Math.abs(current) * 0.01, 1e-6));
         }
-        target = Math.max(low, Math.min(high, target));  // 不外推到样本取值范围之外
-        scale = high - low;
+        probe = Math.max(lowLimit, Math.min(highLimit, probe));
+        var okProbe = probe !== current && rescoreWith(metric, probe)[0];
+        var dist = Math.abs(probe - current);
+        var guard = 0;
+        while (!okProbe && guard < 120) {
+          guard += 1;
+          if (dist <= 0) dist = Math.max(Math.abs(current) * 0.01, 1e-6);
+          dist *= 2.0;
+          probe = current + direction * dist;
+          if (direction > 0 && probe > highLimit) {
+            if (probe !== highLimit) probe = highLimit; else break;
+          }
+          if (direction < 0 && probe < lowLimit) {
+            if (probe !== lowLimit) probe = lowLimit; else break;
+          }
+          okProbe = rescoreWith(metric, probe)[0];
+          if (probe === (direction > 0 ? highLimit : lowLimit) && !okProbe) break;
+        }
+        if (!okProbe) return;
+        bad = current; good = probe;
       }
 
-      var delta = Math.abs(target - current);
+      // 二分逼近阈值（仅对已确认单调的 span/log/target 使用）
+      for (var iter = 0; iter < 80; iter++) {
+        var mid = bad + (good - bad) / 2.0;
+        if (mid === bad || mid === good) break;
+        if (rescoreWith(metric, mid)[0]) good = mid; else bad = mid;
+      }
+
+      var finalTarget = null, finalRescored = null;
+      for (var extra = 0; extra < 4; extra++) {
+        var q = quantizeVerified(metric, good, direction, precision + extra);
+        if (q[0] !== null) { finalTarget = q[0]; finalRescored = q[1]; break; }
+      }
+      if (finalTarget === null || finalRescored === null) return;
+      var finalCheck = rescoreWith(metric, finalTarget);
+      if (!finalCheck[0]) return;
+      finalRescored = finalCheck[1];
+
+      var relative;
+      if (shape === 'target') {
+        var scale = Number(meta.tol);
+        relative = scale > 0 ? Math.abs(finalTarget - current) / scale : 0.0;
+      } else if (meta.log) {
+        var scaleLog = Number(meta.high) - Number(meta.low);
+        var deltaLog = (finalTarget > 0 && current > 0)
+          ? Math.abs(log10(finalTarget) - log10(current)) : 0.0;
+        relative = scaleLog > 0 ? deltaLog / scaleLog : 0.0;
+      } else {
+        var rawScale = known.length > 1 ? (Math.max.apply(null, known) - Math.min.apply(null, known)) : 0.0;
+        relative = rawScale > 0 ? Math.abs(finalTarget - current) / rawScale : 0.0;
+      }
+
       moves.push({
         metric: metric,
         current: current,
-        target: roundHalfEven(target, 2),
-        relative: scale ? roundHalfEven(delta / scale, 4) : 0.0
+        target: finalTarget,
+        relative: relative ? roundHalfEven(relative, 4) : 0.0,
+        outcome: describeOutcome(finalRescored)
       });
     });
-    moves.sort(function (a, b) { return a.relative - b.relative; });
+    moves.sort(function (a, b) {
+      if (a.relative !== b.relative) return a.relative - b.relative;
+      return a.metric < b.metric ? -1 : (a.metric > b.metric ? 1 : 0);
+    });
     return moves;
   }
 

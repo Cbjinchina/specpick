@@ -53,6 +53,12 @@ def _scale_text(cfg: dict | None, relative: float) -> str:
     return f"跨越该指标取值范围的 {pct}"
 
 
+def _outcome_text(outcome: str) -> str:
+    if outcome == "追平":
+        return "重新评分后表现得分追平，按完整度、价格、编号排序排在前面（排名第一）"
+    return "重新评分后表现得分反超（排名第一）"
+
+
 def render_decision(r: Result) -> str:
     lines: list[str] = [
         f"# {r.title}",
@@ -127,28 +133,35 @@ def render_decision(r: Result) -> str:
         gap = (r.winner.display_score or 0) - (r.runner_up.display_score or 0)
         lines += [
             "## 反事实：第二名要怎样才会赢", "",
-            f"当前表现得分差距 {gap:.1f} 分（百分制）。只改一个字段、且改动幅度最小的路径：",
+            f"当前表现得分差距 {gap:.1f} 分（百分制）。下列每条都是「改一个字段 → 重新完整评分（含归一化范围、"
+            "缺失数据、完整度与排序）→ 确实排名第一」验证过的路径，按改动幅度从小到大列出：",
             "",
         ]
         for m in r.moves[:3]:
             cfg = (r.shapes or {}).get(m.metric) or {}
             if cfg.get("shape") == "target":
                 verb = "调到"
-            elif cfg.get("shape") == "log":
-                verb = "降到" if r.directions.get(m.metric) == "lower" else "提到"
+            elif r.directions.get(m.metric) == "lower":
+                verb = "降到"
             else:
-                verb = "降到" if r.directions.get(m.metric) == "lower" else "提到"
+                verb = "提到"
             lines.append(
                 f"- **{_label(m.metric)}** 从 `{m.current:g}` {verb} `{m.target:g}` "
-                f"（{_scale_text(cfg, m.relative)}）即可追平或反超"
+                f"（{_scale_text(cfg, m.relative)}）；{_outcome_text(m.outcome)}"
             )
         lines.append("")
         lines += [
-            "> 这是按你选的比法解析出来的解，不是猜测；改多个字段的组合不在 v0 范围内。",
+            "> 目标值按指标精度确定（至少 4 位小数），不是固定两位；"
+            "每条都用真实评分引擎重新计算验证过，改多个字段的组合不在 v0 范围内。",
             "",
         ]
     elif r.winner and r.runner_up:
-        lines += ["## 反事实", "", "单改任一字段都追不上第一名，需要同时调整多个条件。", ""]
+        lines += [
+            "## 反事实", "",
+            "已逐项尝试单字段改动并重新完整评分验证：没有任何单字段改动能让第二名胜出，"
+            "需要同时调整多个条件。",
+            "",
+        ]
 
     if r.sensitivity:
         s = r.sensitivity

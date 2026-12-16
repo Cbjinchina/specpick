@@ -2096,6 +2096,11 @@ function missingNotes(r){
 }
 function pctText(x){ return Math.round((Number(x)||0)*100)+'%'; }
 function scoreText(s){ return s.is_scorable ? fmt(s.display_score) : '无法评分'; }
+function moveOutcomeText(m){
+  return m.outcome === '追平'
+    ? '重新评分后表现得分追平，按完整度、价格、编号排序排在前面（排名第一）'
+    : '重新评分后表现得分反超（排名第一）';
+}
 function missingText(s){
   var ms = s.missing_metrics || [];
   return ms.length ? ms.map(function(m){ return lab(m); }).join('、') : '无';
@@ -2223,15 +2228,16 @@ function renderReport(res){
   }
   if(r.moves.length){
     html += '<div class="sec">第二名要怎样才会赢</div>'+
-      '<div class="small">当前表现得分差距 '+fmt(r.winner.display_score - r.runner_up.display_score)+' 分（百分制）；只改一个条件、改动最小的路径：</div><ul class="plain">';
+      '<div class="small">当前表现得分差距 '+fmt(r.winner.display_score - r.runner_up.display_score)+
+      ' 分（百分制）；下面每条都经过「改一个字段 → 重新完整评分 → 排名验证」，按改动幅度从小到大列出：</div><ul class="plain">';
     r.moves.slice(0,3).forEach(function(m){
       var dir = r.directions[m.metric]==='lower' ? '降到' : '提到';
       html += '<li><b>'+esc(lab(m.metric))+'</b> 从 '+esc(m.current)+' '+dir+' '+esc(m.target)+
-        '（跨越该指标范围的 '+Math.round(m.relative*100)+'%）</li>';
+        '（'+Math.round(m.relative*100)+'%）；'+esc(moveOutcomeText(m))+'</li>';
     });
-    html += '</ul><div class="small">按你选的比法直接解出来的，不是猜测。对 8G/16G 这类离散规格，中间值现实中可能并不存在。</div>';
+    html += '</ul><div class="small">目标值按指标精度确定（至少 4 位小数），不是固定两位；每条都用真实评分引擎重新计算验证过。对 8G/16G 这类离散规格，中间值现实中可能并不存在。</div>';
   }else if(r.winner && r.runner_up){
-    html += '<div class="sec">第二名要怎样才会赢</div><div class="small">单改任一条件都追不上，需要同时调整多个条件。</div>';
+    html += '<div class="sec">第二名要怎样才会赢</div><div class="small">已逐项尝试单字段改动并重新完整评分验证：没有任何单字段改动能让第二名胜出，需要同时调整多个条件。</div>';
   }
   if(r.sensitivity && r.sensitivity.trials){
     var s = r.sensitivity;
@@ -2334,13 +2340,15 @@ function markdown(r){
   }
   if(r.moves.length){
     L = L.concat(['## 反事实：第二名要怎样才会赢','',
-      '当前表现得分差距 '+fmt(r.winner.display_score-r.runner_up.display_score)+' 分（百分制）。只改一个字段、改动幅度最小的路径：','']);
+      '当前表现得分差距 '+fmt(r.winner.display_score-r.runner_up.display_score)+' 分（百分制）。下列每条都经过「改一个字段 → 重新完整评分 → 排名验证」：','']);
     r.moves.slice(0,3).forEach(function(m){
-      L.push('- **'+lab(m.metric)+'** 从 `'+m.current+'` '+
-        (r.directions[m.metric]==='lower'?'降到':'提到')+' `'+m.target+'` '+
-        '（跨越该指标取值范围的 '+Math.round(m.relative*100)+'%）即可追平或反超');
+      var dir = r.directions[m.metric]==='lower'?'降到':'提到';
+      L.push('- **'+lab(m.metric)+'** 从 `'+m.current+'` '+dir+' `'+m.target+'`（'+Math.round(m.relative*100)+
+        '%）；'+moveOutcomeText(m));
     });
-    L = L.concat(['','> 这是按你选的比法解出来的，不是猜测；改多个字段的组合不在 v0 范围内。','']);
+    L = L.concat(['','> 目标值按指标精度确定（至少 4 位小数），不是固定两位；改多个字段的组合不在 v0 范围内。','']);
+  }else if(r.winner && r.runner_up){
+    L = L.concat(['## 反事实','','已逐项尝试单字段改动并重新完整评分验证：没有任何单字段改动能让第二名胜出，需要同时调整多个条件。','']);
   }
   if(r.sensitivity && r.sensitivity.trials){
     var s = r.sensitivity;
