@@ -127,22 +127,21 @@
         if (!(key in item)) errors.push('第 ' + (i + 1) + ' 个候选缺少 ' + key);
       });
       // 比较项缺失不算格式错误：缺就是「这项不知道」，打分时跳过该项并按有效权重折算。
-      // 硬约束字段仍要求每个候选都填，没有数据就没法验证硬条件。
-      (needs.hard || []).forEach(function (rule) {
-        if (!(rule.field in item)) {
-          errors.push('候选 ' + (item.name || i) + ' 缺少硬约束字段 ' + rule.field);
-        }
-      });
+      // 硬约束字段缺失也不终止整组比较：交给 hardReasons 按候选逐一淘汰。
     });
     return errors;
   }
 
   function compare(actual, op, expected, ranks) {
-    // 返回 true/false；null 表示「值里读不出可比的数字」
+    // 返回 true/false；null 表示未知状态（读不出可比的数字/值）
+    if (actual === undefined || actual === null) return null;
+    if (typeof actual === 'string' && actual.trim() === '') return null;
     if (op === 'in' || op === 'not_in') return OPS[op](actual, expected);
     var a = toNum(actual, ranks), b = toNum(expected);
     if (op === '==' || op === '!=') {
       if (a !== null && b !== null) return OPS[op](a, b);
+      // 规则给的是数字、候选却读不出数字：不能退回文字比较（否则 != 会误放行）
+      if (b !== null && a === null) return null;
       return OPS[op](String(actual).trim(), String(expected).trim());
     }
     if (a === null || b === null) return null;
@@ -169,7 +168,9 @@
     }
     (needs.hard || []).forEach(function (rule) {
       var actual = item[rule.field];
-      if (actual === undefined || actual === null) {
+      // 字段不存在 / null / 空字符串 / 纯空白统一按「缺少数据」淘汰，绝不视为满足硬约束
+      if (actual === undefined || actual === null ||
+          (typeof actual === 'string' && actual.trim() === '')) {
         reasons.push('缺少 ' + rule.field + ' 数据，无法验证「' + rule.label + '」');
         return;
       }

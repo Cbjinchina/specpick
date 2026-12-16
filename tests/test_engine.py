@@ -281,11 +281,14 @@ class MissingMetricTests(unittest.TestCase):
     def test_missing_metric_key_is_not_a_format_error(self):
         self.assertEqual(validate_case(self.NEEDS, self.ITEMS), [])
 
-    def test_missing_hard_field_is_still_a_format_error(self):
+    def test_missing_hard_field_is_not_a_format_error(self):
         needs = {**self.NEEDS, "hard": [
             {"field": "mat", "op": "!=", "value": "木质", "label": "不要木质"}]}
-        errors = validate_case(needs, self.ITEMS)
-        self.assertTrue(any("硬约束字段 mat" in e for e in errors), errors)
+        # P0.5：缺硬约束字段不再终止整组比较，交给 hard_reasons 按候选淘汰
+        self.assertEqual(validate_case(needs, self.ITEMS), [])
+        reasons = hard_reasons(self.ITEMS[0], needs)
+        self.assertTrue(any("mat" in r and "无法验证" in r for r in reasons), reasons)
+        self.assertEqual(hard_reasons({"price": 50, "mat": "不锈钢"}, needs), [])
 
     def test_missing_metric_does_not_inflate_score(self):
         scored = {s.name: s for s in score_items(
@@ -411,6 +414,94 @@ class ScoringFairnessTests(unittest.TestCase):
         scored = {s.name: s for s in score_items(items, {"m": 1}, {"m": "higher"})}
         self.assertEqual(scored["乙"].performance_score, 0.3333)
         self.assertEqual(scored["乙"].display_score, 33.3)
+
+
+class HardConstraintCandidateTests(unittest.TestCase):
+    """P0.5-2：缺硬约束字段只淘汰该候选，其余候选照常比较；未知状态绝不视为满足。"""
+
+    NEIGHBOR = {"budget": 100, "hard": [
+        {"field": "mat", "op": "not_in", "value": ["木质"], "label": "不要木质"}]}
+
+    def test_missing_field_none_empty_whitespace_are_all_unknown(self):
+        for item in ({"price": 50}, {"price": 50, "mat": None},
+                     {"price": 50, "mat": ""}, {"price": 50, "mat": "   "}):
+            reasons = hard_reasons(item, self.NEIGHBOR)
+            self.assertEqual(reasons, ["缺少 mat 数据，无法验证「不要木质」"], item)
+        self.assertEqual(hard_reasons({"price": 50, "mat": "不锈钢"}, self.NEIGHBOR), [])
+
+    def test_blank_string_does_not_pass_not_in_or_not_equal(self):
+        # 修复前："" not_in ["木质"] → True、"" != "木质" → True，空值绕过硬约束
+        cases = [
+            ({"field": "mat", "op": "not_in", "value": ["木质"], "label": "不要木质"}, ""),
+            ({"field": "mat", "op": "!=", "value": "木质", "label": "不要木质"}, ""),
+            ({"field": "mat", "op": "!=", "value": "木质", "label": "不要木质"}, "   "),
+        ]
+        for rule, value in cases:
+            reasons = hard_reasons({"price": 50, "mat": value}, {"budget": 100, "hard": [rule]})
+            self.assertEqual(reasons, [f"缺少 mat 数据，无法验证「{rule['label']}」"], (rule, value))
+
+    def test_unparsable_value_for_numeric_rule_cannot_pass(self):
+        rules = [
+            {"field": "n", "op": ">=", "value": 8, "label": "至少 8"},
+            {"field": "n", "op": "!=", "value": 8, "label": "不能等于 8"},
+            {"field": "n", "op": "==", "value": 8, "label": "必须等于 8"},
+        ]
+        for rule in rules:
+            for bad in ("不知道", "没写", "", "   "):
+                reasons = hard_reasons({"price": 50, "n": bad}, {"budget": 100, "hard": [rule]})
+                self.assertTrue(reasons, (rule, bad))  # 不能当成满足硬约束
+        # 正常值照常通过 / 淘汰
+        self.assertEqual(hard_reasons(
+            {"price": 50, "n": 10},
+            {"budget": 100, "hard": [{"field": "n", "op": ">=", "value": 8, "label": "至少 8"}]}), [])
+        self.assertEqual(hard_reasons(
+            {"price": 50, "n": 10},
+            {"budget": 100, "hard": [{"field": "n", "op": "==", "value": 8, "label": "必须等于 8"}]}),
+            ["必须等于 8（实际 10，要求 == 8）"])
+
+    def _decide_toml(self, needs_toml: str, items_toml: str):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "needs.toml").write_text(needs_toml, encoding="utf-8")
+            (d / "items.toml").write_text(items_toml, encoding="utf-8")
+            return decide(d)
+
+    NEEDS = (
+        'title = "t"\nbudget = 500\n'
+        '[weights]\nprice = 1\nbattery = 2\n'
+        '[directions]\nprice = "lower"\nbattery = "higher"\n'
+        '[[hard]]\nfield = "mat"\nop = "not_in"\nvalue = ["木质"]\nlabel = "不要木质"\n'
+    )
+
+    def test_missing_hard_field_only_rejects_that_candidate(self):
+        items_toml = (
+            '[[item]]\nid = "A"\nname = "缺材质"\nprice = 100\nbattery = 10\n'
+            '[[item]]\nid = "B"\nname = "木质"\nprice = 100\nbattery = 20\nmat = "木质"\n'
+            '[[item]]\nid = "C"\nname = "合格"\nprice = 100\nbattery = 30\nmat = "不锈钢"\n'
+            '[[item]]\nid = "D"\nname = "空材质"\nprice = 100\nbattery = 25\nmat = ""\n'
+        )
+        res, errors = self._decide_toml(self.NEEDS, items_toml)
+        self.assertEqual(errors, [])
+        self.assertEqual([s.name for s in res.accepted], ["合格"])
+        self.assertEqual(res.winner.name, "合格")
+        rejected = {r.name: r.reasons for r in res.rejected}
+        self.assertEqual(set(rejected), {"缺材质", "木质", "空材质"})
+        self.assertEqual(rejected["缺材质"], ["缺少 mat 数据，无法验证「不要木质」"])
+        self.assertEqual(rejected["空材质"], ["缺少 mat 数据，无法验证「不要木质」"])
+        self.assertTrue(any("木质" in x for x in rejected["木质"]))
+
+    def test_all_candidates_rejected_gives_no_winner(self):
+        items_toml = (
+            '[[item]]\nid = "A"\nname = "缺材质"\nprice = 100\nbattery = 10\n'
+            '[[item]]\nid = "B"\nname = "木质"\nprice = 100\nbattery = 20\nmat = "木质"\n'
+        )
+        res, errors = self._decide_toml(self.NEEDS, items_toml)
+        self.assertEqual(errors, [])
+        self.assertEqual(res.accepted, [])
+        self.assertEqual(len(res.rejected), 2)
+        self.assertIsNone(res.winner)
+        self.assertIsNone(res.runner_up)
 
 
 class ReviewReport(unittest.TestCase):

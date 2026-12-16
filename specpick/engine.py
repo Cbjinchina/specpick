@@ -176,15 +176,18 @@ def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[st
                 errors.append(f"第 {i + 1} 个候选缺少 {key}")
         # 比较项（weights 里的指标）缺失不算格式错误：缺就是「这项不知道」，
         # 打分时由 score_items 跳过该项并按有效权重折算，不扣分也不编数据。
-        # 但硬约束字段仍要求每个候选都填：硬条件没有数据就无法验证，不能靠缺省蒙混过关。
-        for rule in needs.get("hard", []):
-            if rule.get("field") not in item:
-                errors.append(f"候选 {item.get('name', i)} 缺少硬约束字段 {rule['field']}")
+        # 硬约束字段缺失也不再终止整组比较：交给 hard_reasons 按候选逐一淘汰，
+        # 缺数据的候选被淘汰并写明无法验证，其余候选照常比较。
     return errors
 
 
 def _compare(actual: Any, op: str, expected: Any, ranks: list[str] | None = None) -> bool | None:
-    """返回 True/False；返回 None 表示这一项的值里读不出可比的数字。"""
+    """返回 True/False；返回 None 表示这一项的值是未知状态（读不出可比的数字/值）。"""
+    # 字段不存在 / None / 空串 / 纯空白都算未知：既不算满足，也不硬编一个比较结果
+    if actual is None:
+        return None
+    if isinstance(actual, str) and actual.strip() == "":
+        return None
     if op in ("in", "not_in"):
         return OPS[op](actual, expected)
     a = to_num(actual, ranks)
@@ -192,6 +195,9 @@ def _compare(actual: Any, op: str, expected: Any, ranks: list[str] | None = None
     if op in ("==", "!="):
         if a is not None and b is not None:
             return OPS[op](a, b)
+        # 规则给的是数字，候选却读不出数字：不能退回文字比较（否则 != 会误放行）
+        if b is not None and a is None:
+            return None
         return OPS[op](str(actual).strip(), str(expected).strip())
     if a is None or b is None:
         return None
@@ -270,7 +276,8 @@ def hard_reasons(item: dict[str, Any], needs: dict[str, Any]) -> list[str]:
     for rule in needs.get("hard", []):
         f, op, expected, label = rule["field"], rule["op"], rule["value"], rule["label"]
         actual = item.get(f)
-        if actual is None:
+        # 字段不存在 / None / 空字符串 / 纯空白统一按「缺少数据」淘汰，绝不视为满足硬约束
+        if actual is None or (isinstance(actual, str) and actual.strip() == ""):
             reasons.append(f"缺少 {f} 数据，无法验证「{label}」")
             continue
         ok = _compare(actual, op, expected, ranks.get(f))

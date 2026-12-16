@@ -261,6 +261,40 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 300}],
     ))
 
+    out.append((
+        "missing_hard_field_candidate",
+        {"title": "缺硬约束字段只淘汰该候选", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "hard": [{"field": "mat", "op": "not_in", "value": ["木质"], "label": "不要木质"}]},
+        [{"id": "A", "name": "缺材质", "price": 50, "m": 10},
+         {"id": "B", "name": "木质", "price": 50, "m": 20, "mat": "木质"},
+         {"id": "C", "name": "合格", "price": 50, "m": 5, "mat": "不锈钢"}],
+    ))
+
+    out.append((
+        "all_missing_hard_field",
+        {"title": "全部缺硬约束字段，无赢家", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "hard": [{"field": "mat", "op": "not_in", "value": ["木质"], "label": "不要木质"}]},
+        [{"id": "A", "name": "甲没填", "price": 50, "m": 10},
+         {"id": "B", "name": "乙为空", "price": 50, "m": 20, "mat": ""}],
+    ))
+
+    out.append((
+        "hard_unknown_states",
+        {"title": "未知状态不能绕过硬约束", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "hard": [
+             {"field": "mat", "op": "not_in", "value": ["木质"], "label": "不要木质"},
+             {"field": "n", "op": "!=", "value": 8, "label": "不能等于 8"},
+         ]},
+        [{"id": "A", "name": "甲全空串", "price": 50, "m": 10, "mat": "", "n": ""},
+         {"id": "B", "name": "乙全空白", "price": 50, "m": 10, "mat": "   ", "n": "   "},
+         {"id": "C", "name": "丙数字读不出", "price": 50, "m": 10, "mat": "不锈钢", "n": "不知道"},
+         {"id": "D", "name": "丁等于8", "price": 50, "m": 10, "mat": "不锈钢", "n": 8},
+         {"id": "E", "name": "戊合格", "price": 50, "m": 10, "mat": "不锈钢", "n": 10}],
+    ))
+
     return out
 
 
