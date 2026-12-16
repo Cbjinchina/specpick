@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 import subprocess
 import sys
@@ -403,6 +404,93 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
     ))
 
     out.append((
+        "invalid_weight_nan",
+        {"title": "NaN 权重", "budget": 100,
+         "weights": {"m": float("nan")}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3}],
+    ))
+
+    out.append((
+        "invalid_weight_infinity",
+        {"title": "Infinity 权重", "budget": 100,
+         "weights": {"m": float("inf")}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3}],
+    ))
+
+    out.append((
+        "invalid_budget_string",
+        {"title": "预算写成文字", "budget": "1万",
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3},
+         {"id": "B", "name": "乙", "price": 50, "m": 5}],
+    ))
+
+    out.append((
+        "invalid_budget_nan",
+        {"title": "预算 NaN", "budget": float("nan"),
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3}],
+    ))
+
+    out.append((
+        "nan_metric_value",
+        {"title": "指标值 NaN 视为无效数据", "budget": 100,
+         "weights": {"m": 1, "n": 1},
+         "directions": {"m": "higher", "n": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": float("nan"), "n": 10},
+         {"id": "B", "name": "乙", "price": 50, "m": 10, "n": 20},
+         {"id": "C", "name": "丙", "price": 50, "m": 20, "n": 30}],
+    ))
+
+    out.append((
+        "infinity_metric_and_price",
+        {"title": "Infinity 指标与价格", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "价格无穷", "price": float("inf"), "m": 10},
+         {"id": "B", "name": "正常", "price": 50, "m": float("inf")},
+         {"id": "C", "name": "合格", "price": 50, "m": 5}],
+    ))
+
+    out.append((
+        "hard_prototype_operator",
+        {"title": "操作符走原型链必须被拦截", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "hard": [{"field": "n", "op": "toString", "value": 8, "label": "非法操作符"}]},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3, "n": 10},
+         {"id": "B", "name": "乙", "price": 50, "m": 5, "n": 5}],
+    ))
+
+    out.append((
+        "hard_in_not_in_types_and_trim",
+        {"title": "in/not_in 类型、空白与数字候选", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "hard": [
+             {"field": "mat", "op": "not_in", "value": ["木质"], "label": "不要木质"},
+             {"field": "code", "op": "not_in", "value": "木质", "label": "编号不是木质"},
+         ]},
+        [{"id": "A", "name": "带空格木质", "price": 50, "m": 10, "mat": "  木质  ", "code": 123},
+         {"id": "B", "name": "数字编号合格", "price": 50, "m": 5, "mat": "不锈钢", "code": 123},
+         {"id": "C", "name": "编号含木质", "price": 50, "m": 3, "mat": " 不锈钢 ", "code": "木质"}],
+    ))
+
+    out.append((
+        "hard_nan_value",
+        {"title": "硬约束字段 NaN 视为未知", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "hard": [{"field": "n", "op": ">=", "value": 8, "label": "至少 8"}]},
+        [{"id": "A", "name": "NaN", "price": 50, "m": 10, "n": float("nan")},
+         {"id": "B", "name": "合格", "price": 50, "m": 5, "n": 10}],
+    ))
+
+    out.append((
+        "fullwidth_digits_rejected",
+        {"title": "全角数字统一拒绝", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "全角", "price": "１２３", "m": "１２"},
+         {"id": "B", "name": "正常", "price": "50", "m": "5"}],
+    ))
+
+    out.append((
         "cf_span_range_change",
         {"title": "反事实：span 范围随修改重算", "budget": 100,
          "weights": {"m": 1}, "directions": {"m": "higher"}},
@@ -489,6 +577,25 @@ ROUNDING_CHECKS = [
     [52.05, 1], [52.15, 1], [33.35, 1], [52.25, 1],
     [2.5, 1], [1.005, 2], [2.675, 2], [1e-7, 6], [123456.789, 4],
 ]
+
+SPECIAL_KEY = "__specpick_special__"
+
+
+def encode_special(obj):
+    """JSON 不能表示 NaN/Infinity：用显式标记传给 JS 侧，避免静默丢值。"""
+    if isinstance(obj, bool):
+        return obj
+    if isinstance(obj, float):
+        if math.isnan(obj):
+            return {SPECIAL_KEY: "nan"}
+        if math.isinf(obj):
+            return {SPECIAL_KEY: "inf" if obj > 0 else "-inf"}
+        return obj
+    if isinstance(obj, dict):
+        return {k: encode_special(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [encode_special(x) for x in obj]
+    return obj
 
 
 def summarize(result, errors: list[str]) -> dict:
@@ -585,10 +692,10 @@ def main() -> int:
 
     proc = subprocess.run(
         ["node", str(HERE / "verify.js")],
-        input=json.dumps({"cases": payload, "nutrition": [
+        input=json.dumps({"cases": encode_special(payload), "nutrition": [
             {"id": cid, "targets": targets, "opts": opts}
             for cid, targets, opts in NUT_CASES
-        ], "rounding": ROUNDING_CHECKS}, ensure_ascii=False),
+        ], "rounding": ROUNDING_CHECKS}, ensure_ascii=False, allow_nan=False),
         text=True, capture_output=True, cwd=str(HERE),
     )
     if proc.returncode != 0:

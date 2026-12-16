@@ -14,6 +14,7 @@ from specpick.engine import (  # noqa: E402
     _log10,
     counterfactual,
     decide,
+    evaluate,
     hard_reasons,
     round_half_even,
     score_items,
@@ -822,6 +823,73 @@ class SensitivityAndDecideTests(unittest.TestCase):
             self.assertTrue(any("weights.m" in e for e in errs), (bad, errs))
 
 
+class ValidationBoundaryTests(unittest.TestCase):
+    """P0.6-4：输入校验、in/not_in 类型与空白、非法数值、全角数字、原型链操作符。"""
+
+    def test_operator_must_be_own_supported_name(self):
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m": 1}, "directions": {"m": "higher"},
+                 "hard": [{"field": "n", "op": "toString", "value": 8, "label": "非法"}]}
+        errors = validate_case(needs, [{"id": "A", "name": "甲", "price": 50, "m": 1, "n": 9}])
+        self.assertTrue(any("不支持的操作符" in e for e in errors), errors)
+
+    def test_budget_type_is_validated_not_crashing(self):
+        for bad in ("1万", True, float("nan"), float("inf"), -1):
+            errors = validate_case(
+                {"title": "t", "budget": bad,
+                 "weights": {"m": 1}, "directions": {"m": "higher"}},
+                [{"id": "A", "name": "甲", "price": 50, "m": 1}],
+            )
+            self.assertTrue(any("budget" in e for e in errors), (bad, errors))
+        # 直接调用 hard_reasons 也不应抛异常
+        reasons = hard_reasons({"price": 50}, {"budget": "1万"})
+        self.assertTrue(any("预算配置无效" in r for r in reasons), reasons)
+
+    def test_weight_shapes_reject_bool_nan_infinity(self):
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 1}]
+        for bad in (True, False, float("nan"), float("inf"), "2"):
+            needs = {"title": "t", "budget": 100,
+                     "weights": {"m": bad}, "directions": {"m": "higher"}}
+            self.assertTrue(any("weights.m" in e for e in validate_case(needs, items)), bad)
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m": 1}, "directions": {"m": "higher"},
+                 "shapes": {"m": {"shape": "target", "lo": True, "hi": 1, "tol": 1}}}
+        self.assertTrue(any("必须给数字 lo" in e for e in validate_case(needs, items)))
+        needs["shapes"]["m"] = {"shape": "target", "lo": 0, "hi": 1, "tol": float("inf")}
+        self.assertTrue(any("必须给数字 tol" in e for e in validate_case(needs, items)))
+
+    def test_not_in_trims_strings_and_handles_numeric_actual(self):
+        needs = {"budget": 100, "hard": [
+            {"field": "mat", "op": "not_in", "value": ["木质"], "label": "不要木质"},
+            {"field": "code", "op": "not_in", "value": "木质", "label": "编号不是木质"},
+        ]}
+        self.assertTrue(hard_reasons({"price": 50, "mat": "  木质  ", "code": 123}, needs))
+        self.assertEqual(hard_reasons({"price": 50, "mat": " 不锈钢 ", "code": 123}, needs), [])
+        # 数字候选 + 字符串型规则值：Python 不再抛 TypeError，与 JS 同样按子串判断
+        reasons = hard_reasons({"price": 50, "mat": "不锈钢", "code": "木质"}, needs)
+        self.assertTrue(any("编号不是木质" in r for r in reasons), reasons)
+
+    def test_nan_metric_is_missing_data(self):
+        items = [{"id": "A", "name": "甲", "price": 50, "m": float("nan")},
+                 {"id": "B", "name": "乙", "price": 50, "m": 10},
+                 {"id": "C", "name": "丙", "price": 50, "m": 20}]
+        scored = {s.item_id: s for s in score_items(items, {"m": 1}, {"m": "higher"})}
+        self.assertIsNone(scored["A"].parts["m"])
+        self.assertEqual(scored["A"].missing_metrics, ["m"])
+        self.assertFalse(scored["A"].is_scorable)
+
+    def test_fullwidth_digits_are_rejected_consistently(self):
+        self.assertIsNone(to_num("１２３"))
+        self.assertIsNone(to_num("１２．５"))
+        self.assertEqual(to_num("123"), 123.0)
+
+    def test_all_unscorable_report_does_not_call_decisive_metrics_in_html(self):
+        # 静态检查网页逻辑：decisiveMetrics 在无赢家/可评分不足 2 时提前返回 null
+        from pathlib import Path
+        html = (Path(__file__).resolve().parent.parent / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("if(!r.winner || scorableCount < 2) return null;", html)
+
+
 class ReportDisplayTests(unittest.TestCase):
     """P0.5-3：报告要显示表现得分、数据完整度、缺失指标和数据不足提醒。"""
 
@@ -872,6 +940,58 @@ class ReportDisplayTests(unittest.TestCase):
         self.assertIn("不产生推荐赢家", text)
         self.assertIn("无法评分", text)
         self.assertNotIn("胜出（表现得分", text)
+
+    def test_report_explains_globally_unscorable_metric(self):
+        # m2 只有 1 个候选有值（非 target 的 span）：全局不可评分，不进总权重
+        res, text = self._render(
+            [{"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 1},
+             {"id": "B", "name": "乙", "price": 50, "m1": 20}],
+            {"m1": 1, "m2": 1},
+        )
+        self.assertIn("全局不可评分指标", text)
+        self.assertIn("m2", text)
+        self.assertNotIn("即可追平或反超", text)
+
+    def test_counterfactual_wording_is_verified_not_overclaimed(self):
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m": 1}, "directions": {"m": "higher"}}
+        items = [{"id": "A", "name": "甲", "price": 100, "m": 10},
+                 {"id": "B", "name": "乙", "price": 50, "m": 5}]
+        res, errors = evaluate("t", needs, items)
+        self.assertEqual(errors, [])
+        self.assertTrue(res.moves)
+        text = render_decision(res)
+        self.assertIn("重新评分后表现得分追平", text)
+        self.assertNotIn("即可追平或反超", text)
+        # 无可行目标时有明确的无法实现说明
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m": 1}, "directions": {"m": "higher"},
+                 "shapes": {"m": {"shape": "target", "lo": 0, "hi": 10, "tol": 5}}}
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 5},
+                 {"id": "B", "name": "乙", "price": 50, "m": 6}]
+        result, errors = evaluate("t", needs, items)
+        self.assertEqual(errors, [])
+        self.assertEqual(result.moves, [])
+        text = render_decision(result)
+        self.assertIn("没有任何单字段改动能让第二名胜出", text)
+
+    def test_playground_summary_uses_display_score_not_total(self):
+        import importlib.util
+        path = Path(__file__).resolve().parent.parent / "playground" / "server.py"
+        spec = importlib.util.spec_from_file_location("pg_server", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        res = Result(case_id="t", title="t", scene="", budget=100,
+                     weights={"m": 1}, directions={"m": "higher"},
+                     shapes={}, hard_rules=[], accepted=score_items(
+                         [{"id": "A", "name": "甲", "price": 50, "m": 10},
+                          {"id": "B", "name": "乙", "price": 50, "m": 5}],
+                         {"m": 1}, {"m": "higher"}))
+        summary = mod.summary_of(res)
+        self.assertIn("display_score", summary)
+        self.assertNotIn("total", summary)
+        self.assertEqual(summary["display_score"], 100.0)
+        self.assertEqual(summary["data_completeness"], 1.0)
 
 
 class ReviewReport(unittest.TestCase):

@@ -170,25 +170,84 @@
     '>': function (a, b) { return a > b; },
     '==': function (a, b) { return a === b; },
     '!=': function (a, b) { return a !== b; },
-    'in': function (a, b) {
-      return Array.isArray(b) ? b.indexOf(a) !== -1 : String(b).indexOf(String(a)) !== -1;
-    },
-    'not_in': function (a, b) {
-      return Array.isArray(b) ? b.indexOf(a) === -1 : String(b).indexOf(String(a)) === -1;
-    }
+    'in': function (a, b) { return membership(a, b); },
+    'not_in': function (a, b) { return !membership(a, b); }
   };
 
+  function isTable(v) {
+    return !!v && typeof v === 'object' && !Array.isArray(v);
+  }
+
+  function isPlainNumber(v) {
+    return typeof v === 'number';
+  }
+
+  function valText(v) {
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (typeof v === 'number') {
+      if (isNaN(v)) return 'NaN';
+      if (!isFinite(v)) return v > 0 ? 'Infinity' : '-Infinity';
+      if (Number.isInteger(v) && Math.abs(v) < 1e15) return String(v);
+      return String(v);
+    }
+    if (Array.isArray(v)) {
+      return '[' + v.map(function (x) {
+        return typeof x === 'string' ? "'" + x + "'" : valText(x);
+      }).join(', ') + ']';
+    }
+    return String(v);
+  }
+
+  function scalarText(v) {
+    if (typeof v === 'string') return v.trim();
+    return valText(v);
+  }
+
+  function scalarEq(a, b) {
+    var aNum = isPlainNumber(a), bNum = isPlainNumber(b);
+    if (aNum && bNum) return a === b;
+    if (typeof a === 'string' && typeof b === 'string') return a.trim() === b.trim();
+    if (aNum || bNum) return false; // 数字与不可解析文字不相等，两端一致且不抛异常
+    return scalarText(a) === scalarText(b);
+  }
+
+  function membership(actual, expected) {
+    if (Array.isArray(expected)) {
+      return expected.some(function (el) { return scalarEq(actual, el); });
+    }
+    if (typeof expected === 'string') {
+      return scalarText(actual).indexOf(expected.trim()) !== -1;
+    }
+    return scalarEq(actual, expected);
+  }
+
+  function safeOp(op) {
+    if (typeof op !== 'string' || !hasOwn(OPS, op)) return null;
+    return OPS[op];
+  }
+
   function validateCase(needs, items) {
+    if (!isTable(needs)) return ['needs.toml 必须是一个表'];
     var errors = [];
     ['title', 'budget', 'weights', 'directions'].forEach(function (key) {
-      if (!(key in needs)) errors.push('needs.toml 缺少 ' + key);
+      if (!hasOwn(needs, key)) errors.push('needs.toml 缺少 ' + key);
     });
-    if (!items.length) errors.push('items.toml 没有任何 [[item]]');
-    var weights = needs.weights || {};
-    var directions = needs.directions || {};
+    if (hasOwn(needs, 'budget')) {
+      var budget = needs.budget;
+      if (typeof budget !== 'number' || !isFinite(budget) ||
+          Math.abs(budget) > MAX_ABS || budget < 0) {
+        errors.push('budget 必须是 0 到 1e12 之间的有限数字');
+      }
+    }
+    var itemList = Array.isArray(items) ? items : [];
+    if (!itemList.length) errors.push('items.toml 没有任何 [[item]]');
+    var weights = hasOwn(needs, 'weights') ? needs.weights : {};
+    var directions = hasOwn(needs, 'directions') ? needs.directions : {};
+    if (!isTable(weights)) { errors.push('weights 必须是一个表'); weights = {}; }
+    if (!isTable(directions)) { errors.push('directions 必须是一个表'); directions = {}; }
     Object.keys(weights).forEach(function (metric) {
       var weight = weights[metric];
-      if (!(metric in directions)) errors.push('权重 ' + metric + ' 缺少 directions 方向定义');
+      if (!hasOwn(directions, metric)) errors.push('权重 ' + metric + ' 缺少 directions 方向定义');
       if (directions[metric] !== 'higher' && directions[metric] !== 'lower') {
         errors.push('directions.' + metric + ' 必须是 higher 或 lower');
       }
@@ -197,17 +256,32 @@
         errors.push('weights.' + metric + ' 必须是 0 到 1e12 之间的有限数字');
       }
     });
-    (needs.hard || []).forEach(function (rule) {
+    var hard = hasOwn(needs, 'hard') ? needs.hard : [];
+    if (!Array.isArray(hard)) { errors.push('hard 必须是数组'); hard = []; }
+    hard.forEach(function (rule) {
+      if (!isTable(rule)) { errors.push('hard 规则必须是表'); return; }
       ['field', 'op', 'value', 'label'].forEach(function (key) {
-        if (!(key in rule)) errors.push('hard 规则缺少 ' + key);
+        if (!hasOwn(rule, key)) errors.push('hard 规则缺少 ' + key);
       });
-      if (!OPS[rule.op]) errors.push('不支持的操作符：' + rule.op);
+      var op = hasOwn(rule, 'op') ? rule.op : null;
+      if (op !== undefined && op !== null && safeOp(op) === null) {
+        errors.push('不支持的操作符：' + valText(op));
+      }
     });
-    var shapes = needs.shapes || {};
+    var shapesRaw = hasOwn(needs, 'shapes') ? needs.shapes : null;
+    if (shapesRaw !== null && shapesRaw !== undefined && !isTable(shapesRaw)) {
+      errors.push('shapes 必须是一个表');
+      shapesRaw = {};
+    }
+    var shapes = shapesRaw || {};
     Object.keys(shapes).forEach(function (metric) {
-      var cfg = shapes[metric] || {};
-      if (!(metric in weights)) {
+      var cfg = shapes[metric];
+      if (!hasOwn(weights, metric)) {
         errors.push('shapes.' + metric + ' 没有对应的权重项');
+        return;
+      }
+      if (!isTable(cfg)) {
+        errors.push('shapes.' + metric + ' 必须是一个表');
         return;
       }
       if (cfg.shape && SHAPES.indexOf(cfg.shape) === -1) {
@@ -215,18 +289,32 @@
       }
       if (shapeOf(cfg) === 'target') {
         ['lo', 'hi', 'tol'].forEach(function (key) {
-          if (typeof cfg[key] !== 'number' || !isFinite(cfg[key])) {
+          var v = cfg[key];
+          if (typeof v !== 'number' || !isFinite(v) || Math.abs(v) > MAX_ABS) {
             errors.push('shapes.' + metric + ' 按「越接近越好」算，必须给数字 ' + key);
           }
         });
-        if (typeof cfg.tol === 'number' && isFinite(cfg.tol) && cfg.tol <= 0) {
+        var tol = cfg.tol;
+        if (typeof tol === 'number' && isFinite(tol) && Math.abs(tol) <= MAX_ABS && tol <= 0) {
           errors.push('shapes.' + metric + '.tol 必须大于 0');
         }
       }
     });
-    items.forEach(function (item, i) {
+    var ranksRaw = hasOwn(needs, 'ranks') ? needs.ranks : null;
+    if (ranksRaw !== null && ranksRaw !== undefined && !isTable(ranksRaw)) {
+      errors.push('ranks 必须是一个表');
+    } else if (isTable(ranksRaw)) {
+      Object.keys(ranksRaw).forEach(function (metric) {
+        if (!Array.isArray(ranksRaw[metric])) errors.push('ranks.' + metric + ' 必须是数组');
+      });
+    }
+    itemList.forEach(function (item, i) {
+      if (!isTable(item)) {
+        errors.push('第 ' + (i + 1) + ' 个候选必须是一个表');
+        return;
+      }
       ['id', 'name', 'price'].forEach(function (key) {
-        if (!(key in item)) errors.push('第 ' + (i + 1) + ' 个候选缺少 ' + key);
+        if (!hasOwn(item, key)) errors.push('第 ' + (i + 1) + ' 个候选缺少 ' + key);
       });
       // 比较项缺失不算格式错误：缺就是「这项不知道」，打分时跳过该项、
       // 按有效指标权重算加权平均（不再放大），并单独给出数据完整度。
@@ -239,34 +327,47 @@
     // 返回 true/false；null 表示未知状态（读不出可比的数字/值）
     if (actual === undefined || actual === null) return null;
     if (typeof actual === 'string' && actual.trim() === '') return null;
-    if (op === 'in' || op === 'not_in') return OPS[op](actual, expected);
+    if (typeof actual === 'number' && !isFinite(actual)) return null;
+    var fn = safeOp(op);
+    if (!fn) return null;
+    if (op === 'in' || op === 'not_in') return fn(actual, expected);
     var a = toNum(actual, ranks), b = toNum(expected);
     if (op === '==' || op === '!=') {
-      if (a !== null && b !== null) return OPS[op](a, b);
+      if (a !== null && b !== null) return fn(a, b);
       // 规则给的是数字、候选却读不出数字：不能退回文字比较（否则 != 会误放行）
       if (b !== null && a === null) return null;
-      return OPS[op](String(actual).trim(), String(expected).trim());
+      return fn(scalarText(actual), scalarText(expected));
     }
     if (a === null || b === null) return null;
-    return OPS[op](a, b);
+    return fn(a, b);
   }
 
   function priceText(v) {
     if (v === null || v === undefined) return '空';
-    var s = String(v).trim();
-    return s === '' ? '空' : s;
+    if (typeof v === 'string') {
+      var s = v.trim();
+      return s === '' ? '空' : s;
+    }
+    return valText(v);
   }
 
   function hardReasons(item, needs) {
     var reasons = [];
-    var ranks = needs.ranks || {};
-    var rawPrice = item.price;
-    var price = toNum(rawPrice);
-    if (needs.budget !== null && needs.budget !== undefined) {
-      if (price === null) {
-        reasons.push('价格填的是「' + priceText(rawPrice) + '」，读不出数字，无法确认是否在预算内');
-      } else if (price > Number(needs.budget)) {
-        reasons.push('价格 ¥' + pyVal(rawPrice) + ' 超出预算 ¥' + pyVal(needs.budget));
+    var ranks = isTable(needs.ranks) ? needs.ranks : {};
+    var rawBudget = needs.budget;
+    if (rawBudget !== null && rawBudget !== undefined) {
+      var budgetValid = typeof rawBudget === 'number' && isFinite(rawBudget) &&
+                        Math.abs(rawBudget) <= MAX_ABS && rawBudget >= 0;
+      if (!budgetValid) {
+        reasons.push('预算配置无效（' + valText(rawBudget) + '），无法确认是否在预算内');
+      } else {
+        var rawPrice = item.price;
+        var price = toNum(rawPrice);
+        if (price === null) {
+          reasons.push('价格填的是「' + priceText(rawPrice) + '」，读不出数字，无法确认是否在预算内');
+        } else if (price > rawBudget) {
+          reasons.push('价格 ¥' + priceText(rawPrice) + ' 超出预算 ¥' + valText(rawBudget));
+        }
       }
     }
     (needs.hard || []).forEach(function (rule) {
@@ -279,10 +380,10 @@
       }
       var ok = compare(actual, rule.op, rule.value, ranks[rule.field]);
       if (ok === null) {
-        reasons.push('「' + rule.label + '」这一项填的是「' + actual + '」，读不出数字，无法验证');
+        reasons.push('「' + rule.label + '」这一项填的是「' + valText(actual) + '」，读不出数字，无法验证');
       } else if (!ok) {
-        reasons.push(rule.label + '（实际 ' + pyVal(actual) + '，要求 ' +
-                     rule.op + ' ' + pyVal(rule.value) + '）');
+        reasons.push(rule.label + '（实际 ' + valText(actual) + '，要求 ' +
+                     rule.op + ' ' + valText(rule.value) + '）');
       }
     });
     return reasons;

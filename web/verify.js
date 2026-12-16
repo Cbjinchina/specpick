@@ -8,7 +8,23 @@ const path = require('path');
 const Specpick = require('./engine.js');
 
 const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
-const cases = payload.cases || payload;
+const SPECIAL_KEY = '__specpick_special__';
+function decodeSpecial(o) {
+  if (Array.isArray(o)) return o.map(decodeSpecial);
+  if (o && typeof o === 'object') {
+    if (Object.prototype.hasOwnProperty.call(o, SPECIAL_KEY)) {
+      const tag = o[SPECIAL_KEY];
+      if (tag === 'nan') return NaN;
+      if (tag === 'inf') return Infinity;
+      if (tag === '-inf') return -Infinity;
+    }
+    const out = {};
+    Object.keys(o).forEach(function (k) { out[k] = decodeSpecial(o[k]); });
+    return out;
+  }
+  return o;
+}
+const cases = decodeSpecial(payload.cases || payload);
 const nutCases = payload.nutrition || [];
 const roundingCases = payload.rounding || [];
 

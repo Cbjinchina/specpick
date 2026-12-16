@@ -227,12 +227,66 @@ def load_case(case_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     return needs, list(items)
 
 
+def _val_text(v: Any) -> str:
+    """与 JS 的 valText 一致：用于淘汰理由/错误文案中的值展示（布尔小写、NaN/Infinity、整数化）。"""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, float):
+        if math.isnan(v):
+            return "NaN"
+        if math.isinf(v):
+            return "Infinity" if v > 0 else "-Infinity"
+        if v.is_integer() and abs(v) < 1e15:
+            return str(int(v))
+        return str(v)
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(
+            ("'" + x + "'" if isinstance(x, str) else _val_text(x)) for x in v
+        ) + "]"
+    return str(v)
+
+
+def _scalar_text(v: Any) -> str:
+    if isinstance(v, str):
+        return v.strip()
+    return _val_text(v)
+
+
+def _membership(actual: Any, expected: Any) -> bool:
+    """in / not_in 的统一语义：列表按元素匹配（字符串去首尾空白），字符串按子串匹配。"""
+    if isinstance(expected, (list, tuple)):
+        return any(_scalar_eq(actual, el) for el in expected)
+    if isinstance(expected, str):
+        return _scalar_text(actual) in expected.strip()
+    return _scalar_eq(actual, expected)
+
+
+def _scalar_eq(a: Any, b: Any) -> bool:
+    a_is_num = isinstance(a, (int, float)) and not isinstance(a, bool)
+    b_is_num = isinstance(b, (int, float)) and not isinstance(b, bool)
+    if a_is_num and b_is_num:
+        return float(a) == float(b)
+    if isinstance(a, str) and isinstance(b, str):
+        return a.strip() == b.strip()
+    if a_is_num or b_is_num:
+        return False  # 数字与不可解析文字不相等，两端一致且不抛异常
+    return _scalar_text(a) == _scalar_text(b)
+
+
 def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[str]:
     """返回格式错误列表；空列表表示可以安全计算。"""
+    if not isinstance(needs, dict):
+        return ["needs.toml 必须是一个表"]
     errors: list[str] = []
     for key in ("title", "budget", "weights", "directions"):
         if key not in needs:
             errors.append(f"needs.toml 缺少 {key}")
+    if "budget" in needs:
+        budget = needs.get("budget")
+        if not _valid_number(budget) or float(budget) < 0:
+            errors.append("budget 必须是 0 到 1e12 之间的有限数字")
     if not items:
         errors.append("items.toml 没有任何 [[item]]")
     weights = needs.get("weights", {})
@@ -250,28 +304,53 @@ def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[st
             errors.append(f"directions.{metric} 必须是 higher 或 lower")
         if not _valid_number(weight) or float(weight) < 0:
             errors.append(f"weights.{metric} 必须是 0 到 1e12 之间的有限数字")
-    for rule in needs.get("hard", []):
+    hard = needs.get("hard", [])
+    if not isinstance(hard, list):
+        errors.append("hard 必须是数组")
+        hard = []
+    for rule in hard:
+        if not isinstance(rule, dict):
+            errors.append("hard 规则必须是表")
+            continue
         for key in ("field", "op", "value", "label"):
             if key not in rule:
                 errors.append(f"hard 规则缺少 {key}")
-        if rule.get("op") not in OPS:
-            errors.append(f"不支持的操作符：{rule.get('op')}")
-    for metric, cfg in (needs.get("shapes") or {}).items():
+        op = rule.get("op")
+        if op is not None and (not isinstance(op, str) or op not in OPS):
+            errors.append(f"不支持的操作符：{_val_text(op)}")
+    shapes_raw = needs.get("shapes")
+    if shapes_raw is not None and not isinstance(shapes_raw, dict):
+        errors.append("shapes 必须是一个表")
+        shapes_raw = {}
+    for metric, cfg in (shapes_raw or {}).items():
         if metric not in weights:
             errors.append(f"shapes.{metric} 没有对应的权重项")
             continue
+        if not isinstance(cfg, dict):
+            errors.append(f"shapes.{metric} 必须是一个表")
+            continue
         shape = _shape_of(cfg)
-        if (cfg or {}).get("shape") and (cfg or {}).get("shape") not in SHAPES:
+        if cfg.get("shape") and cfg.get("shape") not in SHAPES:
             errors.append(f"shapes.{metric}.shape 只能是 {' / '.join(SHAPES)}")
         if shape == "target":
             for key in ("lo", "hi", "tol"):
-                v = (cfg or {}).get(key)
-                if not isinstance(v, (int, float)) or isinstance(v, bool):
+                v = cfg.get(key)
+                if not _valid_number(v):
                     errors.append(f"shapes.{metric} 按「越接近越好」算，必须给数字 {key}")
-            tol = (cfg or {}).get("tol")
-            if isinstance(tol, (int, float)) and not isinstance(tol, bool) and tol <= 0:
+            tol = cfg.get("tol")
+            if _valid_number(tol) and float(tol) <= 0:
                 errors.append(f"shapes.{metric}.tol 必须大于 0")
+    ranks_raw = needs.get("ranks")
+    if ranks_raw is not None and not isinstance(ranks_raw, dict):
+        errors.append("ranks 必须是一个表")
+    elif isinstance(ranks_raw, dict):
+        for metric, rank_list in ranks_raw.items():
+            if not isinstance(rank_list, (list, tuple)):
+                errors.append(f"ranks.{metric} 必须是数组")
     for i, item in enumerate(items):
+        if not isinstance(item, dict):
+            errors.append(f"第 {i + 1} 个候选必须是一个表")
+            continue
         for key in ("id", "name", "price"):
             if key not in item:
                 errors.append(f"第 {i + 1} 个候选缺少 {key}")
@@ -285,13 +364,18 @@ def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[st
 
 def _compare(actual: Any, op: str, expected: Any, ranks: list[str] | None = None) -> bool | None:
     """返回 True/False；返回 None 表示这一项的值是未知状态（读不出可比的数字/值）。"""
-    # 字段不存在 / None / 空串 / 纯空白都算未知：既不算满足，也不硬编一个比较结果
+    # 字段不存在 / None / 空串 / 纯空白 / 非有限数字都算未知：不算满足，也不硬编比较结果
     if actual is None:
         return None
     if isinstance(actual, str) and actual.strip() == "":
         return None
+    if isinstance(actual, float) and not math.isfinite(actual):
+        return None
+    if not isinstance(op, str) or op not in OPS:
+        return None
     if op in ("in", "not_in"):
-        return OPS[op](actual, expected)
+        ok = _membership(actual, expected)
+        return ok if op == "in" else not ok
     a = to_num(actual, ranks)
     b = to_num(expected)
     if op in ("==", "!="):
@@ -300,7 +384,7 @@ def _compare(actual: Any, op: str, expected: Any, ranks: list[str] | None = None
         # 规则给的是数字，候选却读不出数字：不能退回文字比较（否则 != 会误放行）
         if b is not None and a is None:
             return None
-        return OPS[op](str(actual).strip(), str(expected).strip())
+        return bool(OPS[op](_scalar_text(actual), _scalar_text(expected)))
     if a is None or b is None:
         return None
     return OPS[op](a, b)
@@ -354,8 +438,10 @@ def _price_text(value: Any) -> str:
     """把价格原文转成用于理由文案的短文本；空/None 统一写成「空」。"""
     if value is None:
         return "空"
-    text = str(value).strip()
-    return text or "空"
+    if isinstance(value, str):
+        text = value.strip()
+        return text or "空"
+    return _val_text(value)
 
 
 def hard_reasons(item: dict[str, Any], needs: dict[str, Any]) -> list[str]:
@@ -367,14 +453,20 @@ def hard_reasons(item: dict[str, Any], needs: dict[str, Any]) -> list[str]:
     """
     reasons: list[str] = []
     ranks = needs.get("ranks", {})
-    budget = needs.get("budget")
-    raw_price = item.get("price")
-    price = to_num(raw_price)
-    if budget is not None:
-        if price is None:
-            reasons.append(f"价格填的是「{_price_text(raw_price)}」，读不出数字，无法确认是否在预算内")
-        elif price > float(budget):
-            reasons.append(f"价格 ¥{raw_price} 超出预算 ¥{budget}")
+    if not isinstance(ranks, dict):
+        ranks = {}
+    raw_budget = needs.get("budget")
+    if raw_budget is not None:
+        if not _valid_number(raw_budget) or float(raw_budget) < 0:
+            reasons.append(f"预算配置无效（{_val_text(raw_budget)}），无法确认是否在预算内")
+        else:
+            budget = float(raw_budget)
+            raw_price = item.get("price")
+            price = to_num(raw_price)
+            if price is None:
+                reasons.append(f"价格填的是「{_price_text(raw_price)}」，读不出数字，无法确认是否在预算内")
+            elif price > budget:
+                reasons.append(f"价格 ¥{_price_text(raw_price)} 超出预算 ¥{_val_text(raw_budget)}")
     for rule in needs.get("hard", []):
         f, op, expected, label = rule["field"], rule["op"], rule["value"], rule["label"]
         actual = item.get(f)
@@ -384,9 +476,10 @@ def hard_reasons(item: dict[str, Any], needs: dict[str, Any]) -> list[str]:
             continue
         ok = _compare(actual, op, expected, ranks.get(f))
         if ok is None:
-            reasons.append(f"「{label}」这一项填的是「{actual}」，读不出数字，无法验证")
+            reasons.append(f"「{label}」这一项填的是「{_val_text(actual)}」，读不出数字，无法验证")
         elif not ok:
-            reasons.append(f"{label}（实际 {actual}，要求 {op} {expected}）")
+            reasons.append(
+                f"{label}（实际 {_val_text(actual)}，要求 {op} {_val_text(expected)}）")
     return reasons
 
 

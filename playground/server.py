@@ -169,7 +169,9 @@ def summary_of(result) -> dict:
     return {
         "case_id": result.case_id,
         "winner": result.winner.name if result.winner else None,
-        "total": result.winner.total if result.winner else None,
+        "display_score": result.winner.display_score if result.winner else None,
+        "performance_score": result.winner.performance_score if result.winner else None,
+        "data_completeness": result.winner.data_completeness if result.winner else None,
         "accepted": len(result.accepted),
         "rejected": len(result.rejected),
         "verdict": sens.get("verdict"),

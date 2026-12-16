@@ -110,6 +110,19 @@ def render_decision(r: Result) -> str:
             "只是「数据覆盖情况」，不是统计置信度。各指标列是加权原始分（不再放大）。",
             "",
         ]
+        # 全局不可评分指标说明：所有候选都没有可比数据（或只有 1 个有值定不出高低）
+        globally_unscorable = [
+            m for m in metrics
+            if r.accepted and all(s.parts.get(m) is None for s in r.accepted)
+        ]
+        if globally_unscorable:
+            names = "、".join(_label(m) for m in globally_unscorable)
+            lines += [
+                f"> 全局不可评分指标：{names}。这些指标在所有候选里都没有可比较的数据"
+                "（或只有 1 个候选有值、一个点定不出高低），不计入可评分总权重，"
+                "也不计入各候选的缺失指标列表。",
+                "",
+            ]
         if r.winner is None:
             lines += ["**结论**：没有候选能拿到正常表现得分，不产生推荐赢家。", ""]
         else:

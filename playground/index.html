@@ -354,7 +354,8 @@ async function run(mode){
     ]);
     cardsEl.innerHTML =
       card('胜出', esc(s.winner||'无'), true) +
-      card('总分', s.total!=null ? s.total.toFixed(2) : '—') +
+      card('表现得分', s.display_score!=null ? Number(s.display_score).toFixed(1) + '（百分制）' : '—') +
+      card('数据完整度', s.data_completeness!=null ? Math.round(Number(s.data_completeness)*100) + '%' : '—', true) +
       card('通过 / 淘汰', `${s.accepted} / ${s.rejected}`) +
       card('权重敏感性', esc(s.verdict||'—'), true) +
       card('反事实路径', `${s.moves} 条`) +

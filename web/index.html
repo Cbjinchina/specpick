@@ -805,7 +805,7 @@ footer .mini{margin-top:4px}
     <aside class="hero-side">
       <div class="hs-h">它到底会告诉你什么</div>
       <ul>
-        <li><div><b>谁该赢</b><span>按你给的权重算总分，不打感情分</span></div></li>
+        <li><div><b>谁该赢</b><span>按你给的权重算表现得分，不打感情分</span></div></li>
         <li><div><b>别人输在哪</b><span>逐条列出被硬要求淘汰的理由</span></div></li>
         <li><div><b>差多少能翻盘</b><span>只改一个条件的最小路径</span></div></li>
         <li><div><b>结论稳不稳</b><span>权重上下浮动 25% 重算，看是否翻转</span></div></li>
@@ -1003,7 +1003,7 @@ footer .mini{margin-top:4px}
           <p class="es-t">还没有生成报告</p>
           <p class="small" style="margin:0">填完左边 ①–④，点「生成裁决报告」，这里直接给出结论。</p>
           <ul class="es-list">
-            <li>谁该赢，总分多少</li>
+            <li>谁该赢，表现得分多少</li>
             <li>每个落选的差在哪一条</li>
             <li>第二名要改什么才会翻盘</li>
           </ul>
@@ -2111,6 +2111,9 @@ function missingText(s){
 function decisiveMetrics(r){
   var ms = Object.keys(r.weights);
   if(ms.length < 2 || r.accepted.length < 2) return null;
+  // 全部候选都无法评分时没有赢家，不做「删项换冠军」分析
+  var scorableCount = r.accepted.filter(function(s){ return !!s.is_scorable; }).length;
+  if(!r.winner || scorableCount < 2) return null;
   var c = buildCase();
   var ids = {};
   r.accepted.forEach(function(s){ ids[s.item_id] = 1; });
