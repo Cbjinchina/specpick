@@ -175,7 +175,8 @@ def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[st
             if key not in item:
                 errors.append(f"第 {i + 1} 个候选缺少 {key}")
         # 比较项（weights 里的指标）缺失不算格式错误：缺就是「这项不知道」，
-        # 打分时由 score_items 跳过该项并按有效权重折算，不扣分也不编数据。
+        # 打分时由 score_items 跳过该项、按有效指标权重算加权平均（不再放大），
+        # 不扣分也不编数据，并单独给出数据完整度。
         # 硬约束字段缺失也不再终止整组比较：交给 hard_reasons 按候选逐一淘汰，
         # 缺数据的候选被淘汰并写明无法验证，其余候选照常比较。
     return errors
