@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from specpick.engine import (  # noqa: E402
+    Result,
     decide,
     hard_reasons,
     score_items,
@@ -502,6 +503,58 @@ class HardConstraintCandidateTests(unittest.TestCase):
         self.assertEqual(len(res.rejected), 2)
         self.assertIsNone(res.winner)
         self.assertIsNone(res.runner_up)
+
+
+class ReportDisplayTests(unittest.TestCase):
+    """P0.5-3：报告要显示表现得分、数据完整度、缺失指标和数据不足提醒。"""
+
+    def _render(self, items, weights):
+        dirs = {m: "higher" for m in weights}
+        scored = score_items(items, weights, dirs)
+        res = Result(case_id="t", title="t", scene="", budget=100,
+                     weights=weights, directions=dirs, shapes={}, hard_rules=[],
+                     accepted=scored)
+        return res, render_decision(res)
+
+    def test_incomplete_winner_gets_warning(self):
+        res, text = self._render(
+            [{"id": "A", "name": "甲", "price": 50, "m1": 30},
+             {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
+             {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200}],
+            {"m1": 1, "m2": 1},
+        )
+        self.assertEqual(res.winner.name, "甲")
+        self.assertTrue(res.winner.is_data_incomplete)
+        self.assertIn("当前已知数据下领先，但数据不完整，结论需谨慎。", text)
+        self.assertIn("表现得分", text)
+        self.assertIn("数据完整度", text)
+        self.assertIn("缺失指标", text)
+        self.assertIn("数据不完整，结论需谨慎", text)
+        self.assertIn("50%", text)
+
+    def test_unscorable_item_shown_as_cannot_score(self):
+        res, text = self._render(
+            [{"id": "A", "name": "空数据", "price": 50},
+             {"id": "B", "name": "乙", "price": 50, "m1": 20},
+             {"id": "C", "name": "丙", "price": 50, "m1": 10}],
+            {"m1": 1},
+        )
+        self.assertEqual(res.winner.name, "乙")
+        self.assertIn("无法评分", text)
+        by_name = {s.name: s for s in res.accepted}
+        self.assertFalse(by_name["空数据"].is_scorable)
+        self.assertIsNone(by_name["空数据"].performance_score)
+
+    def test_all_unscorable_has_no_winner_and_explains(self):
+        res, text = self._render(
+            [{"id": "A", "name": "甲", "price": 50},
+             {"id": "B", "name": "乙", "price": 50}],
+            {"m1": 1},
+        )
+        self.assertIsNone(res.winner)
+        self.assertIn("不产生推荐赢家", text)
+        self.assertIn("无法评分", text)
+        self.assertNotIn("胜出（表现得分", text)
 
 
 class ReviewReport(unittest.TestCase):

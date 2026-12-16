@@ -35,12 +35,15 @@ def _cmd_decide(args: argparse.Namespace) -> int:
     out = args.out if args.out else str(case_dir / "report.md")
     _write(render_decision(result), out)
     if result.winner:
+        w = result.winner
+        warn = "｜数据不完整，结论需谨慎" if w.is_data_incomplete else ""
         print(
-            f"裁决：{result.winner.name}（{result.winner.total:.2f} 分）｜"
+            f"裁决：{w.name}（表现得分 {w.display_score:.1f}，"
+            f"数据完整度 {w.data_completeness * 100:.0f}%{warn}）｜"
             f"淘汰 {len(result.rejected)} 个｜敏感性 {result.sensitivity.get('verdict', '—')}"
         )
     else:
-        print("没有候选通过硬约束。")
+        print("没有可推荐的结果：没有候选通过硬约束，或候选都缺少可评分数据。")
     return 0
 
 

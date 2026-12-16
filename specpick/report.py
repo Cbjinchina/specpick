@@ -79,15 +79,41 @@ def render_decision(r: Result) -> str:
         lines += ["**没有候选通过硬约束。** 这不是打分问题，是要求或候选需要调整。", ""]
     else:
         metrics = list(r.weights)
-        header = "| 排名 | 候选 | 售价 | 总分 | " + " | ".join(_label(m) for m in metrics) + " |"
-        sep = "| --- | --- | --- | --- | " + " | ".join("---" for _ in metrics) + " |"
+
+        def _missing(s) -> str:
+            return "、".join(_label(m) for m in s.missing_metrics) or "无"
+
+        header = ("| 排名 | 候选 | 售价 | 表现得分 | 数据完整度 | 缺失指标 | 数据不足提醒 | "
+                  + " | ".join(_label(m) for m in metrics) + " |")
+        sep = ("| --- | --- | --- | --- | --- | --- | --- | "
+               + " | ".join("---" for _ in metrics) + " |")
         lines += [header, sep]
         for i, s in enumerate(r.accepted, 1):
             cells = " | ".join(
                 "无数据" if s.parts.get(m) is None else f"{s.parts[m]:.2f}" for m in metrics
             )
-            lines.append(f"| {i} | {s.name} | ¥{s.price} | **{s.total:.2f}** | {cells} |")
-        lines += ["", f"**结论**：{r.winner.name} 胜出。", ""]
+            score = f"**{s.display_score:.1f}**" if s.is_scorable else "无法评分"
+            comp = f"{s.data_completeness * 100:.0f}%"
+            warn = ("数据不完整，结论需谨慎" if s.is_scorable and s.is_data_incomplete
+                    else ("无法评分" if not s.is_scorable else "无"))
+            lines.append(f"| {i} | {s.name} | ¥{s.price} | {score} | {comp} | {_missing(s)} | {warn} | {cells} |")
+        # 说明口径，不把数据完整度说成概率
+        lines += [
+            "",
+            "> 表现得分（百分制）= 有效指标加权平均 × 100；数据完整度 = 有效权重 / 可评分总权重，"
+            "只是「数据覆盖情况」，不是统计置信度。各指标列是加权原始分（不再放大）。",
+            "",
+        ]
+        if r.winner is None:
+            lines += ["**结论**：没有候选能拿到正常表现得分，不产生推荐赢家。", ""]
+        else:
+            lines += [
+                f"**结论**：{r.winner.name} 胜出（表现得分 {r.winner.display_score:.1f}，"
+                f"数据完整度 {r.winner.data_completeness * 100:.0f}%）。",
+                "",
+            ]
+            if r.winner.is_data_incomplete:
+                lines += ["**提醒**：当前已知数据下领先，但数据不完整，结论需谨慎。", ""]
 
     if r.rejected:
         lines += ["## 淘汰清单（含逐条理由）", ""]
@@ -97,10 +123,11 @@ def render_decision(r: Result) -> str:
                 lines.append(f"  - {reason}")
         lines.append("")
 
-    if r.moves and r.runner_up:
+    if r.moves and r.runner_up and r.winner:
+        gap = (r.winner.display_score or 0) - (r.runner_up.display_score or 0)
         lines += [
             "## 反事实：第二名要怎样才会赢", "",
-            f"当前差距 {r.winner.total - r.runner_up.total:.2f} 分。只改一个字段、且改动幅度最小的路径：",
+            f"当前表现得分差距 {gap:.1f} 分（百分制）。只改一个字段、且改动幅度最小的路径：",
             "",
         ]
         for m in r.moves[:3]:
@@ -120,7 +147,7 @@ def render_decision(r: Result) -> str:
             "> 这是按你选的比法解析出来的解，不是猜测；改多个字段的组合不在 v0 范围内。",
             "",
         ]
-    elif len(r.accepted) >= 2:
+    elif r.winner and r.runner_up:
         lines += ["## 反事实", "", "单改任一字段都追不上第一名，需要同时调整多个条件。", ""]
 
     if r.sensitivity:

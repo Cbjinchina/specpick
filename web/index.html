@@ -2089,10 +2089,16 @@ function missingNotes(r){
     }else if(c.has < c.total){
       var lack = [];
       r.accepted.forEach(function(s){ if(s.parts[m] == null) lack.push(s.name); });
-      if(lack.length) notes.push('「'+lab(m)+'」缺 '+lack.join('、')+' 的数据，这几件的总分按其余项等比折算');
+      if(lack.length) notes.push('「'+lab(m)+'」缺 '+lack.join('、')+' 的数据，这几件按已有有效指标算平均分（不再放大到总权重），请结合数据完整度看');
     }
   });
   return notes;
+}
+function pctText(x){ return Math.round((Number(x)||0)*100)+'%'; }
+function scoreText(s){ return s.is_scorable ? fmt(s.display_score) : '无法评分'; }
+function missingText(s){
+  var ms = s.missing_metrics || [];
+  return ms.length ? ms.map(function(m){ return lab(m); }).join('、') : '无';
 }
 /* 哪几项真的决定胜负：逐项去掉重算一遍。
  * 「冠军换人」= 这项是决定性的；连名次顺序都不变 = 这项只占注意力、不改变结论。
@@ -2154,23 +2160,39 @@ function renderReport(res){
   if(!r.accepted.length){
     html += '<div class="hero"><div class="k">裁决</div><div class="name">没有候选通过硬约束</div>'+
       '<div class="small">这不是打分问题，是要求或候选需要放宽。下面逐条写了被淘汰的原因。</div></div>';
+  }else if(!r.winner){
+    html += '<div class="hero"><div class="k">裁决</div><div class="name">没有可评分的候选</div>'+
+      '<div class="small">通过硬约束的候选都缺少可用于比较的数据，无法评分，不产生推荐赢家。</div></div>';
   }else{
     var w = r.winner;
     html += '<div class="hero"><div class="k">按你写的标准，该选</div>'+
       '<div class="name">'+esc(w.name)+'</div><div class="nums">'+
-      '<div><b>'+fmt(w.total)+'</b>总分</div><div><b>¥'+esc(w.price)+'</b>价格</div>'+
+      '<div><b>'+fmt(w.display_score)+'</b>表现得分</div>'+
+      '<div><b>'+pctText(w.data_completeness)+'</b>数据完整度</div>'+
+      '<div><b>¥'+esc(w.price)+'</b>价格</div>'+
       '<div><b>'+r.accepted.length+' / '+(r.accepted.length+r.rejected.length)+'</b>通过 / 共候选</div></div></div>';
-    var max = Math.max.apply(null, r.accepted.map(function(x){return x.total;})) || 1;
+    if(w.is_data_incomplete){
+      html += '<div class="small" style="margin:-2px 0 12px"><b>当前已知数据下领先，但数据不完整，结论需谨慎。</b>'+
+        '（缺失指标：'+esc(missingText(w))+'）</div>';
+    }
     html += '<div class="sec">排名与得分</div>';
     r.accepted.forEach(function(s,i){
+      var width = s.is_scorable ? Math.max(2, Math.round(s.performance_score * 100)) : 2;
+      var note = s.is_scorable
+        ? (s.is_data_incomplete ? '数据不完整，结论需谨慎' : '数据完整')
+        : '没有可评分数据，无法评分';
       html += '<div class="rank"><div class="line"><span>'+(i+1)+'. '+esc(s.name)+
-        ' <span class="badge">¥'+esc(s.price)+'</span></span><b>'+fmt(s.total)+'</b></div>'+
-        '<div class="bar"><i style="width:'+Math.max(2,Math.round(s.total/max*100))+'%"></i></div></div>';
+        ' <span class="badge">¥'+esc(s.price)+'</span></span><b>'+scoreText(s)+'</b></div>'+
+        '<div class="small">数据完整度 '+pctText(s.data_completeness)+
+        '（有效权重 '+fmt(s.known_weight)+' / 可评分权重 '+fmt(s.total_weight)+'）· 缺失指标：'+esc(missingText(s))+
+        ' · '+note+'</div>'+
+        '<div class="bar"><i style="width:'+width+'%"></i></div></div>';
     });
-    // 每一项各拿多少分：总分从哪来、谁「没数据」，一眼可见
+    // 每一项各拿多少分：加权原始分从哪来、谁「没数据」，一眼可见
     var ms = Object.keys(r.weights);
-    html += '<div class="sec">每一项各得多少分</div><div class="tblwrap"><table class="score"><tr><th>候选</th>'+
-      ms.map(function(m){ return '<th>'+esc(lab(m))+'</th>'; }).join('')+'<th>总分</th></tr>';
+    html += '<div class="sec">每一项各得多少分</div><div class="small">下面是加权原始分（有数据的各项之和，不再放大）；'+
+      '表现得分 = 加权原始分 ÷ 有效权重 × 100。</div><div class="tblwrap"><table class="score"><tr><th>候选</th>'+
+      ms.map(function(m){ return '<th>'+esc(lab(m))+'</th>'; }).join('')+'<th>加权原始分</th></tr>';
     r.accepted.forEach(function(s){
       html += '<tr><td>'+esc(s.name)+'</td>';
       ms.forEach(function(m){
@@ -2189,7 +2211,7 @@ function renderReport(res){
     var notes = missingNotes(r);
     if(notes.length){
       html += '<div class="small">'+notes.map(esc).join('；')+
-        '。缺数据不会被当成 0 分 —— 缺一项不该直接把候选判死，所以单列出来让你自己判断。</div>';
+        '。缺数据不会被当成 0 分，也不会放大成满分；每件候选的数据完整度单独列出，只是数据覆盖情况，不是概率。</div>';
     }
   }
   if(r.rejected.length){
@@ -2201,14 +2223,14 @@ function renderReport(res){
   }
   if(r.moves.length){
     html += '<div class="sec">第二名要怎样才会赢</div>'+
-      '<div class="small">当前差距 '+fmt(r.winner.total - r.runner_up.total)+' 分；只改一个条件、改动最小的路径：</div><ul class="plain">';
+      '<div class="small">当前表现得分差距 '+fmt(r.winner.display_score - r.runner_up.display_score)+' 分（百分制）；只改一个条件、改动最小的路径：</div><ul class="plain">';
     r.moves.slice(0,3).forEach(function(m){
       var dir = r.directions[m.metric]==='lower' ? '降到' : '提到';
       html += '<li><b>'+esc(lab(m.metric))+'</b> 从 '+esc(m.current)+' '+dir+' '+esc(m.target)+
         '（跨越该指标范围的 '+Math.round(m.relative*100)+'%）</li>';
     });
     html += '</ul><div class="small">按你选的比法直接解出来的，不是猜测。对 8G/16G 这类离散规格，中间值现实中可能并不存在。</div>';
-  }else if(r.accepted.length>=2){
+  }else if(r.winner && r.runner_up){
     html += '<div class="sec">第二名要怎样才会赢</div><div class="small">单改任一条件都追不上，需要同时调整多个条件。</div>';
   }
   if(r.sensitivity && r.sensitivity.trials){
@@ -2270,13 +2292,25 @@ function markdown(r){
   if(!r.accepted.length){ L = L.concat(['**没有候选通过硬约束。**','']); }
   else{
     var ms = Object.keys(r.weights);
-    L.push('| 排名 | 候选 | 售价 | 总分 | '+ms.map(lab).join(' | ')+' |');
-    L.push('| --- | --- | --- | --- | '+ms.map(function(){return '---';}).join(' | ')+' |');
+    L.push('| 排名 | 候选 | 售价 | 表现得分 | 数据完整度 | 缺失指标 | 数据不足提醒 | '+ms.map(lab).join(' | ')+' |');
+    L.push('| --- | --- | --- | --- | --- | --- | --- | '+ms.map(function(){return '---';}).join(' | ')+' |');
     r.accepted.forEach(function(s,i){
-      L.push('| '+(i+1)+' | '+s.name+' | ¥'+s.price+' | **'+fmt(s.total)+'** | '+
+      var score = s.is_scorable ? fmt(s.display_score) : '无法评分';
+      var warn = !s.is_scorable ? '无法评分' : (s.is_data_incomplete ? '数据不完整，结论需谨慎' : '无');
+      L.push('| '+(i+1)+' | '+s.name+' | ¥'+s.price+' | **'+score+'** | '+pctText(s.data_completeness)+
+        ' | '+missingText(s)+' | '+warn+' | '+
         ms.map(function(m){ return s.parts[m]==null ? '无数据' : fmt(s.parts[m]); }).join(' | ')+' |');
     });
-    L = L.concat(['','**结论**：'+r.winner.name+' 胜出。','']);
+    L.push('');
+    if(!r.winner){
+      L = L.concat(['**结论**：没有候选能拿到正常表现得分，不产生推荐赢家。','']);
+    }else{
+      L = L.concat(['**结论**：'+r.winner.name+' 胜出（表现得分 '+fmt(r.winner.display_score)+
+        '，数据完整度 '+pctText(r.winner.data_completeness)+'）。','']);
+      if(r.winner.is_data_incomplete){
+        L = L.concat(['**提醒**：当前已知数据下领先，但数据不完整，结论需谨慎。','']);
+      }
+    }
   var decMd = decisiveMetrics(r);
   if(decMd && (decMd.flip.length || decMd.mute.length)){
     L.push('**真正决定胜负的项**：'+(decMd.flip.length
@@ -2287,7 +2321,7 @@ function markdown(r){
   }
     var miss = missingNotes(r);
     if(miss.length){
-      L = L.concat(['> '+miss.join('；')+'。缺数据不会被当成 0 分。','']);
+      L = L.concat(['> '+miss.join('；')+'。缺数据不会被当成 0 分，也不会放大；数据完整度只是数据覆盖情况，不是概率。','']);
     }
   }
   if(r.rejected.length){
@@ -2300,7 +2334,7 @@ function markdown(r){
   }
   if(r.moves.length){
     L = L.concat(['## 反事实：第二名要怎样才会赢','',
-      '当前差距 '+fmt(r.winner.total-r.runner_up.total)+' 分。只改一个字段、改动幅度最小的路径：','']);
+      '当前表现得分差距 '+fmt(r.winner.display_score-r.runner_up.display_score)+' 分（百分制）。只改一个字段、改动幅度最小的路径：','']);
     r.moves.slice(0,3).forEach(function(m){
       L.push('- **'+lab(m.metric)+'** 从 `'+m.current+'` '+
         (r.directions[m.metric]==='lower'?'降到':'提到')+' `'+m.target+'` '+
@@ -3392,10 +3426,18 @@ function aiFacts(r){
   L.push('比较项：'+ms.map(function(m){ return lab(m)+'（权重'+r.weights[m]+'）'; }).join('、'));
   if(!r.accepted.length){
     L.push('裁决：没有候选通过硬性要求。');
+  }else if(!r.winner){
+    L.push('裁决：通过硬性要求的候选都缺少可评分数据，无法评分，不产生推荐赢家。');
   }else{
-    L.push('裁决：该选 '+r.winner.name+'，总分 '+fmt(r.winner.total)+'，售价 ¥'+r.winner.price);
+    L.push('裁决：该选 '+r.winner.name+'，表现得分 '+fmt(r.winner.display_score)+
+      '（百分制），数据完整度 '+pctText(r.winner.data_completeness)+
+      (r.winner.is_data_incomplete ? '，数据不完整，结论需谨慎并在转述中说明' : '')+
+      '，售价 ¥'+r.winner.price);
     L.push('排名（分数已定，不得改）：'+r.accepted.map(function(s,i){
-      return (i+1)+'. '+s.name+' '+fmt(s.total)+'分 ¥'+s.price+
+      return (i+1)+'. '+s.name+' 表现得分 '+(s.is_scorable ? fmt(s.display_score) : '无法评分')+
+        '（完整度 '+pctText(s.data_completeness)+
+        (s.is_scorable ? (s.is_data_incomplete ? '，数据不完整' : '') : '，无可评分数据')+
+        '，缺失：'+missingText(s)+'） ¥'+s.price+
         '［'+ms.map(function(m){ return lab(m)+'='+(s.parts[m]==null?'无数据':fmt(s.parts[m])); }).join('，')+'］';
     }).join(' | '));
     if(r.rejected.length){
