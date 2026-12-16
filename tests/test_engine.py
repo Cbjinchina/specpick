@@ -264,6 +264,54 @@ class PriceSortingTests(unittest.TestCase):
         self.assertEqual({name for name, _ in self._order(items)[2:]}, {"没报价", "空价格"})
 
 
+class MissingMetricTests(unittest.TestCase):
+    """缺失的比较项不算格式错误：跳过该项、按有效权重折算总分，不扣分也不编数据。"""
+
+    NEEDS = {
+        "title": "t", "budget": 100,
+        "weights": {"m1": 1, "m2": 1},
+        "directions": {"m1": "higher", "m2": "higher"},
+    }
+    ITEMS = [
+        {"id": "A", "name": "甲", "price": 50, "m1": 30},
+        {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
+        {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200},
+    ]
+
+    def test_missing_metric_key_is_not_a_format_error(self):
+        self.assertEqual(validate_case(self.NEEDS, self.ITEMS), [])
+
+    def test_missing_hard_field_is_still_a_format_error(self):
+        needs = {**self.NEEDS, "hard": [
+            {"field": "mat", "op": "!=", "value": "木质", "label": "不要木质"}]}
+        errors = validate_case(needs, self.ITEMS)
+        self.assertTrue(any("硬约束字段 mat" in e for e in errors), errors)
+
+    def test_missing_metric_skipped_and_reweighted(self):
+        scored = {s.name: s for s in score_items(
+            self.ITEMS, {"m1": 1, "m2": 1}, {"m1": "higher", "m2": "higher"})}
+        a = scored["甲"]
+        self.assertIsNone(a.parts["m2"])          # 不编数据
+        self.assertEqual(a.parts["m1"], 1.0)      # 也不因缺项扣分
+        # 甲只算 m1：有效权重 1，总权重 2 → 1.0 * 2 / 1 = 2.0
+        self.assertEqual(a.total, 2.0)
+        # 乙：m1 0.5 + m2 0 = 0.5；丙：m1 0 + m2 1 = 1.0
+        self.assertEqual(scored["乙"].total, 0.5)
+        self.assertEqual(scored["丙"].total, 1.0)
+        self.assertEqual(a.item_id, "A")
+
+    def test_missing_key_equals_explicit_none(self):
+        absent = [{"id": "A", "name": "甲", "price": 50, "m1": 30},
+                  {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100}]
+        explicit = [{"id": "A", "name": "甲", "price": 50, "m1": 30, "m2": None},
+                    {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100}]
+        def snap(items):
+            out = score_items(items, {"m1": 1, "m2": 1},
+                              {"m1": "higher", "m2": "higher"})
+            return [(s.item_id, s.total, s.parts) for s in out]
+        self.assertEqual(snap(absent), snap(explicit))
+
+
 class ReviewReport(unittest.TestCase):
     def test_review_summary(self):
         text = render_review(

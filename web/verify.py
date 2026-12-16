@@ -231,6 +231,16 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "D", "name": "空价格", "price": "", "m": 10}],
     ))
 
+    out.append((
+        "missing_metric_key",
+        {"title": "缺一项指标不弃赛，按有效权重折算", "budget": 100,
+         "weights": {"price": 1, "m1": 1, "m2": 1},
+         "directions": {"price": "lower", "m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 30},
+         {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
+         {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200}],
+    ))
+
     return out
 
 

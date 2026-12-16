@@ -126,9 +126,8 @@
       ['id', 'name', 'price'].forEach(function (key) {
         if (!(key in item)) errors.push('第 ' + (i + 1) + ' 个候选缺少 ' + key);
       });
-      Object.keys(weights).forEach(function (metric) {
-        if (!(metric in item)) errors.push('候选 ' + (item.name || i) + ' 缺少指标 ' + metric);
-      });
+      // 比较项缺失不算格式错误：缺就是「这项不知道」，打分时跳过该项并按有效权重折算。
+      // 硬约束字段仍要求每个候选都填，没有数据就没法验证硬条件。
       (needs.hard || []).forEach(function (rule) {
         if (!(rule.field in item)) {
           errors.push('候选 ' + (item.name || i) + ' 缺少硬约束字段 ' + rule.field);

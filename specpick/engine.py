@@ -158,9 +158,9 @@ def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[st
         for key in ("id", "name", "price"):
             if key not in item:
                 errors.append(f"第 {i + 1} 个候选缺少 {key}")
-        for metric in weights:
-            if metric not in item:
-                errors.append(f"候选 {item.get('name', i)} 缺少指标 {metric}")
+        # 比较项（weights 里的指标）缺失不算格式错误：缺就是「这项不知道」，
+        # 打分时由 score_items 跳过该项并按有效权重折算，不扣分也不编数据。
+        # 但硬约束字段仍要求每个候选都填：硬条件没有数据就无法验证，不能靠缺省蒙混过关。
         for rule in needs.get("hard", []):
             if rule.get("field") not in item:
                 errors.append(f"候选 {item.get('name', i)} 缺少硬约束字段 {rule['field']}")
