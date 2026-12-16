@@ -746,6 +746,82 @@ class CounterfactualVerificationTests(unittest.TestCase):
         self.assertEqual(moves, [])
 
 
+class SensitivityAndDecideTests(unittest.TestCase):
+    """P0.6-3：可评分候选少于 2 个不跑 sensitivity；全不可评分不得输出「稳健」。"""
+
+    def test_all_unscorable_no_sensitivity_and_no_verdict(self):
+        from specpick.engine import evaluate
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m": 1}, "directions": {"m": "higher"}}
+        items = [{"id": "A", "name": "甲", "price": 50},
+                 {"id": "B", "name": "乙", "price": 50}]
+        res, errors = evaluate("t", needs, items)
+        self.assertEqual(errors, [])
+        self.assertIsNone(res.winner)
+        self.assertIsNone(res.runner_up)
+        self.assertEqual(res.moves, [])
+        self.assertEqual(res.sensitivity, {})
+        # 直接调用 sensitivity 也不能给出「稳健」
+        from specpick.engine import sensitivity
+        sens = sensitivity(items, needs["weights"], needs["directions"])
+        self.assertEqual(sens["verdict"], "无法评估")
+        self.assertEqual(sens["trials"], 0)
+
+    def test_single_scorable_skips_sensitivity(self):
+        from specpick.engine import evaluate
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m": 1}, "directions": {"m": "higher"},
+                 "shapes": {"m": {"shape": "target", "lo": 0, "hi": 10, "tol": 5}}}
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 5},
+                 {"id": "B", "name": "乙", "price": 50}]
+        res, errors = evaluate("t", needs, items)
+        self.assertEqual(errors, [])
+        self.assertEqual(res.winner.item_id, "A")
+        self.assertIsNone(res.runner_up)
+        self.assertEqual(res.moves, [])
+        self.assertEqual(res.sensitivity, {})
+
+    def test_two_scorable_runs_sensitivity_with_same_driver(self):
+        from specpick.engine import evaluate
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m": 1}, "directions": {"m": "higher"}}
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 3},
+                 {"id": "B", "name": "乙", "price": 50, "m": 5}]
+        res, errors = evaluate("t", needs, items)
+        self.assertEqual(errors, [])
+        self.assertEqual(res.winner.item_id, "B")
+        self.assertEqual(res.runner_up.item_id, "A")
+        self.assertEqual(res.sensitivity["trials"], 2)
+        self.assertIn(res.sensitivity["verdict"], ("稳健", "基本稳健", "脆弱"))
+
+    def test_all_rejected_gives_empty_sensitivity(self):
+        from specpick.engine import evaluate
+        needs = {"title": "t", "budget": 10,
+                 "weights": {"m": 1}, "directions": {"m": "higher"}}
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 3},
+                 {"id": "B", "name": "乙", "price": 60, "m": 5}]
+        res, errors = evaluate("t", needs, items)
+        self.assertEqual(errors, [])
+        self.assertEqual(res.accepted, [])
+        self.assertIsNone(res.winner)
+        self.assertEqual(res.moves, [])
+        self.assertEqual(res.sensitivity, {})
+
+    def test_zero_weight_and_invalid_weight(self):
+        from specpick.engine import evaluate
+        base = {"title": "t", "budget": 100, "directions": {"m": "higher"}}
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 3},
+                 {"id": "B", "name": "乙", "price": 50, "m": 5}]
+        res, errors = evaluate("t", {**base, "weights": {"m": 0}}, items)
+        self.assertEqual(errors, [])
+        self.assertIsNone(res.winner)
+        self.assertEqual(res.sensitivity, {})
+        for bad in (-1, True, "2", float("nan"), float("inf")):
+            _, errs = evaluate("t", {**base, "weights": {"m": bad}}, items)
+            self.assertTrue(errs, bad)
+            self.assertTrue(any("weights.m" in e for e in errs), (bad, errs))
+
+
 class ReportDisplayTests(unittest.TestCase):
     """P0.5-3：报告要显示表现得分、数据完整度、缺失指标和数据不足提醒。"""
 

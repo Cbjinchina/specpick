@@ -237,13 +237,19 @@ def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[st
         errors.append("items.toml 没有任何 [[item]]")
     weights = needs.get("weights", {})
     directions = needs.get("directions", {})
+    if not isinstance(weights, dict):
+        errors.append("weights 必须是一个表")
+        weights = {}
+    if not isinstance(directions, dict):
+        errors.append("directions 必须是一个表")
+        directions = {}
     for metric, weight in weights.items():
         if metric not in directions:
             errors.append(f"权重 {metric} 缺少 directions 方向定义")
         if directions.get(metric) not in ("higher", "lower"):
             errors.append(f"directions.{metric} 必须是 higher 或 lower")
-        if not isinstance(weight, (int, float)) or weight < 0:
-            errors.append(f"weights.{metric} 必须是非负数")
+        if not _valid_number(weight) or float(weight) < 0:
+            errors.append(f"weights.{metric} 必须是 0 到 1e12 之间的有限数字")
     for rule in needs.get("hard", []):
         for key in ("field", "op", "value", "label"):
             if key not in rule:
@@ -785,6 +791,11 @@ def counterfactual(
     return moves
 
 
+def _scorable_only(scored: list[Scored]) -> list[Scored]:
+    """与 JS 一致的筛选规则：只看能拿到表现得分的候选（已按排序规则排好）。"""
+    return [s for s in scored if s.is_scorable]
+
+
 def sensitivity(
     items: list[dict[str, Any]],
     weights: dict[str, Number],
@@ -792,9 +803,21 @@ def sensitivity(
     ranks: dict[str, list[str]] | None = None,
     shapes: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """每个权重 ±25%，看第一名会不会换人。"""
+    """每个权重 ±25%，看第一名会不会换人。
+
+    可评分候选不足 2 个时不做扰动，返回「无法评估」，绝不输出「稳健」。
+    """
     shapes = shapes or {}
-    baseline = score_items(items, weights, directions, ranks, shapes)[0].item_id
+    baseline_scored = score_items(items, weights, directions, ranks, shapes)
+    baseline_scorable = _scorable_only(baseline_scored)
+    if len(baseline_scorable) < 2:
+        return {
+            "baseline": baseline_scorable[0].item_id if baseline_scorable else None,
+            "trials": 0,
+            "flips": [],
+            "verdict": "无法评估",
+        }
+    baseline = baseline_scorable[0].item_id
     trials = 0
     flips: list[str] = []
     for metric, original in weights.items():
@@ -802,7 +825,8 @@ def sensitivity(
             perturbed = dict(weights)
             perturbed[metric] = float(original) * factor
             trials += 1
-            top = score_items(items, perturbed, directions, ranks, shapes)[0].item_id
+            scored = _scorable_only(score_items(items, perturbed, directions, ranks, shapes))
+            top = scored[0].item_id if scored else None
             if top != baseline:
                 flips.append(f"{metric} ×{factor}")
     if not flips:
@@ -814,15 +838,15 @@ def sensitivity(
     return {"baseline": baseline, "trials": trials, "flips": flips, "verdict": verdict}
 
 
-def decide(case_dir: Path) -> tuple[Result, list[str]]:
-    needs, items = load_case(case_dir)
+def evaluate(case_id: str, needs: dict[str, Any], items: list[dict[str, Any]]) -> tuple[Result, list[str]]:
+    """从已解析的 needs / items 求裁决；decide() 与双端校验都走这里，避免重复实现。"""
     errors = validate_case(needs, items)
     if errors:
         return Result(
-            case_id=case_dir.name,
-            title=needs.get("title", ""),
-            scene=needs.get("scene", ""),
-            budget=needs.get("budget", 0),
+            case_id=case_id,
+            title=needs.get("title", "") if isinstance(needs, dict) else "",
+            scene=needs.get("scene", "") if isinstance(needs, dict) else "",
+            budget=needs.get("budget", 0) if isinstance(needs, dict) else 0,
             weights={},
             directions={},
             shapes={},
@@ -843,11 +867,15 @@ def decide(case_dir: Path) -> tuple[Result, list[str]]:
         score_items(eligible, needs["weights"], needs["directions"], needs.get("ranks"), shapes)
         if eligible else []
     )
+    scorable = _scorable_only(accepted)
+    winner = scorable[0] if scorable else None
+    runner_up = scorable[1] if len(scorable) >= 2 else None
     moves: list[Move] = []
     sens: dict[str, Any] = {}
-    if len(accepted) >= 2:
+    # Python 与 JS 同一触发条件：可评分候选 >= 2 才运行反事实与敏感性
+    if len(scorable) >= 2:
         moves = counterfactual(
-            eligible, accepted[0], accepted[1],
+            eligible, winner, runner_up,
             needs["weights"], needs["directions"], needs.get("ranks"), shapes,
         )
         sens = sensitivity(
@@ -856,7 +884,7 @@ def decide(case_dir: Path) -> tuple[Result, list[str]]:
 
     return (
         Result(
-            case_id=case_dir.name,
+            case_id=case_id,
             title=needs["title"],
             scene=needs.get("scene", ""),
             budget=needs["budget"],
@@ -871,3 +899,8 @@ def decide(case_dir: Path) -> tuple[Result, list[str]]:
         ),
         [],
     )
+
+
+def decide(case_dir: Path) -> tuple[Result, list[str]]:
+    needs, items = load_case(case_dir)
+    return evaluate(case_dir.name, needs, items)

@@ -192,8 +192,9 @@
       if (directions[metric] !== 'higher' && directions[metric] !== 'lower') {
         errors.push('directions.' + metric + ' 必须是 higher 或 lower');
       }
-      if (typeof weight !== 'number' || !isFinite(weight) || weight < 0) {
-        errors.push('weights.' + metric + ' 必须是非负数');
+      if (typeof weight !== 'number' || !isFinite(weight) ||
+          weight < 0 || Math.abs(weight) > MAX_ABS) {
+        errors.push('weights.' + metric + ' 必须是 0 到 1e12 之间的有限数字');
       }
     });
     (needs.hard || []).forEach(function (rule) {
@@ -622,7 +623,17 @@
 
   function sensitivity(items, weights, directions, ranks, shapes) {
     shapes = shapes || {};
-    var baseline = scoreItems(items, weights, directions, ranks, shapes)[0].item_id;
+    function scorableOf(scored) {
+      return scored.filter(function (s) { return s.is_scorable; });
+    }
+    var baseScorable = scorableOf(scoreItems(items, weights, directions, ranks, shapes));
+    if (baseScorable.length < 2) {
+      return {
+        baseline: baseScorable.length ? baseScorable[0].item_id : null,
+        trials: 0, flips: [], verdict: '无法评估'
+      };
+    }
+    var baseline = baseScorable[0].item_id;
     var trials = 0, flips = [];
     Object.keys(weights).forEach(function (metric) {
       [0.75, 1.25].forEach(function (factor) {
@@ -630,7 +641,8 @@
         Object.keys(weights).forEach(function (m) { perturbed[m] = weights[m]; });
         perturbed[metric] = Number(weights[metric]) * factor;
         trials += 1;
-        var top = scoreItems(items, perturbed, directions, ranks, shapes)[0].item_id;
+        var topList = scorableOf(scoreItems(items, perturbed, directions, ranks, shapes));
+        var top = topList.length ? topList[0].item_id : null;
         if (top !== baseline) flips.push(metric + ' ×' + factor);
       });
     });

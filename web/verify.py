@@ -19,13 +19,9 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
 from specpick.engine import (  # noqa: E402
-    counterfactual,
-    hard_reasons,
+    evaluate,
     load_case,
     round_half_even,
-    score_items,
-    sensitivity,
-    validate_case,
 )
 from specpick.nutrition import plan as nutrition_plan  # noqa: E402
 
@@ -350,6 +346,63 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
     ))
 
     out.append((
+        "all_unscorable_two",
+        {"title": "全部候选不可评分", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50},
+         {"id": "B", "name": "乙", "price": 50}],
+    ))
+
+    out.append((
+        "single_scorable_target",
+        {"title": "只有一个候选可评分", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "shapes": {"m": {"shape": "target", "lo": 0, "hi": 10, "tol": 5}}},
+        [{"id": "A", "name": "有数据", "price": 50, "m": 5},
+         {"id": "B", "name": "缺数据", "price": 50}],
+    ))
+
+    out.append((
+        "two_scorable_simple",
+        {"title": "两个候选都可评分", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3},
+         {"id": "B", "name": "乙", "price": 50, "m": 5}],
+    ))
+
+    out.append((
+        "zero_weight_all",
+        {"title": "全部权重为零", "budget": 100,
+         "weights": {"m1": 0, "m2": 0},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 1, "m2": 2},
+         {"id": "B", "name": "乙", "price": 50, "m1": 3, "m2": 4}],
+    ))
+
+    out.append((
+        "zero_weight_mixed",
+        {"title": "零权重与正常权重混合", "budget": 100,
+         "weights": {"m1": 1, "m2": 0},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 1, "m2": 2},
+         {"id": "B", "name": "乙", "price": 50, "m1": 3, "m2": 4}],
+    ))
+
+    out.append((
+        "invalid_weight_types",
+        {"title": "无效权重类型", "budget": 100,
+         "weights": {"m": True}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3}],
+    ))
+
+    out.append((
+        "invalid_weight_negative",
+        {"title": "负权重", "budget": 100,
+         "weights": {"m": -1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3}],
+    ))
+
+    out.append((
         "cf_span_range_change",
         {"title": "反事实：span 范围随修改重算", "budget": 100,
          "weights": {"m": 1}, "directions": {"m": "higher"}},
@@ -438,60 +491,18 @@ ROUNDING_CHECKS = [
 ]
 
 
-def decide_data(needs: dict, items: list[dict], case_id: str) -> tuple[dict, list[str]]:
-    """与 engine.decide 等价，只是输入从目录换成已解析的 dict。"""
-    empty = {
-        "case_id": case_id, "accepted": [], "rejected": [],
-        "moves": [], "sensitivity": {},
-        "winner": None, "runner_up": None,
-    }
-    errors = validate_case(needs, items)
-    if errors:
-        return empty, errors
-
-    eligible: list[dict] = []
-    rejected: list[tuple[str, str, list[str]]] = []
-    for item in items:
-        reasons = hard_reasons(item, needs)
-        if reasons:
-            rejected.append((str(item["id"]), str(item["name"]), reasons))
-        else:
-            eligible.append(item)
-
-    ranks = needs.get("ranks")
-    shapes = needs.get("shapes")
-    accepted = (
-        score_items(eligible, needs["weights"], needs["directions"], ranks, shapes)
-        if eligible else []
-    )
-    scorable = [s for s in accepted if s.is_scorable]
-    moves: list = []
-    sens: dict = {}
-    if len(scorable) >= 2:
-        moves = counterfactual(eligible, scorable[0], scorable[1],
-                               needs["weights"], needs["directions"], ranks, shapes)
-        sens = sensitivity(eligible, needs["weights"], needs["directions"], ranks, shapes)
+def summarize(result, errors: list[str]) -> dict:
+    """把真实引擎返回的 Result 序列化成可跨语言比较的字段（不重算任何逻辑）。"""
+    sens = result.sensitivity or {}
     return {
-        "case_id": case_id,
-        "accepted": accepted,
-        "rejected": rejected,
-        "moves": moves,
-        "sensitivity": sens,
-        "winner": scorable[0] if scorable else None,
-        "runner_up": scorable[1] if len(scorable) > 1 else None,
-    }, []
-
-
-def summarize(data: dict, errors: list[str]) -> dict:
-    return {
-        "case_id": data["case_id"],
+        "case_id": result.case_id,
         "errors": errors,
-        "winner": data["winner"].item_id if data["winner"] else None,
-        "winner_total": data["winner"].total if data["winner"] else None,
-        "winner_performance": data["winner"].performance_score if data["winner"] else None,
-        "winner_display": data["winner"].display_score if data["winner"] else None,
-        "winner_data_completeness": data["winner"].data_completeness if data["winner"] else None,
-        "runner_up": data["runner_up"].item_id if data["runner_up"] else None,
+        "winner": result.winner.item_id if result.winner else None,
+        "winner_total": result.winner.total if result.winner else None,
+        "winner_performance": result.winner.performance_score if result.winner else None,
+        "winner_display": result.winner.display_score if result.winner else None,
+        "winner_data_completeness": result.winner.data_completeness if result.winner else None,
+        "runner_up": result.runner_up.item_id if result.runner_up else None,
         "accepted": [
             {"id": s.item_id, "name": s.name, "price": s.price,
              "total": s.total, "parts": s.parts,
@@ -499,22 +510,22 @@ def summarize(data: dict, errors: list[str]) -> dict:
              "data_completeness": s.data_completeness, "known_weight": s.known_weight,
              "total_weight": s.total_weight, "missing_metrics": s.missing_metrics,
              "is_data_incomplete": s.is_data_incomplete, "is_scorable": s.is_scorable}
-            for s in data["accepted"]
+            for s in result.accepted
         ],
         "rejected": [
-            {"id": rid, "name": name, "reasons": reasons}
-            for rid, name, reasons in data["rejected"]
+            {"id": rej.item_id, "name": rej.name, "reasons": rej.reasons}
+            for rej in result.rejected
         ],
         "moves": [
             {"metric": m.metric, "current": m.current,
              "target": m.target, "relative": m.relative, "outcome": m.outcome}
-            for m in data["moves"]
+            for m in result.moves
         ],
         "sensitivity": {
-            "baseline": data["sensitivity"].get("baseline"),
-            "trials": data["sensitivity"].get("trials", 0),
-            "flips": data["sensitivity"].get("flips", []),
-            "verdict": data["sensitivity"].get("verdict"),
+            "baseline": sens.get("baseline"),
+            "trials": sens.get("trials", 0),
+            "flips": sens.get("flips", []),
+            "verdict": sens.get("verdict"),
         },
     }
 
@@ -550,8 +561,9 @@ def main() -> int:
                for cid, needs, items in cases]
     expected = []
     for cid, needs, items in cases:
-        data, errors = decide_data(needs, items, cid)
-        expected.append(summarize(data, errors))
+        # Python 侧直接调用真实引擎入口 evaluate（decide 的同一条逻辑），不重写任何决定逻辑
+        result, errors = evaluate(cid, needs, items)
+        expected.append(summarize(result, errors))
 
     nut_expected = []
     for cid, targets, opts in NUT_CASES:
@@ -592,9 +604,14 @@ def main() -> int:
     failed = 0
     for exp, act in zip(expected, actual):
         cid = exp["case_id"]
-        a = json.dumps(canon(exp), ensure_ascii=False, sort_keys=True)
-        b = json.dumps(canon(act), ensure_ascii=False, sort_keys=True)
-        ok = a == b
+        # 逐字段规范化比较（字段顺序与 dict 键顺序无关），差异按字段名列出
+        diffs = []
+        for key in exp:
+            a = json.dumps(canon(exp[key]), ensure_ascii=False, sort_keys=True)
+            b = json.dumps(canon(act.get(key)), ensure_ascii=False, sort_keys=True)
+            if a != b:
+                diffs.append(key)
+        ok = not diffs
         detail = ""
         if ok:
             w = exp["winner"]
@@ -604,10 +621,9 @@ def main() -> int:
                       + (f" · 校验拦截 {len(exp['errors'])} 条" if exp["errors"] else ""))
         else:
             failed += 1
-            detail = "结果不一致"
-            for key in exp:
-                if json.dumps(canon(exp[key]), sort_keys=True) != json.dumps(canon(act.get(key)), sort_keys=True):
-                    detail += f"\n    {key}: Python={exp[key]!r}\n          JS={act.get(key)!r}"
+            detail = "结果不一致（差异字段：" + ", ".join(diffs) + "）"
+            for key in diffs:
+                detail += f"\n    {key}: Python={exp[key]!r}\n          JS={act.get(key)!r}"
         print(f"  [{'OK' if ok else 'FAIL'}] {cid}: {detail}")
 
     nut_actual = got.get("nutrition") or []
