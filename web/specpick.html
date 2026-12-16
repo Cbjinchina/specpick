@@ -1509,12 +1509,23 @@ footer .mini{margin-top:4px}
     return OPS[op](a, b);
   }
 
+  function priceText(v) {
+    if (v === null || v === undefined) return '空';
+    var s = String(v).trim();
+    return s === '' ? '空' : s;
+  }
+
   function hardReasons(item, needs) {
     var reasons = [];
     var ranks = needs.ranks || {};
-    var price = toNum(item.price);
-    if (price !== null && needs.budget !== null && needs.budget !== undefined && price > Number(needs.budget)) {
-      reasons.push('价格 ¥' + pyVal(item.price) + ' 超出预算 ¥' + pyVal(needs.budget));
+    var rawPrice = item.price;
+    var price = toNum(rawPrice);
+    if (needs.budget !== null && needs.budget !== undefined) {
+      if (price === null) {
+        reasons.push('价格填的是「' + priceText(rawPrice) + '」，读不出数字，无法确认是否在预算内');
+      } else if (price > Number(needs.budget)) {
+        reasons.push('价格 ¥' + pyVal(rawPrice) + ' 超出预算 ¥' + pyVal(needs.budget));
+      }
     }
     (needs.hard || []).forEach(function (rule) {
       var actual = item[rule.field];

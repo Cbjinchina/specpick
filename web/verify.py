@@ -220,6 +220,17 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "C", "name": "空价格", "price": "", "m": 1}],
     ))
 
+    out.append((
+        "unknown_price_not_budget_fit",
+        {"title": "未知价格不能绕过预算筛选", "budget": 100,
+         "weights": {"price": 1, "m": 2},
+         "directions": {"price": "lower", "m": "higher"}},
+        [{"id": "A", "name": "暂无报价", "price": "暂无报价", "m": 10},
+         {"id": "B", "name": "预算内", "price": "80", "m": 1},
+         {"id": "C", "name": "超预算", "price": 150, "m": 10},
+         {"id": "D", "name": "空价格", "price": "", "m": 10}],
+    ))
+
     return out
 
 

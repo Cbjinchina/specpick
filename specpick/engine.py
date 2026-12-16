@@ -226,18 +226,31 @@ OPS = {
 }
 
 
+def _price_text(value: Any) -> str:
+    """把价格原文转成用于理由文案的短文本；空/None 统一写成「空」。"""
+    if value is None:
+        return "空"
+    text = str(value).strip()
+    return text or "空"
+
+
 def hard_reasons(item: dict[str, Any], needs: dict[str, Any]) -> list[str]:
     """逐条记录淘汰理由，不静默丢弃任何一个候选。
 
     值可以是「8GB」这种原文，比较时先抽数字；抽不出数字也不当作失败，
     而是明说「这项没法验证」——不能因为格式问题把候选冤杀掉。
+    价格是预算的前提：读不出数字时同样写「无法确认是否在预算内」，不能当作通过预算。
     """
     reasons: list[str] = []
     ranks = needs.get("ranks", {})
-    budget = needs["budget"]
-    price = to_num(item["price"])
-    if price is not None and budget is not None and price > float(budget):
-        reasons.append(f"价格 ¥{item['price']} 超出预算 ¥{budget}")
+    budget = needs.get("budget")
+    raw_price = item.get("price")
+    price = to_num(raw_price)
+    if budget is not None:
+        if price is None:
+            reasons.append(f"价格填的是「{_price_text(raw_price)}」，读不出数字，无法确认是否在预算内")
+        elif price > float(budget):
+            reasons.append(f"价格 ¥{raw_price} 超出预算 ¥{budget}")
     for rule in needs.get("hard", []):
         f, op, expected, label = rule["field"], rule["op"], rule["value"], rule["label"]
         actual = item.get(f)

@@ -203,6 +203,29 @@ class ScoringShapes(unittest.TestCase):
         self.assertTrue(any("容差" in e or "tol" in e for e in errors), errors)
 
 
+class UnknownPriceBudgetTests(unittest.TestCase):
+    """读不出数字的价格不能默认「没超预算」，要和明确超预算分开说明。"""
+
+    def test_unknown_price_never_passes_budget(self):
+        needs = {"budget": 100}
+        for raw in ("暂无报价", "", "   ", "面议", None):
+            reasons = hard_reasons({"price": raw}, needs)
+            self.assertEqual(len(reasons), 1, raw)
+            self.assertIn("读不出数字", reasons[0], raw)
+            self.assertIn("无法确认是否在预算内", reasons[0], raw)
+
+    def test_over_budget_keeps_its_own_reason(self):
+        reasons = hard_reasons({"price": 120}, {"budget": 100})
+        self.assertEqual(len(reasons), 1)
+        self.assertIn("超出预算", reasons[0])
+        self.assertNotIn("读不出数字", reasons[0])
+
+    def test_known_price_within_budget_passes(self):
+        self.assertEqual(hard_reasons({"price": 80}, {"budget": 100}), [])
+        self.assertEqual(hard_reasons({"price": "¥80"}, {"budget": 100}), [])
+        self.assertEqual(hard_reasons({"price": 100}, {"budget": 100}), [])
+
+
 class PriceSortingTests(unittest.TestCase):
     """总分打平时按价格升序；价格写成数字字符串也要按数值比，读不出数字的排最后。"""
 
