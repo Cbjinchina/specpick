@@ -10,6 +10,7 @@ const Specpick = require('./engine.js');
 const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
 const cases = payload.cases || payload;
 const nutCases = payload.nutrition || [];
+const roundingCases = payload.rounding || [];
 
 function summarize(out) {
   const r = out.result;
@@ -170,4 +171,8 @@ try {
   parity = { error: e.message };
 }
 
-process.stdout.write(JSON.stringify({ results: results, parity: parity, nutrition: nutrition }));
+const rounding = roundingCases.map(function (p) {
+  return Specpick.roundHalfEven(p[0], p[1]);
+});
+
+process.stdout.write(JSON.stringify({ results: results, parity: parity, nutrition: nutrition, rounding: rounding }));

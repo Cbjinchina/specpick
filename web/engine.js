@@ -12,40 +12,140 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  // Python 的 round(x, n) 是四舍六入五成双，JS 的 Math.round 不是，需自行复刻。
-  function pyRound(x, digits) {
-    var f = Math.pow(10, digits);
-    var scaled = x * f;
-    var fl = Math.floor(scaled);
-    var frac = scaled - fl;
-    var n;
-    if (frac > 0.5 + 1e-12) n = fl + 1;
-    else if (frac < 0.5 - 1e-12) n = fl;
-    else n = (fl % 2 === 0) ? fl : fl + 1;
-    return n / f;
+  /* ---------------- 数值规范（与 engine.py 完全一致） ----------------
+   * 只有 IEEE-754 有限数参与计算，且 |x| <= 1e12；NaN/Infinity/布尔值视为无效。
+   * half-even 舍入用 BigInt 对浮点数的精确二进制有理值做整数除法，
+   * 不经过 x*10^n，也不依赖 Math.round / 内置 toFixed 的舍入规则。
+   * 负零统一归一为 +0；|x| >= 1e15 时原样返回。
+   */
+  var MAX_ABS = 1e12;
+  var ROUND_EXACT_LIMIT = 1e15;
+  var LN2 = 0.6931471805599453;
+  var LN10 = 2.302585092994046;
+  var _roundBuf = new ArrayBuffer(8);
+  var _roundDv = new DataView(_roundBuf);
+
+  function roundHalfEven(x, digits) {
+    if (typeof x !== 'number' || !isFinite(x)) return x;
+    if (x === 0) return 0;
+    if (Math.abs(x) >= ROUND_EXACT_LIMIT || digits < 0) return x;
+    _roundDv.setFloat64(0, Math.abs(x));
+    var hi = _roundDv.getUint32(0);
+    var lo = _roundDv.getUint32(4);
+    var expBits = (hi >>> 20) & 0x7ff;
+    var mant = (BigInt(hi & 0xfffff) << 32n) | BigInt(lo);
+    var exp;
+    if (expBits === 0) {
+      exp = -1074;
+    } else {
+      mant = mant | (1n << 52n);
+      exp = expBits - 1075;
+    }
+    var num = mant, den = 1n;
+    if (exp >= 0) num = mant << BigInt(exp);
+    else den = 1n << BigInt(-exp);
+    var scale = 10n ** BigInt(digits);
+    var scaled = num * scale;
+    var q = scaled / den;
+    var r = scaled % den;
+    var twice = r * 2n;
+    if (twice > den || (twice === den && (q & 1n) === 1n)) q += 1n;
+    var s = q.toString();
+    var text;
+    if (digits === 0) text = s;
+    else {
+      while (s.length <= digits) s = '0' + s;
+      text = s.slice(0, s.length - digits) + '.' + s.slice(s.length - digits);
+    }
+    var out = (x < 0 ? -1 : 1) * Number(text);
+    return out === 0 ? 0 : out;
   }
+
+  // 保留旧导出名，语义改为统一规范；新代码使用 roundHalfEven。
+  var pyRound = roundHalfEven;
+
+  function hasOwn(obj, key) {
+    return Object.prototype.hasOwnProperty.call(obj, key);
+  }
+
+  function log10(x) {
+    // 与 engine.py 的 _log10 逐运算一致：先 frexp 归约到 [1,2)，再用 atanh 级数。
+    var buf = new ArrayBuffer(8);
+    var dv = new DataView(buf);
+    dv.setFloat64(0, x);
+    var hi = dv.getUint32(0);
+    var lo = dv.getUint32(4);
+    var expBits = (hi >>> 20) & 0x7ff;
+    var m, e;
+    if (expBits === 0) {
+      // 次正规数：乘 2^54 变成正规数再归约
+      var sub = x * 18014398509481984;
+      var r = frexpParts(sub);
+      m = r[0]; e = r[1] - 54;
+    } else {
+      e = expBits - 1022;
+      var mhi = (hi & 0x000fffff) | (1022 << 20);
+      dv.setUint32(0, mhi);
+      dv.setUint32(4, lo);
+      m = dv.getFloat64(0);
+    }
+    m *= 2.0;
+    e -= 1;
+    var y = (m - 1.0) / (m + 1.0);
+    var y2 = y * y;
+    var term = y;
+    var total = y;
+    for (var k = 1; k < 24; k++) {
+      term *= y2;
+      total += term / (2 * k + 1);
+    }
+    var lnM = 2.0 * total;
+    return (lnM + e * LN2) / LN10;
+  }
+
+  function frexpParts(x) {
+    var buf = new ArrayBuffer(8);
+    var dv = new DataView(buf);
+    dv.setFloat64(0, x);
+    var hi = dv.getUint32(0);
+    var lo = dv.getUint32(4);
+    var expBits = (hi >>> 20) & 0x7ff;
+    var e = expBits - 1022;
+    var mhi = (hi & 0x000fffff) | (1022 << 20);
+    dv.setUint32(0, mhi);
+    dv.setUint32(4, lo);
+    return [dv.getFloat64(0), e];
+  }
+
+  function normNum(x) { return x === 0 ? 0 : x; }
 
   function pyVal(v) {
     if (Array.isArray(v)) {
       return '[' + v.map(function (x) {
-        return typeof x === 'string' ? "'" + x + "'" : String(x);
+        if (typeof x === 'string') return "'" + x + "'";
+        return String(x);
       }).join(', ') + ']';
     }
     return String(v);
   }
 
   // 与 engine.py 的 to_num 一一对应：抽得出数字就给数字，抽不出给 null（这项没数据）。
-  var NUM_RE = /[-+]?\d[\d,]*(?:\.\d+)?/;
+  var NUM_RE = /[-+]?[0-9][0-9,]*(?:\.[0-9]+)?/;
   var SCALE = { '万': 10000, 'w': 10000, 'W': 10000, '千': 1000, 'k': 1000, 'K': 1000 };
 
   function flatKey(s) { return String(s).replace(/\s+/g, '').toLowerCase(); }
 
   function toNum(value, ranks) {
     if (value === null || value === undefined || typeof value === 'boolean') return null;
-    if (typeof value === 'number') return isFinite(value) ? value : null;
-    var text = String(value).trim();
+    if (typeof value === 'number') {
+      if (!isFinite(value) || Math.abs(value) > MAX_ABS) return null;
+      return normNum(value);
+    }
+    if (typeof value !== 'string') return null;
+    var text = value.trim();
     if (!text) return null;
     if (ranks && ranks.length) {
+      if (!Array.isArray(ranks)) return null;
       var flat = flatKey(text);
       for (var i = 0; i < ranks.length; i++) {
         var key = flatKey(ranks[i]);
@@ -58,8 +158,9 @@
     var num = parseFloat(m[0].replace(/,/g, ''));
     if (!isFinite(num)) return null;
     var tail = text.charAt(m.index + m[0].length);
-    if (SCALE[tail] !== undefined) num *= SCALE[tail];
-    return num;
+    if (hasOwn(SCALE, tail)) num *= SCALE[tail];
+    if (!isFinite(num) || Math.abs(num) > MAX_ABS) return null;
+    return normNum(num);
   }
 
   var OPS = {
@@ -239,7 +340,7 @@
 
     // 对数是给正数用的。出现 0 / 负数就退回线性，并在 meta 里标明
     var useLog = shape === 'log' && known.every(function (v) { return v > 0; });
-    var tf = useLog ? Math.log10 : Number;
+    var tf = useLog ? log10 : Number;
     var tvals = values.map(function (v) { return v === null ? null : tf(v); });
     var low = Math.min.apply(null, tvals.filter(function (x) { return x !== null; }));
     var high = Math.max.apply(null, tvals.filter(function (x) { return x !== null; }));
@@ -269,27 +370,28 @@
     var totalW = 0;
     metrics.forEach(function (m) { if (scorers[m][0] !== null) totalW += Number(weights[m]); });
     var scored = items.map(function (item, idx) {
-      var parts = {}, avail = 0, known = 0, missing = [];
+      var parts = {}, avail = 0, knownRaw = 0, missing = [];
       metrics.forEach(function (m) {
         var fn = scorers[m][0];
         var weight = Number(weights[m]);
         var v = values[m][idx];
         if (v === null) missing.push(m);
         if (fn === null || v === null) { parts[m] = null; return; }
-        parts[m] = pyRound(weight * fn(v), 4);
-        known += parts[m];
+        var rawPart = weight * fn(v);  // 中间量不舍入，避免误差累积
+        knownRaw += rawPart;
         avail += weight;
+        parts[m] = roundHalfEven(rawPart, 4);
       });
-      // 兼容字段：加权原始分（= 有数据的 parts 之和），不再乘 totalW/avail 放大
-      var total = pyRound(known, 4);
+      // 兼容字段：加权原始分（实际拿到的各项之和，R4），不再乘 totalW/avail 放大
+      var total = roundHalfEven(knownRaw, 4);
       var scorable = avail > 0 && totalW > 0;
       var perf = null, display = null;
       if (scorable) {
-        var perfRaw = known / avail;
-        perf = pyRound(perfRaw, 4);
-        display = pyRound(perfRaw * 100, 1);
+        var perfRaw = knownRaw / avail;
+        perf = roundHalfEven(perfRaw, 4);
+        display = roundHalfEven(perfRaw * 100, 1);
       }
-      var completeness = totalW > 0 ? pyRound(avail / totalW, 4) : 0.0;
+      var completeness = totalW > 0 ? roundHalfEven(avail / totalW, 4) : 0.0;
       var incomplete = totalW > 0 && avail + 1e-9 < totalW;
       return {
         item_id: String(item.id),
@@ -300,8 +402,8 @@
         performance_score: perf,
         display_score: display,
         data_completeness: completeness,
-        known_weight: pyRound(avail, 4),
-        total_weight: pyRound(totalW, 4),
+        known_weight: roundHalfEven(avail, 4),
+        total_weight: roundHalfEven(totalW, 4),
         missing_metrics: missing,
         is_data_incomplete: incomplete,
         is_scorable: scorable
@@ -384,8 +486,8 @@
       moves.push({
         metric: metric,
         current: current,
-        target: pyRound(target, 2),
-        relative: scale ? pyRound(delta / scale, 4) : 0.0
+        target: roundHalfEven(target, 2),
+        relative: scale ? roundHalfEven(delta / scale, 4) : 0.0
       });
     });
     moves.sort(function (a, b) { return a.relative - b.relative; });
@@ -796,6 +898,7 @@
     counterfactual: counterfactual,
     sensitivity: sensitivity,
     toNum: toNum,
-    pyRound: pyRound
+    pyRound: pyRound,
+    roundHalfEven: roundHalfEven
   };
 });

@@ -15,27 +15,112 @@ from typing import Any, Callable
 
 Number = int | float
 
+# ---------------------------------------------------------------- 数值规范
+# Python 与 JavaScript 引擎共用同一套数值规则：
+#   * 只有 IEEE-754 双精度有限数参与计算；NaN / Infinity / 布尔值一律视为无效。
+#   * 所有数值限制在 ±MAX_ABS 内（超出范围按「无效数据」处理），避免溢出与精度漂移。
+#   * 舍入采用数学定义的四舍六入五成双（round half to even）：
+#     对 |x| * 10^digits 的精确有理值 q = floor、r = remainder，
+#     若 2r > 分母则进位，2r < 分母则舍去，2r == 分母（恰在中点）时
+#     仅当 q 为奇数才进位，使末位为偶数。计算用整数精确算术完成，
+#     不经过浮点乘 10^n，也不依赖 Python 内置 round 或 JS Math.round。
+#   * 负零统一归一为 +0；|x| >= 1e15 时双精度已无法表达小数细节，舍入原样返回。
+MAX_ABS = 1e12
+_ROUND_EXACT_LIMIT = 1e15
+_LN2 = 0.6931471805599453
+_LN10 = 2.302585092994046
+
 # 候选这一项可以是纯数字，也可以是从商品页抄下来的一整句原文。
-# 只认第一个数字，后面紧跟 万 / 千 / k / w 时换算成绝对量。
-_NUM_RE = re.compile(r"[-+]?\d[\d,]*(?:\.\d+)?")
+# 只认第一个 ASCII 数字（全角数字统一拒绝），后面紧跟 万 / 千 / k / w 时换算成绝对量。
+_NUM_RE = re.compile(r"[-+]?[0-9][0-9,]*(?:\.[0-9]+)?")
 _SCALE = {"万": 10000, "w": 10000, "W": 10000, "千": 1000, "k": 1000, "K": 1000}
+
+
+def _round_half_even_raw(x: float, digits: int) -> float:
+    """精确整数算术实现的 half-even 舍入；调用方保证 x 为非负有限数。"""
+    if x == 0 or digits < 0:
+        return 0.0 if x == 0 else x
+    if abs(x) >= _ROUND_EXACT_LIMIT:
+        return x
+    num, den = abs(x).as_integer_ratio()
+    scale = 10 ** digits
+    q, r = divmod(num * scale, den)
+    twice = r * 2
+    if twice > den or (twice == den and q % 2 == 1):
+        q += 1
+    digits_text = str(q)
+    if digits == 0:
+        text = digits_text
+    else:
+        digits_text = digits_text.zfill(digits + 1)
+        text = digits_text[:-digits] + "." + digits_text[-digits:]
+    out = float(text)
+    out = -out if x < 0 else out
+    return 0.0 if out == 0 else out
+
+
+def round_half_even(x: Any, digits: int) -> float:
+    """P0.6 统一舍入：NaN/Infinity 原样返回（调用方先用有效数字校验拦截），负零归一为 0。"""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return float("nan")
+    value = float(x)
+    if not math.isfinite(value):
+        return value
+    if value == 0:
+        return 0.0
+    return _round_half_even_raw(value, digits)
+
+
+def _log10(x: float) -> float:
+    """只用 IEEE 双精度 + - * / 实现的 log10，保证 Python / JS 逐位一致。"""
+    m, e = math.frexp(x)  # x = m * 2^e, m ∈ [0.5, 1)
+    m *= 2.0
+    e -= 1  # 现在 m ∈ [1, 2)
+    y = (m - 1.0) / (m + 1.0)
+    y2 = y * y
+    term = y
+    total = y
+    for k in range(1, 24):
+        term *= y2
+        total += term / (2 * k + 1)
+    ln_m = 2.0 * total
+    return (ln_m + e * _LN2) / _LN10
+
+
+def _norm_num(x: float) -> float:
+    return 0.0 if x == 0 else x
+
+
+def _valid_number(value: Any) -> bool:
+    """有限数字、非布尔、绝对值不超过 MAX_ABS。"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    v = float(value)
+    return math.isfinite(v) and abs(v) <= MAX_ABS
 
 
 def to_num(value: Any, ranks: list[str] | None = None) -> float | None:
     """把候选填的值变成一个能比大小的数字；变不出来就返回 None（= 这项没数据）。
 
-    - 纯数字：原样返回
-    - 带单位的原文：抽第一个数字，「8GB」→ 8，「约 28,000 分」→ 28000，「1.2万」→ 12000
+    - 纯数字：原样返回（只接受有限且 |x| <= MAX_ABS 的数，NaN/Infinity 视为无效）
+    - 带单位的原文：抽第一个 ASCII 数字，「8GB」→ 8，「约 28,000 分」→ 28000，「1.2万」→ 12000
     - 档位：返回该词在顺序表里的位次（0 起），「高」在 低/中/高 里 = 2
     """
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value)
-    text = str(value).strip()
+        v = float(value)
+        if not math.isfinite(v) or abs(v) > MAX_ABS:
+            return None
+        return _norm_num(v)
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
     if not text:
         return None
     if ranks:
+        if not isinstance(ranks, (list, tuple)):
+            return None
         flat = re.sub(r"\s+", "", text).lower()
         for i, rk in enumerate(ranks):
             key = re.sub(r"\s+", "", str(rk)).lower()
@@ -49,10 +134,14 @@ def to_num(value: Any, ranks: list[str] | None = None) -> float | None:
         num = float(m.group(0).replace(",", ""))
     except ValueError:
         return None
+    if not math.isfinite(num):
+        return None
     tail = text[m.end():m.end() + 1]
     if tail in _SCALE:
         num *= _SCALE[tail]
-    return num
+    if not math.isfinite(num) or abs(num) > MAX_ABS:
+        return None
+    return _norm_num(num)
 
 
 @dataclass
@@ -356,7 +445,7 @@ def _make_scorer(
 
     # 对数是给正数用的。出现 0 / 负数就退回线性，并在 meta 里标明，好让报告解释
     use_log = shape == "log" and all(v > 0 for v in known)
-    tf: Callable[[float], float] = (lambda v: math.log10(v)) if use_log else float
+    tf: Callable[[float], float] = (lambda v: _log10(v)) if use_log else float
     tvals = [tf(v) if v is not None else None for v in values]
     low = min(x for x in tvals if x is not None)
     high = max(x for x in tvals if x is not None)
@@ -404,6 +493,7 @@ def score_items(
     for idx, item in enumerate(items):
         parts: dict[str, float | None] = {}
         avail = 0.0
+        known_raw = 0.0
         for metric in metrics:
             fn = scorers[metric][0]
             weight = float(weights[metric])
@@ -411,20 +501,21 @@ def score_items(
             if fn is None or v is None:
                 parts[metric] = None
                 continue
-            parts[metric] = round(weight * fn(v), 4)
+            raw_part = weight * fn(v)  # 中间量不舍入，避免误差累积
+            known_raw += raw_part
             avail += weight
-        known = sum(p for p in parts.values() if p is not None)
-        total = round(known, 4)  # 兼容字段：不再放大，只记实际拿到的加权原始分
+            parts[metric] = round_half_even(raw_part, 4)
+        total = round_half_even(known_raw, 4)  # 兼容字段：实际拿到的加权原始分（R4）
         missing = [m for m in metrics if values[m][idx] is None]
         scorable = avail > 0 and total_w > 0
         if scorable:
-            perf_raw = known / avail
-            perf: float | None = round(perf_raw, 4)
-            display: float | None = round(perf_raw * 100, 1)
+            perf_raw = known_raw / avail
+            perf: float | None = round_half_even(perf_raw, 4)       # 排序分：R4
+            display: float | None = round_half_even(perf_raw * 100, 1)  # 展示分：R1，由未舍入的 perf_raw 计算
         else:
             perf = None
             display = None
-        completeness = round(avail / total_w, 4) if total_w > 0 else 0.0
+        completeness = round_half_even(avail / total_w, 4) if total_w > 0 else 0.0
         incomplete = total_w > 0 and avail + 1e-9 < total_w
         scored.append(
             Scored(
@@ -436,8 +527,8 @@ def score_items(
                 performance_score=perf,
                 display_score=display,
                 data_completeness=completeness,
-                known_weight=round(avail, 4),
-                total_weight=round(total_w, 4),
+                known_weight=round_half_even(avail, 4),
+                total_weight=round_half_even(total_w, 4),
                 missing_metrics=missing,
                 is_data_incomplete=incomplete,
                 is_scorable=scorable,
@@ -535,8 +626,8 @@ def counterfactual(
             Move(
                 metric=metric,
                 current=current,
-                target=round(target, 2),
-                relative=round(delta / scale, 4) if scale else 0.0,
+                target=round_half_even(target, 2),
+                relative=round_half_even(delta / scale, 4) if scale else 0.0,
             )
         )
     moves.sort(key=lambda m: m.relative)

@@ -22,6 +22,7 @@ from specpick.engine import (  # noqa: E402
     counterfactual,
     hard_reasons,
     load_case,
+    round_half_even,
     score_items,
     sensitivity,
     validate_case,
@@ -295,6 +296,59 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "E", "name": "戊合格", "price": 50, "m": 10, "mat": "不锈钢", "n": 10}],
     ))
 
+    out.append((
+        "rounding_fractional_weights",
+        {"title": "小数权重下的表现得分与展示分", "budget": 100,
+         "weights": {"m1": 1.5, "m2": 2.25, "m3": 0.75},
+         "directions": {"m1": "higher", "m2": "lower", "m3": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 31, "m2": 39, "m3": 7},
+         {"id": "B", "name": "乙", "price": 50, "m1": 17, "m2": 68, "m3": 12},
+         {"id": "C", "name": "丙", "price": 50, "m1": 23, "m2": 41, "m3": 9},
+         {"id": "D", "name": "丁", "price": 50, "m1": 29, "m2": 55, "m3": 4}],
+    ))
+
+    out.append((
+        "rounding_parts_over_avail_boundary",
+        {"title": "有效分 / 有效权重落在舍入边界", "budget": 100,
+         "weights": {"m1": 1, "m2": 2, "m3": 1},
+         "directions": {"m1": "higher", "m2": "higher", "m3": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 31, "m2": 39},
+         {"id": "B", "name": "乙", "price": 50, "m2": 68},
+         {"id": "C", "name": "丙", "price": 50, "m2": 41, "m3": 3},
+         {"id": "D", "name": "丁", "price": 50, "m1": 10, "m2": 68, "m3": 1}],
+    ))
+
+    out.append((
+        "rounding_display_05_boundary",
+        {"title": "展示分落在 .05 / .15 边界", "budget": 100,
+         "weights": {"w": 1}, "directions": {"w": "higher"},
+         "shapes": {"w": {"shape": "target", "lo": 0, "hi": 0, "tol": 1}}},
+        [{"id": "A", "name": "0.05", "price": 50, "w": 0.4795},
+         {"id": "B", "name": "0.15", "price": 50, "w": 0.4785},
+         {"id": "C", "name": "0.25", "price": 50, "w": 0.4775},
+         {"id": "D", "name": "整数中点", "price": 50, "w": 0}],
+    ))
+
+    out.append((
+        "rounding_perf_4th_decimal_boundary",
+        {"title": "表现得分第 4 位落在 .00005 边界", "budget": 100,
+         "weights": {"w": 1}, "directions": {"w": "higher"},
+         "shapes": {"w": {"shape": "target", "lo": 0, "hi": 0, "tol": 20000}}},
+        [{"id": "A", "name": "边界", "price": 50, "w": 9999},
+         {"id": "B", "name": "满分", "price": 50, "w": 0},
+         {"id": "C", "name": "零点", "price": 50, "w": 20000}],
+    ))
+
+    out.append((
+        "rounding_integer_weights_decimal_scores",
+        {"title": "整数权重与小数归一化分", "budget": 100,
+         "weights": {"m1": 1, "m2": 2},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 1, "m2": 3},
+         {"id": "B", "name": "乙", "price": 50, "m1": 4, "m2": 7},
+         {"id": "C", "name": "丙", "price": 50, "m1": 9, "m2": 11}],
+    ))
+
     return out
 
 
@@ -308,6 +362,19 @@ NUT_CASES = [
     ("nut_va_cap_liver",
      ["va", "fe"], {"portion": 300}),
     ("nut_empty_targets", [], {"portion": 200}),
+]
+
+# P0.6-1：Python/JS 同一舍入规范的同输入逐值校验。
+# 包含十进制中点（0.085 / 0.125 / 0.375 / 0.625）、整数中点（2.5 / 3.5 / -2.5）、
+# 展示分 .05/.15 边界、循环小数与负零。
+ROUNDING_CHECKS = [
+    [0.085, 2], [0.125, 2], [0.375, 2], [0.625, 2], [0.135, 2], [0.145, 2],
+    [2.5, 0], [3.5, 0], [-2.5, 0], [0.5, 0], [1.5, 0],
+    [-0.0, 2], [0.0, 4],
+    [1.0 / 6.0, 4], [1.0 / 3.0, 4], [1.0 / 7.0, 4], [1.0 / 16.0, 4],
+    [0.00005, 4], [0.12345, 4], [1234.56785, 4],
+    [52.05, 1], [52.15, 1], [33.35, 1], [52.25, 1],
+    [2.5, 1], [1.005, 2], [2.675, 2], [1e-7, 6], [123456.789, 4],
 ]
 
 
@@ -449,7 +516,7 @@ def main() -> int:
         input=json.dumps({"cases": payload, "nutrition": [
             {"id": cid, "targets": targets, "opts": opts}
             for cid, targets, opts in NUT_CASES
-        ]}, ensure_ascii=False),
+        ], "rounding": ROUNDING_CHECKS}, ensure_ascii=False),
         text=True, capture_output=True, cwd=str(HERE),
     )
     if proc.returncode != 0:
@@ -502,6 +569,17 @@ def main() -> int:
                 if json.dumps(canon(exp[key]), sort_keys=True) != json.dumps(canon(act.get(key)), sort_keys=True):
                     detail += f"\n    {key}: Python={exp[key]!r}\n          JS={act.get(key)!r}"
         print(f"  [{'OK' if ok else 'FAIL'}] {cid}: {detail}")
+
+    rounding_actual = got.get("rounding") or []
+    rounding_expected = [round_half_even(x, d) for x, d in ROUNDING_CHECKS]
+    round_bad = 0
+    for (x, d), exp, act in zip(ROUNDING_CHECKS, rounding_expected, rounding_actual):
+        if canon(exp) != canon(act):
+            failed += 1
+            round_bad += 1
+            print(f"  [FAIL] round_half_even({x!r}, {d}): Python={exp!r} JS={act!r}")
+    if not round_bad:
+        print(f"  [OK] 舍入规范同输入逐值一致：{len(ROUNDING_CHECKS)} 个（含十进制中点 / .05 边界 / 负零）")
 
     parity = got.get("parity")
     if not isinstance(parity, dict) or any(v is not True for v in parity.values()):

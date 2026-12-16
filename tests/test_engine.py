@@ -11,14 +11,99 @@ sys.path.insert(0, str(ROOT))
 
 from specpick.engine import (  # noqa: E402
     Result,
+    _log10,
     decide,
     hard_reasons,
+    round_half_even,
     score_items,
+    to_num,
     validate_case,
 )
 from specpick.report import render_decision, render_review  # noqa: E402
 
 CASE = ROOT / "examples" / "kitchen-rack"
+
+
+class NumericRoundingSpecTests(unittest.TestCase):
+    """P0.6-1：同一套 half-even 舍入、数值解析与评分舍入时机。"""
+
+    def test_half_even_definition_and_ties(self):
+        # 0.085 的双精度精确值略高于十进制 0.085，按精确值 half-even 应为 0.09
+        self.assertEqual(round_half_even(0.085, 2), 0.09)
+        # 0.125 / 0.375 / 0.625 是二进制可精确表示的十进制中点：向偶数舍入
+        self.assertEqual(round_half_even(0.125, 2), 0.12)
+        self.assertEqual(round_half_even(0.375, 2), 0.38)
+        self.assertEqual(round_half_even(0.625, 2), 0.62)
+        # 整数中点：2.5→2、3.5→4、-2.5→-2
+        self.assertEqual(round_half_even(2.5, 0), 2.0)
+        self.assertEqual(round_half_even(3.5, 0), 4.0)
+        self.assertEqual(round_half_even(-2.5, 0), -2.0)
+        # 负零归一与负数
+        self.assertEqual(round_half_even(-0.0, 2), 0.0)
+        self.assertEqual(str(round_half_even(-0.0, 2)), "0.0")
+        self.assertEqual(round_half_even(-0.085, 2), -0.09)
+        # 展示分 .05 / .15 边界（以双精度精确值判定）
+        self.assertEqual(round_half_even(52.05, 1), 52.0)
+        self.assertEqual(round_half_even(52.15, 1), 52.1)
+        self.assertEqual(round_half_even(33.35, 1), 33.4)
+        # 不在边界时与常规四舍五入一致
+        self.assertEqual(round_half_even(0.12345, 4), 0.1235)
+        self.assertEqual(round_half_even(2.675, 2), 2.67)
+
+    def test_half_even_large_and_invalid(self):
+        # NaN / Infinity 原样返回，不抛异常；超大数不引入小数误差
+        nan = round_half_even(float("nan"), 2)
+        self.assertNotEqual(nan, nan)
+        self.assertEqual(round_half_even(float("inf"), 2), float("inf"))
+        self.assertEqual(round_half_even(1e20, 2), 1e20)
+        self.assertEqual(round_half_even(123456.789, 4), 123456.789)
+
+    def test_log10_is_stable(self):
+        for x in (200.0, 5000.0, 120000.0, 0.001, 1.0, 2.0, 10.0, 1e-7):
+            self.assertAlmostEqual(_log10(x), __import__("math").log10(x), places=12)
+
+    def test_to_num_rejects_invalid_numbers_and_fullwidth(self):
+        import math
+        for bad in (float("nan"), float("inf"), float("-inf"), True, False,
+                    "１２３", float("1e308"), "__bad__"):
+            self.assertIsNone(to_num(bad), bad)
+        self.assertEqual(to_num(-0.0), 0.0)
+        self.assertEqual(str(to_num(-0.0)), "0.0")
+        self.assertEqual(to_num("1.2万"), 12000.0)
+        self.assertEqual(to_num(" 8GB "), 8.0)
+        self.assertEqual(to_num(1e13), None)  # 超出 MAX_ABS
+
+    def test_score_items_rounding_timing(self):
+        # 目标型 tol=20000、w=9999 → 归一化分 0.50005，恰在第 4 位小数中点边界。
+        # 表现得分由未舍入的 known_raw / avail 计算后再 R4，展示分由未舍入 perf_raw × 100 后 R1。
+        items = [
+            {"id": "A", "name": "边界", "price": 50, "w": 9999},
+            {"id": "B", "name": "满分", "price": 50, "w": 0},
+        ]
+        scored = {s.item_id: s for s in score_items(
+            items, {"w": 1}, {"w": "higher"},
+            None, {"w": {"shape": "target", "lo": 0, "hi": 0, "tol": 20000}})}
+        a = scored["A"]
+        raw = 1.0 - 9999.0 / 20000.0
+        self.assertEqual(a.performance_score, round_half_even(raw, 4))
+        self.assertEqual(a.display_score, round_half_even(raw * 100, 1))
+        self.assertEqual(a.parts["w"], round_half_even(raw, 4))
+        self.assertEqual(a.total, round_half_even(raw, 4))
+
+    def test_fractional_weights_are_not_rounded_before_averaging(self):
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 1, "m2": 3},
+            {"id": "B", "name": "乙", "price": 50, "m1": 4, "m2": 7},
+            {"id": "C", "name": "丙", "price": 50, "m1": 9, "m2": 11},
+        ]
+        weights = {"m1": 0.3333, "m2": 0.6667}
+        scored = score_items(items, weights, {"m1": "higher", "m2": "higher"})
+        for s in scored:
+            # 完整数据时 performance = known_raw / total_weight（使用未舍入中间量）
+            self.assertIsNotNone(s.performance_score)
+            self.assertGreaterEqual(s.display_score, 0.0)
+            self.assertLessEqual(s.display_score, 100.0)
+            self.assertFalse(s.is_data_incomplete)
 
 
 class ExampleCase(unittest.TestCase):
