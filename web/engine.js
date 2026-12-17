@@ -130,10 +130,15 @@
   }
 
   // 与 engine.py 的 to_num 一一对应：抽得出数字就给数字，抽不出给 null（这项没数据）。
-  var NUM_RE = /[-+]?[0-9][0-9,]*(?:\.[0-9]+)?/;
+  // 支持标准科学计数法（1e5 / 2.5E-2）；非法指数（1e、1e+）整条拒绝，不截前缀。
+  var NUM_RE = /[-+]?[0-9][0-9,]*(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?/;
   var SCALE = { '万': 10000, 'w': 10000, 'W': 10000, '千': 1000, 'k': 1000, 'K': 1000 };
 
   function flatKey(s) { return String(s).replace(/\s+/g, '').toLowerCase(); }
+
+  function isAsciiLetter(ch) {
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+  }
 
   function toNum(value, ranks) {
     if (value === null || value === undefined || typeof value === 'boolean') return null;
@@ -155,9 +160,16 @@
     }
     var m = NUM_RE.exec(text);
     if (!m) return null;
+    var start = m.index;
+    // 非法科学计数法（如 e5 / +e5）：数字紧跟在不属于单词的 e/E 后面，整条拒绝
+    if (start > 0 && (text.charAt(start - 1) === 'e' || text.charAt(start - 1) === 'E') &&
+        (start === 1 || !isAsciiLetter(text.charAt(start - 2)))) {
+      return null;
+    }
     var num = parseFloat(m[0].replace(/,/g, ''));
     if (!isFinite(num)) return null;
     var tail = text.charAt(m.index + m[0].length);
+    if (tail === 'e' || tail === 'E') return null; // 指数部分不完整（1e / 1e+ 等）
     if (hasOwn(SCALE, tail)) num *= SCALE[tail];
     if (!isFinite(num) || Math.abs(num) > MAX_ABS) return null;
     return normNum(num);
@@ -544,13 +556,40 @@
     return s.indexOf('.') !== -1 ? s.split('.')[1].length : 0;
   }
 
+  // k 为 BigInt 格点整数：避免超过 2^53 后 Number 递增失效，也避免 String(Number) 出现指数形式。
   function fromScaledInt(k, digits) {
-    var neg = k < 0;
-    var s = String(Math.abs(k));
-    if (digits === 0) return k === 0 ? 0 : Number((neg ? '-' : '') + s);
+    var neg = k < 0n;
+    var s = (neg ? -k : k).toString();
+    if (digits === 0) return k === 0n ? 0 : Number((neg ? '-' : '') + s);
     while (s.length <= digits) s = '0' + s;
     var text = (neg ? '-' : '') + s.slice(0, s.length - digits) + '.' + s.slice(s.length - digits);
     return Number(text);
+  }
+
+  // 精确计算 x * 10^digits 的 floor / ceil（BigInt）：直接从 double 的二进制位还原精确有理数，
+  // 不经过 Number 乘法，避免大数或高精度时格点偏移；与 engine.py 的 as_integer_ratio 版本一致。
+  function scaledBounds(x, digits) {
+    var neg = x < 0;
+    _roundDv.setFloat64(0, Math.abs(x));
+    var hi = _roundDv.getUint32(0);
+    var lo = _roundDv.getUint32(4);
+    var expBits = (hi >>> 20) & 0x7ff;
+    var mant = (BigInt(hi & 0xfffff) << 32n) | BigInt(lo);
+    var exp;
+    if (expBits === 0) {
+      exp = -1074;
+    } else {
+      mant = mant | (1n << 52n);
+      exp = expBits - 1075;
+    }
+    var num = mant, den = 1n;
+    if (exp >= 0) num = mant << BigInt(exp);
+    else den = 1n << BigInt(-exp);
+    var scaled = num * (10n ** BigInt(digits));
+    var q = scaled / den;
+    var r = scaled % den;
+    if (!neg) return [q, r === 0n ? q : q + 1n];
+    return [r === 0n ? -q : -(q + 1n), -q];
   }
 
   function metricPrecision(values) {
@@ -597,13 +636,12 @@
     }
 
     function quantizeVerified(metric, good, direction, precision) {
-      var factor = Math.pow(10, precision);
-      var scaled = good * factor;
+      var bounds = scaledBounds(good, precision);
       var k, limit, step;
       if (direction > 0) {
-        k = Math.floor(scaled) - 2; limit = k + 200; step = 1;
+        k = bounds[0] - 2n; limit = k + 200n; step = 1n;
       } else {
-        k = Math.ceil(scaled) + 2; limit = k - 200; step = -1;
+        k = bounds[1] + 2n; limit = k - 200n; step = -1n;
       }
       while (direction > 0 ? k <= limit : k >= limit) {
         var candidate = fromScaledInt(k, precision);

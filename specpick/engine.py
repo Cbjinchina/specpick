@@ -31,9 +31,11 @@ _LN2 = 0.6931471805599453
 _LN10 = 2.302585092994046
 
 # 候选这一项可以是纯数字，也可以是从商品页抄下来的一整句原文。
-# 只认第一个 ASCII 数字（全角数字统一拒绝），后面紧跟 万 / 千 / k / w 时换算成绝对量。
-_NUM_RE = re.compile(r"[-+]?[0-9][0-9,]*(?:\.[0-9]+)?")
+# 只认第一个 ASCII 数字（全角数字统一拒绝），支持标准科学计数法（1e5 / 2.5E-2），
+# 后面紧跟 万 / 千 / k / w 时换算成绝对量；非法指数（1e、1e+）整条拒绝而不是截前缀。
+_NUM_RE = re.compile(r"[-+]?[0-9][0-9,]*(?:\.[0-9]+)?(?:[eE][-+]?[0-9]+)?")
 _SCALE = {"万": 10000, "w": 10000, "W": 10000, "千": 1000, "k": 1000, "K": 1000}
+_ASCII_ALPHA = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def _round_half_even_raw(x: float, digits: int) -> float:
@@ -130,6 +132,12 @@ def to_num(value: Any, ranks: list[str] | None = None) -> float | None:
     m = _NUM_RE.search(text)
     if not m:
         return None
+    start = m.start()
+    # 非法科学计数法（如 e5 / +e5）：数字紧跟在不属于单词的 e/E 后面，整条拒绝
+    if start > 0 and text[start - 1] in "eE" and (
+        start == 1 or text[start - 2] not in _ASCII_ALPHA
+    ):
+        return None
     try:
         num = float(m.group(0).replace(",", ""))
     except ValueError:
@@ -137,6 +145,8 @@ def to_num(value: Any, ranks: list[str] | None = None) -> float | None:
     if not math.isfinite(num):
         return None
     tail = text[m.end():m.end() + 1]
+    if tail in ("e", "E"):
+        return None  # 指数部分不完整（1e / 1e+ 等），拒绝而不是截取前缀数字
     if tail in _SCALE:
         num *= _SCALE[tail]
     if not math.isfinite(num) or abs(num) > MAX_ABS:
@@ -741,15 +751,25 @@ def counterfactual(
         return "追平"  # 表现得分相同，靠完整度 / 价格 / item_id 排序胜出
 
     def quantize_verified(good: float, direction: int, precision: int):
-        """在已验证可行的 good 附近按十进制精度量化，找到移动量最小的、验证通过的值。"""
-        factor = 10 ** precision
-        scaled = good * factor
+        """在已验证可行的 good 附近按十进制精度量化，找到移动量最小的、验证通过的值。
+
+        格点用 double 的精确有理值（as_integer_ratio）换算成整数，不经过浮点乘法，
+        避免大数或高精度时 floor / ceil 偏移；k 为任意精度整数，递增不会失效。
+        """
+        num, den = abs(good).as_integer_ratio()
+        q, r = divmod(num * (10 ** precision), den)
+        if good < 0:
+            floor_k = -(q + 1) if r else -q
+            ceil_k = -q
+        else:
+            floor_k = q
+            ceil_k = q + 1 if r else q
         if direction > 0:
-            k = int(math.floor(scaled)) - 2
+            k = floor_k - 2
             limit = k + 200
             step = 1
         else:
-            k = int(math.ceil(scaled)) + 2
+            k = ceil_k + 2
             limit = k - 200
             step = -1
         while (k <= limit if direction > 0 else k >= limit):

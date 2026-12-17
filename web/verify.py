@@ -550,6 +550,40 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "B", "name": "乙", "price": 50, "m": 6}],
     ))
 
+    out.append((
+        "scientific_notation_values",
+        {"title": "科学计数法解析", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m": "1e5"},
+         {"id": "B", "name": "乙", "price": 50, "m": "1.2e3"},
+         {"id": "C", "name": "丙", "price": 50, "m": "2.5E-2"}],
+    ))
+
+    out.append((
+        "invalid_scientific_notation",
+        {"title": "非法科学计数法拒绝", "budget": 1000,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "残缺指数", "price": "1e", "m": 100},
+         {"id": "B", "name": "超预算", "price": "1e5", "m": 50},
+         {"id": "C", "name": "正常", "price": "2.5E-2", "m": 10}],
+    ))
+
+    out.append((
+        "cf_large_value_grid",
+        {"title": "反事实：接近 MAX_ABS 的大数格点", "budget": 200,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 100, "m": 999999999999.0002},
+         {"id": "B", "name": "乙", "price": 50, "m": 900000000000}],
+    ))
+
+    out.append((
+        "cf_large_high_precision",
+        {"title": "反事实：大数 + 高小数精度格点", "budget": 200,
+         "weights": {"m": 1}, "directions": {"m": "higher"}},
+        [{"id": "A", "name": "甲", "price": 100, "m": 100000000.12345679},
+         {"id": "B", "name": "乙", "price": 50, "m": 100000000}],
+    ))
+
     return out
 
 

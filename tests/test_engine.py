@@ -75,6 +75,23 @@ class NumericRoundingSpecTests(unittest.TestCase):
         self.assertEqual(to_num(" 8GB "), 8.0)
         self.assertEqual(to_num(1e13), None)  # 超出 MAX_ABS
 
+    def test_to_num_scientific_notation(self):
+        # 有效科学计数法
+        self.assertEqual(to_num("1e5"), 100000.0)
+        self.assertEqual(to_num("1.2e3"), 1200.0)
+        self.assertEqual(to_num("2.5E-2"), 0.025)
+        self.assertEqual(to_num("-3E+2"), -300.0)
+        self.assertEqual(to_num("1e5GB"), 100000.0)
+        self.assertEqual(to_num("1,000e2"), 100000.0)
+        # 非法指数整条拒绝，不截取前缀；1e13 / 1e999 超出范围
+        for bad in ("1e", "1e+", "1e-", "e5", "1e5e6", "1e999", "1e13"):
+            self.assertIsNone(to_num(bad), bad)
+        # 原有普通数字与单位解析不受影响
+        self.assertEqual(to_num("1.2万"), 12000.0)
+        self.assertEqual(to_num("8GB"), 8.0)
+        self.assertEqual(to_num("约 28,000 分"), 28000.0)
+        self.assertEqual(to_num("1,234.5"), 1234.5)
+
     def test_score_items_rounding_timing(self):
         # 目标型 tol=20000、w=9999 → 归一化分 0.50005，恰在第 4 位小数中点边界。
         # 表现得分由未舍入的 known_raw / avail 计算后再 R4，展示分由未舍入 perf_raw × 100 后 R1。
@@ -733,6 +750,51 @@ class CounterfactualVerificationTests(unittest.TestCase):
         for move in moves:
             self.assertIn(move.outcome, ("反超", "追平"))
             self._verify(items, weights, dirs, None, runner.item_id, move)
+
+    def test_large_values_and_high_precision_quantization(self):
+        # 两候选 span：A 的值在 MAX_ABS 附近，好点 up*10^4 超过 2^53，验证 BigInt/精确整数递增
+        items = [
+            {"id": "A", "name": "甲", "price": 100, "m": 999999999999.0002},
+            {"id": "B", "name": "乙", "price": 50, "m": 900000000000},
+        ]
+        weights, dirs = {"m": 1}, {"m": "higher"}
+        _, winner, runner, moves = self._solve(items, weights, dirs)
+        self.assertEqual(winner.item_id, "A")
+        self.assertEqual(runner.item_id, "B")
+        move = moves[0]
+        self.assertEqual(move.metric, "m")
+        self.assertEqual(move.target, 999999999999.0002)
+        self.assertEqual(move.outcome, "追平")
+        self._verify(items, weights, dirs, None, runner.item_id, move)
+
+        # 8 位小数 + 1e8 量级：good*10^8 也超过 2^53，验证高精度格点
+        a = 100000000.12345679
+        items = [
+            {"id": "A", "name": "甲", "price": 100, "m": a},
+            {"id": "B", "name": "乙", "price": 50, "m": 100000000},
+        ]
+        _, winner, runner, moves = self._solve(items, weights, dirs)
+        self.assertEqual(winner.item_id, "A")
+        self.assertEqual(runner.item_id, "B")
+        move = moves[0]
+        self.assertEqual(move.target, a)
+        self.assertEqual(move.outcome, "追平")
+        self._verify(items, weights, dirs, None, runner.item_id, move)
+
+    def test_quantized_grid_boundary_with_target_shape(self):
+        # 目标型阈值落在 0.9999~1.0 之间；m=1 时与 A 同分但 id 靠后仍输，必须降到 4 位格点 0.9999
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m": 1},
+            {"id": "B", "name": "乙", "price": 50, "m": 3},
+        ]
+        weights, dirs = {"m": 1}, {"m": "higher"}
+        shapes = {"m": {"shape": "target", "lo": 0, "hi": 0, "tol": 7}}
+        scored, winner, runner, moves = self._solve(items, weights, dirs, shapes)
+        self.assertEqual(winner.item_id, "A")
+        self.assertEqual(runner.item_id, "B")
+        move = moves[0]
+        self.assertEqual(move.target, 0.9999)
+        self._verify(items, weights, dirs, shapes, runner.item_id, move)
 
     def test_no_feasible_target_returns_empty(self):
         # 单一目标型指标，双方都已在最优区间内拿满分；挑战者再怎么改也加不了分 → 明确无解。
