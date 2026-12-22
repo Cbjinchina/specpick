@@ -1113,92 +1113,9 @@ class RecommendationCompletenessTests(unittest.TestCase):
 
 
 class CliNoRecommendationTests(unittest.TestCase):
-    """P0-1 补漏：CLI 对三种「无推荐」分别输出不同文案。"""
+    """P0-1 补漏：CLI 对三种「无推荐」分别输出不同文案（均真实调用 _cmd_decide）。"""
 
-    def _decide_out(self, items, weights, directions=None, budget=100):
-        import io
-        from contextlib import redirect_stdout
-        from specpick.engine import evaluate
-        from specpick.cli import _cmd_decide
-        import argparse
-        needs = {"title": "t", "budget": budget,
-                 "weights": weights,
-                 "directions": directions or {m: "higher" for m in weights}}
-        result, _ = evaluate("t", needs, items)
-        # 直接复现 _cmd_decide 的无推荐分支逻辑，避免依赖文件系统写报告
-        return result
-
-    def _no_rec_text(self, result):
-        # 与 cli.py 相同的三种分支判断，返回应输出的文案
-        accepted = result.accepted
-        if accepted:
-            if any(s.is_scorable for s in accepted):
-                return ("暂无推荐：候选可以计算表现分，但没有达到 60% 数据完整度门槛。"
-                        "请补齐缺失指标后重新评估。")
-            return "没有可推荐的结果：候选都缺少可评分数据，无法评分。"
-        return "没有可推荐的结果：没有候选通过预算和硬约束。"
-
-    def test_no_recommendation_below_threshold_wording(self):
-        # ③ 有可评分但全低于 60% 门槛：输出指定文案
-        from specpick.engine import evaluate
-        items = [
-            {"id": "A", "name": "甲", "price": 50, "m1": 10},
-            {"id": "B", "name": "乙", "price": 50, "m1": 5},
-            {"id": "C", "name": "丙", "price": 50, "m1": 3, "m2": 100},
-        ]
-        needs = {"title": "t", "budget": 100,
-                 "weights": {"m1": 1, "m2": 10},
-                 "directions": {"m1": "higher", "m2": "higher"}}
-        res, _ = evaluate("t", needs, items)
-        # A、B 只填 m1（1/11 ≈ 9%），C 填全；C 可推荐为赢家，不是无推荐场景。
-        # 这里要构造「全员低于 60%」：让 C 也缺 m2，改用 4 人 4 指标循环缺。
-        items2 = [
-            {"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20},
-            {"id": "B", "name": "乙", "price": 50, "m3": 30, "m4": 40},
-            {"id": "C", "name": "丙", "price": 50, "m1": 5, "m3": 35},
-            {"id": "D", "name": "丁", "price": 50, "m2": 25, "m4": 45},
-        ]
-        needs2 = {"title": "t", "budget": 100,
-                  "weights": {"m1": 1, "m2": 1, "m3": 1, "m4": 1},
-                  "directions": {m: "higher" for m in ("m1", "m2", "m3", "m4")}}
-        res2, _ = evaluate("t", needs2, items2)
-        self.assertIsNone(res2.winner)
-        self.assertEqual(
-            self._no_rec_text(res2),
-            "暂无推荐：候选可以计算表现分，但没有达到 60% 数据完整度门槛。"
-            "请补齐缺失指标后重新评估。",
-        )
-
-    def test_no_recommendation_all_unscorable_wording(self):
-        # ② 全部无法评分
-        from specpick.engine import evaluate
-        items = [
-            {"id": "A", "name": "甲", "price": 50},
-            {"id": "B", "name": "乙", "price": 50},
-        ]
-        needs = {"title": "t", "budget": 100,
-                 "weights": {"m1": 1}, "directions": {"m1": "higher"}}
-        res, _ = evaluate("t", needs, items)
-        self.assertIsNone(res.winner)
-        self.assertFalse(any(s.is_scorable for s in res.accepted))
-        self.assertEqual(self._no_rec_text(res), "没有可推荐的结果：候选都缺少可评分数据，无法评分。")
-
-    def test_no_recommendation_all_rejected_wording(self):
-        # ① 没有候选通过预算/硬约束
-        from specpick.engine import evaluate
-        items = [
-            {"id": "A", "name": "甲", "price": 500, "m1": 10},
-            {"id": "B", "name": "乙", "price": 600, "m1": 5},
-        ]
-        needs = {"title": "t", "budget": 100,
-                 "weights": {"m1": 1}, "directions": {"m1": "higher"}}
-        res, _ = evaluate("t", needs, items)
-        self.assertIsNone(res.winner)
-        self.assertEqual(res.accepted, [])
-        self.assertEqual(self._no_rec_text(res), "没有可推荐的结果：没有候选通过预算和硬约束。")
-
-    def test_cli_decide_cmd_prints_below_threshold_wording(self):
-        # 直接调用 _cmd_decide，验证真实打印文案（③ 分支）
+    def _run_decide(self, needs_toml, items_toml):
         import io
         import argparse
         import tempfile
@@ -1207,26 +1124,49 @@ class CliNoRecommendationTests(unittest.TestCase):
         from specpick.cli import _cmd_decide
         with tempfile.TemporaryDirectory() as td:
             case_dir = Path(td)
-            (case_dir / "needs.toml").write_text(
-                'title = "t"\nbudget = 100\n\n[weights]\nm1 = 1\nm2 = 1\nm3 = 1\nm4 = 1\n\n'
-                '[directions]\nm1 = "higher"\nm2 = "higher"\nm3 = "higher"\nm4 = "higher"\n',
-                encoding="utf-8",
-            )
-            (case_dir / "items.toml").write_text(
-                '[[item]]\nid = "A"\nname = "甲"\nprice = 50\nm1 = 10\nm2 = 20\n\n'
-                '[[item]]\nid = "B"\nname = "乙"\nprice = 50\nm3 = 30\nm4 = 40\n\n'
-                '[[item]]\nid = "C"\nname = "丙"\nprice = 50\nm1 = 5\nm3 = 35\n\n'
-                '[[item]]\nid = "D"\nname = "丁"\nprice = 50\nm2 = 25\nm4 = 45\n',
-                encoding="utf-8",
-            )
+            (case_dir / "needs.toml").write_text(needs_toml, encoding="utf-8")
+            (case_dir / "items.toml").write_text(items_toml, encoding="utf-8")
             args = argparse.Namespace(case=str(case_dir), out=None)
             buf = io.StringIO()
             with redirect_stdout(buf):
                 rc = _cmd_decide(args)
-            self.assertEqual(rc, 0)
-            out = buf.getvalue()
-            self.assertIn("暂无推荐：候选可以计算表现分，但没有达到 60% 数据完整度门槛。"
-                          "请补齐缺失指标后重新评估。", out)
+            return rc, buf.getvalue()
+
+    def test_no_recommendation_all_rejected_wording(self):
+        # ① 没有候选通过预算/硬约束
+        rc, out = self._run_decide(
+            'title = "t"\nbudget = 100\n\n[weights]\nm1 = 1\n\n'
+            '[directions]\nm1 = "higher"\n',
+            '[[item]]\nid = "A"\nname = "甲"\nprice = 500\nm1 = 10\n\n'
+            '[[item]]\nid = "B"\nname = "乙"\nprice = 600\nm1 = 5\n',
+        )
+        self.assertEqual(rc, 0)
+        self.assertIn("没有可推荐的结果：没有候选通过预算和硬约束。", out)
+
+    def test_no_recommendation_all_unscorable_wording(self):
+        # ② 全部无法评分
+        rc, out = self._run_decide(
+            'title = "t"\nbudget = 100\n\n[weights]\nm1 = 1\n\n'
+            '[directions]\nm1 = "higher"\n',
+            '[[item]]\nid = "A"\nname = "甲"\nprice = 50\n\n'
+            '[[item]]\nid = "B"\nname = "乙"\nprice = 50\n',
+        )
+        self.assertEqual(rc, 0)
+        self.assertIn("没有可推荐的结果：候选都缺少可评分数据，无法评分。", out)
+
+    def test_no_recommendation_below_threshold_wording(self):
+        # ③ 有可评分但全低于 60% 门槛：输出指定文案
+        rc, out = self._run_decide(
+            'title = "t"\nbudget = 100\n\n[weights]\nm1 = 1\nm2 = 1\nm3 = 1\nm4 = 1\n\n'
+            '[directions]\nm1 = "higher"\nm2 = "higher"\nm3 = "higher"\nm4 = "higher"\n',
+            '[[item]]\nid = "A"\nname = "甲"\nprice = 50\nm1 = 10\nm2 = 20\n\n'
+            '[[item]]\nid = "B"\nname = "乙"\nprice = 50\nm3 = 30\nm4 = 40\n\n'
+            '[[item]]\nid = "C"\nname = "丙"\nprice = 50\nm1 = 5\nm3 = 35\n\n'
+            '[[item]]\nid = "D"\nname = "丁"\nprice = 50\nm2 = 25\nm4 = 45\n',
+        )
+        self.assertEqual(rc, 0)
+        self.assertIn("暂无推荐：候选可以计算表现分，但没有达到 60% 数据完整度门槛。"
+                      "请补齐缺失指标后重新评估。", out)
 
 
 class ValidationBoundaryTests(unittest.TestCase):
