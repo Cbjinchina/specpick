@@ -36,6 +36,6 @@
   </Box>
 
   <Box style={{ background: '#E7F3EC', borderRadius: 12, padding: '18px 24px', marginTop: 'auto' }}>
-    <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#176B4D', lineHeight: 1.4 }}>手机、电脑同一个页面：不用装、不用注册、不联网，数据只在本机</Text>
+    <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#176B4D', lineHeight: 1.4 }}>手机、电脑同一个页面：不用装、规则报告不用注册且数据默认在本机；AI 功能需联网登录</Text>
   </Box>
 </Slide>
