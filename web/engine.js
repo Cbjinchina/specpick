@@ -476,19 +476,33 @@
     }];
   }
 
-  function scoreItems(items, weights, directions, ranks, shapes) {
+  function applicableMetricsOf(items, weights, ranks) {
+    // 完整度分母的「适用指标」= 本次比较的全部候选里至少一人有数据的加权指标。
+    // 全体候选都缺失的指标不进分母、不降低任何人完整度；只有一人（含被硬约束淘汰者）
+    // 有数据的指标必须进分母，堵死 Wardell 漏洞，避免「只剩一人通过」时自动 100%。
+    ranks = ranks || {};
+    var applicable = {};
+    Object.keys(weights).forEach(function (m) {
+      var any = items.some(function (it) { return toNum(it[m], ranks[m]) !== null; });
+      if (any) applicable[m] = true;
+    });
+    return applicable;
+  }
+
+  function scoreItems(items, weights, directions, ranks, shapes, applicableMetrics) {
     ranks = ranks || {};
     shapes = shapes || {};
     var metrics = Object.keys(weights);
+    var applicable = applicableMetrics || applicableMetricsOf(items, weights, ranks);
     var values = {}, scorers = {};
     metrics.forEach(function (m) {
       values[m] = items.map(function (it) { return toNum(it[m], ranks[m]); });
       scorers[m] = makeScorer(values[m], directions[m] || 'higher', shapes[m]);
     });
-    // P0-1 补漏：完整度分母 = 全部加权指标总权重（用户设了权重的指标都计入），
-    // 缺数据就扣完整度。表现得分仍按有效指标加权平均（knownRaw / avail）不变。
+    // 完整度分母 = 适用指标权重和（至少一人有数据的指标）。全体候选都缺失的指标不进分母，
+    // 不降低任何人完整度；只有一人（含被淘汰者）有数据的指标必须进分母。
     var totalW = 0;
-    metrics.forEach(function (m) { totalW += Number(weights[m]); });
+    metrics.forEach(function (m) { if (applicable[m]) totalW += Number(weights[m]); });
     var scored = items.map(function (item, idx) {
       var parts = {}, avail = 0, coverage = 0, knownRaw = 0, missing = [];
       metrics.forEach(function (m) {
@@ -496,7 +510,7 @@
         var weight = Number(weights[m]);
         var v = values[m][idx];
         if (v === null) missing.push(m);
-        else coverage += weight;  // 完整度分子：候选填了该指标就算（不管是否可评分）
+        else if (applicable[m]) coverage += weight;  // 完整度分子：候选填了适用指标就算
         if (fn === null || v === null) { parts[m] = null; return; }
         var rawPart = weight * fn(v);  // 中间量不舍入，避免误差累积
         knownRaw += rawPart;
@@ -614,7 +628,7 @@
     return Math.min(9, p);
   }
 
-  function counterfactual(items, winner, runnerUp, weights, directions, ranks, shapes) {
+  function counterfactual(items, winner, runnerUp, weights, directions, ranks, shapes, applicableMetrics) {
     ranks = ranks || {};
     shapes = shapes || {};
     if (winner.performance_score === null || runnerUp.performance_score === null) return [];
@@ -631,7 +645,7 @@
         if (String(it.id) === challengerId) copy[metric] = value;
         return copy;
       });
-      var rescored = scoreItems(trial, weights, directions, ranks, shapes);
+      var rescored = scoreItems(trial, weights, directions, ranks, shapes, applicableMetrics);
       var top = rescored.length ? rescored[0] : null;
       // P0-1：挑战者修改后必须真实排序第一 且 具备推荐资格（is_recommendable）。
       var ok = !!(top && top.is_recommendable && top.item_id === challengerId);
@@ -775,13 +789,14 @@
     return moves;
   }
 
-  function sensitivity(items, weights, directions, ranks, shapes) {
+  function sensitivity(items, weights, directions, ranks, shapes, applicableMetrics) {
     shapes = shapes || {};
     // P0-1：基线与每次扰动都只取可推荐候选，不让低完整度候选在扰动中翻盘成「第一名」。
+    // 完整度分母沿用传入的适用指标集，不随扰动子池变化。
     function recommendableOf(scored) {
       return scored.filter(function (s) { return s.is_recommendable; });
     }
-    var baseRec = recommendableOf(scoreItems(items, weights, directions, ranks, shapes));
+    var baseRec = recommendableOf(scoreItems(items, weights, directions, ranks, shapes, applicableMetrics));
     if (baseRec.length < 2) {
       return {
         baseline: baseRec.length ? baseRec[0].item_id : null,
@@ -796,7 +811,7 @@
         Object.keys(weights).forEach(function (m) { perturbed[m] = weights[m]; });
         perturbed[metric] = Number(weights[metric]) * factor;
         trials += 1;
-        var topList = recommendableOf(scoreItems(items, perturbed, directions, ranks, shapes));
+        var topList = recommendableOf(scoreItems(items, perturbed, directions, ranks, shapes, applicableMetrics));
         var top = topList.length ? topList[0].item_id : null;
         if (top !== baseline) flips.push(metric + ' ×' + factor);
       });
@@ -842,9 +857,12 @@
       }
     });
 
+    // 完整度分母的适用指标集：基于 decide 入参的全部候选（含被硬约束淘汰者）算，
+    // 至少一人有数据的指标才进分母；反事实/敏感性沿用同一适用集，不随子池缩小漂移。
+    var applicable = applicableMetricsOf(items, needs.weights, needs.ranks);
     if (eligible.length) {
       result.accepted = scoreItems(eligible, needs.weights, needs.directions,
-                                   needs.ranks, needs.shapes || {});
+                                   needs.ranks, needs.shapes || {}, applicable);
     }
     // P0-1：只有达到 60% 完整度门槛（is_recommendable）的候选才能当推荐赢家/第二名。
     var recommendable = result.accepted.filter(function (s) { return s.is_recommendable; });
@@ -853,9 +871,9 @@
     if (recommendable.length >= 2) {
       result.moves = counterfactual(eligible, recommendable[0], recommendable[1],
                                     needs.weights, needs.directions, needs.ranks,
-                                    needs.shapes || {});
+                                    needs.shapes || {}, applicable);
       result.sensitivity = sensitivity(eligible, needs.weights, needs.directions,
-                                       needs.ranks, needs.shapes || {});
+                                       needs.ranks, needs.shapes || {}, applicable);
     }
     return { result: result, errors: [] };
   }

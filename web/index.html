@@ -2202,7 +2202,7 @@ function renderReport(res){
       html += '<div class="rank"><div class="line"><span>'+(i+1)+'. '+esc(s.name)+
         ' <span class="badge">¥'+esc(s.price)+'</span></span><b>'+scoreText(s)+'</b></div>'+
         '<div class="small">数据完整度 '+pctText(s.data_completeness)+
-        '（有效权重 '+fmt(s.known_weight)+' / 全部权重 '+fmt(s.total_weight)+'）· 缺失指标：'+esc(missingText(s))+
+        '（有效权重 '+fmt(s.known_weight)+' / 适用权重 '+fmt(s.total_weight)+'）· 缺失指标：'+esc(missingText(s))+
         ' · '+note+'</div>'+
         '<div class="bar"><i style="width:'+width+'%"></i></div></div>';
     });

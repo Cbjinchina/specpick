@@ -133,16 +133,20 @@ class DocContractTests(unittest.TestCase):
         self.assertNotIn("当前已知数据下领先", self.guide)
         self.assertNotIn("表现分第一但数据不完整", self.guide)
 
-    def test_completeness_denominator_is_all_weighted_metrics(self):
-        # P0-1 补漏：完整度分母 = 全部加权指标总权重（缺数据扣完整度），
-        # 不得再写旧口径「有效权重 / 可评分总权重」
+    def test_completeness_denominator_is_applicable_metrics(self):
+        # 验收修正：完整度分母 = 适用指标总权重（至少一人有数据的指标），
+        # 全体候选都缺失的指标不进分母、不降低任何人完整度；
+        # 不得再写旧口径「分母 = 全部加权指标」。
         for path, text in (
             ("README.md", self.readme),
             ("GUIDE.md", self.guide),
         ):
             self.assertNotIn("可评分总权重", text, f"{path} 仍写旧口径「可评分总权重」")
-        self.assertIn("全部加权指标总权重", self.readme)
-        self.assertIn("缺", self.guide)
+            self.assertNotIn("全部加权指标总权重", text, f"{path} 仍写旧口径「全部加权指标总权重」")
+        self.assertIn("适用指标", self.readme)
+        self.assertIn("适用指标", self.guide)
+        self.assertIn("不进分母", self.readme)
+        self.assertIn("不进分母", self.guide)
 
 
 if __name__ == "__main__":

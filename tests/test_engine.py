@@ -928,8 +928,8 @@ class SensitivityAndDecideTests(unittest.TestCase):
 class RecommendationCompletenessTests(unittest.TestCase):
     """P0-1：可评分(is_scorable)与可推荐(is_recommendable)分离；完整度 >= 60% 才可推荐。
 
-    说明：完整度分母 total_w = 全部加权指标总权重（用户设了权重的指标都计入）。
-    候选缺某个指标就会扣完整度，即使该指标全局不可评分（只有一人有值）也计入分母。
+    说明：完整度分母 total_w = 适用指标总权重（本次比较的全部候选里至少一人有数据的指标）。
+    候选缺某个适用指标就会扣完整度；全体候选都缺失的指标不进分母、不降低任何人完整度。
     """
 
     def _needs(self, weights, directions=None):
@@ -938,9 +938,9 @@ class RecommendationCompletenessTests(unittest.TestCase):
                 "directions": directions or {m: "higher" for m in weights}}
 
     def test_peer_review_sparse_metric_cannot_win(self):
-        # 同伴评审复现：footprint 只在通过池中一个候选（B）有值 → 全局不可评分，
+        # 同伴评审复现：footprint 只在候选 B、C 有值（A 缺），
         # 旧代码把 footprint 排除出分母，导致缺 footprint 的 A 完整度虚高为 100% 当赢家。
-        # 新口径：分母 = 全部加权指标（footprint/easy_clean/price 共 6），
+        # 新口径：footprint 至少一人有数据 → 适用指标进分母（footprint/easy_clean/price 共 6），
         # A 缺 footprint → 完整度 3/6 = 50% < 60% 不可推荐；B 填全 → 100% 可推荐为赢家。
         from specpick.engine import evaluate
         needs = {
@@ -1101,15 +1101,15 @@ class RecommendationCompletenessTests(unittest.TestCase):
         self.assertEqual([s.item_id for s in scored], ["B", "C"])
 
     def test_globally_unscorable_metric_still_in_denominator(self):
-        # P0-1 补漏：m3 只有一个候选有值（全局不可评分，表现分上不算分），
-        # 但完整度分母 = 全部加权指标（含 m3），缺 m3 的候选被扣完整度。
+        # 单人有数据的指标进分母：m3 只有一个候选有值（全局不可评分，表现分上不算分），
+        # 但 m3 至少一人有数据 → 适用指标，仍进完整度分母，缺 m3 的候选被扣完整度。
         items = [
             {"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20, "m3": 5},
             {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 30},
         ]
         weights = {"m1": 1, "m2": 1, "m3": 1}
         scored = {s.item_id: s for s in score_items(items, weights, self._needs(weights)["directions"])}
-        # 分母 = 全部指标权重和 = 3（m3 也计入）
+        # 分母 = 适用指标权重和 = 3（m3 有一人有数据，计入）
         self.assertEqual(scored["A"].total_weight, 3.0)
         self.assertEqual(scored["B"].total_weight, 3.0)
         # 甲填了 m1/m2/m3（coverage=3 → 100%）；乙缺 m3（coverage=2 → 66.7%）。
@@ -1150,6 +1150,123 @@ class RecommendationCompletenessTests(unittest.TestCase):
         a = scored["A"]
         self.assertTrue(a.is_scorable)
         self.assertTrue(a.is_recommendable)
+
+    def test_all_missing_high_weight_metric_not_in_denominator(self):
+        # 验收修正②：某指标全体候选都缺失时，不进完整度分母、不降低任何人完整度。
+        # m2 权重 100，但 A/B/C 都没填 m2 → m2 非适用指标，分母只含 m1（权重 1）。
+        # 若把 m2 也计入分母，三人完整度都会被压到 ~1%，全部不可推荐——这是旧口径的 bug。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5},
+            {"id": "C", "name": "丙", "price": 50, "m1": 3},
+        ]
+        weights = {"m1": 1, "m2": 100}
+        scored = {s.item_id: s for s in score_items(items, weights, self._needs(weights)["directions"])}
+        for s in scored.values():
+            self.assertEqual(s.total_weight, 1.0)      # m2 全体缺失，不进分母
+            self.assertEqual(s.data_completeness, 1.0)  # 填了 m1 → 100%
+            self.assertTrue(s.is_scorable)
+            self.assertTrue(s.is_recommendable)
+        # evaluate 层面：三人均 100% 可推荐，赢家存在（m1 表现分最高者）
+        res, _ = evaluate("t", self._needs(weights), items)
+        self.assertIsNotNone(res.winner)
+
+    def test_all_missing_metric_does_not_drag_completeness_in_evaluate(self):
+        # 验收修正②补充：通过 evaluate（含硬约束路径）验证全体缺失指标不进分母。
+        # m3 全体候选都缺，A/B 填了 m1/m2 → 完整度 100%，仍是推荐赢家。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 30},
+        ]
+        weights = {"m1": 1, "m2": 1, "m3": 50}
+        res, _ = evaluate("t", self._needs(weights), items)
+        by_id = {s.item_id: s for s in res.accepted}
+        self.assertEqual(by_id["A"].total_weight, 2.0)   # m3 全体缺失，分母不含它
+        self.assertEqual(by_id["B"].total_weight, 2.0)
+        self.assertEqual(by_id["A"].data_completeness, 1.0)
+        self.assertEqual(by_id["B"].data_completeness, 1.0)
+        self.assertTrue(res.winner.is_recommendable)
+
+    def test_single_passer_missing_rejected_item_metric_not_auto_100(self):
+        # 验收修正④：只有一个候选通过硬约束时，不得因候选池缩小自动 100%。
+        # 两指标 m1/m2 各 50 权重；通过者 A 只填 m1，被硬约束淘汰者 B 填了 m2。
+        # m2 因 B 有数据而适用、进分母，A 缺 m2 → 完整度 50/100 = 50% < 60% 不可推荐。
+        needs = {
+            "title": "t", "budget": 100,
+            "weights": {"m1": 50, "m2": 50},
+            "directions": {"m1": "higher", "m2": "higher"},
+            "hard": [{"field": "width_cm", "op": "<=", "value": 30, "label": "宽度不超过 30"}],
+        }
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10, "width_cm": 20},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100, "width_cm": 99},
+        ]
+        res, _ = evaluate("t", needs, items)
+        self.assertEqual([r.item_id for r in res.rejected], ["B"])
+        by_id = {s.item_id: s for s in res.accepted}
+        self.assertIn("A", by_id)
+        # m2 被淘汰者 B 有数据 → 适用进分母，A 完整度 50/100 = 50% < 60% 不可推荐
+        self.assertEqual(by_id["A"].total_weight, 100.0)
+        self.assertEqual(by_id["A"].data_completeness, 0.5)
+        self.assertTrue(by_id["A"].is_scorable)
+        self.assertFalse(by_id["A"].is_recommendable)
+        self.assertIsNone(res.winner)
+
+    def test_single_passer_filled_all_applicable_is_100(self):
+        # 验收修正④对照：唯一通过者填满全部适用指标时才 100% 合法。
+        # A 填 m1、m2；B 被淘汰。A 完整度 100/100 = 100%，可推荐。
+        needs = {
+            "title": "t", "budget": 100,
+            "weights": {"m1": 50, "m2": 50},
+            "directions": {"m1": "higher", "m2": "higher"},
+            "hard": [{"field": "width_cm", "op": "<=", "value": 30, "label": "宽度不超过 30"}],
+        }
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20, "width_cm": 20},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100, "width_cm": 99},
+        ]
+        res, _ = evaluate("t", needs, items)
+        by_id = {s.item_id: s for s in res.accepted}
+        self.assertEqual(by_id["A"].data_completeness, 1.0)
+        self.assertTrue(by_id["A"].is_recommendable)
+        self.assertEqual(res.winner.item_id, "A")
+
+    def test_score_items_defaults_applicable_to_input_list(self):
+        # 直接调用 score_items 未传 applicable_metrics 时，默认按入参列表至少一人有数据算。
+        # m2 全体缺失 → 不进分母；m1 三人都有 → 进分母。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5},
+        ]
+        weights = {"m1": 1, "m2": 1}
+        scored = {s.item_id: s for s in score_items(items, weights, {"m1": "higher", "m2": "higher"})}
+        self.assertEqual(scored["A"].total_weight, 1.0)
+        self.assertEqual(scored["A"].data_completeness, 1.0)
+
+    def test_counterfactual_and_sensitivity_reuse_applicable_set(self):
+        # 验收修正：重评分（counterfactual/sensitivity）沿用 decide 算好的适用集，
+        # 分母不随子池缩小而漂移。
+        # 候选：A 通过且填 m1；B 通过填 m1、m2；C 被淘汰但填了 m3。
+        # 适用集 = {m1, m2, m3}（m3 因 C 有数据而适用），分母 = 1+1+1 = 3。
+        needs = {
+            "title": "t", "budget": 100,
+            "weights": {"m1": 1, "m2": 1, "m3": 1},
+            "directions": {"m1": "higher", "m2": "higher", "m3": "higher"},
+            "hard": [{"field": "width_cm", "op": "<=", "value": 30, "label": "宽度不超过 30"}],
+        }
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 100, "width_cm": 20},
+            {"id": "B", "name": "乙", "price": 50, "m1": 10, "m2": 100, "width_cm": 25},
+            {"id": "C", "name": "丙", "price": 50, "m3": 200, "width_cm": 99},
+        ]
+        res, _ = evaluate("t", needs, items)
+        by_id = {s.item_id: s for s in res.accepted}
+        # 分母始终是 3（m3 因被淘汰者 C 有数据而适用），B 缺 m3 → 2/3，A 缺 m2/m3 → 1/3
+        self.assertEqual(by_id["A"].total_weight, 3.0)
+        self.assertEqual(by_id["B"].total_weight, 3.0)
+        self.assertFalse(by_id["A"].is_recommendable)  # 1/3 < 60%
+        self.assertTrue(by_id["B"].is_recommendable)   # 2/3 >= 60%
+        self.assertEqual(res.winner.item_id, "B")
 
 
 class CliNoRecommendationTests(unittest.TestCase):

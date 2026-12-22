@@ -183,7 +183,7 @@ class Scored:
     # 数据完整度 = 有效权重 / 可评分总权重，0~1
     data_completeness: float = 0.0
     known_weight: float = 0.0   # 这件候选实际参与评分的权重（avail）
-    total_weight: float = 0.0   # 当前比较中可评分的指标总权重（total_w）
+    total_weight: float = 0.0   # 本次比较中适用指标的权重和（total_w）
     missing_metrics: list[str] = field(default_factory=list)  # 该候选没填/读不出值的指标
     is_data_incomplete: bool = False
     is_scorable: bool = False
@@ -592,30 +592,61 @@ def _make_scorer(
 
 
 
+def _applicable_metrics(
+    items: list[dict[str, Any]],
+    weights: dict[str, Number],
+    ranks: dict[str, list[str]] | None = None,
+) -> set[str]:
+    """完整度分母的「适用指标」= 本次比较的全部候选里至少一人有数据的加权指标。
+
+    口径（DeepSeek-V4-Pro 验收修正）：
+    - 分母不再是「全部加权指标」，而是「至少一人有数据的加权指标」的权重和。
+    - 某指标全体候选都缺失 → 不进分母、不降低任何人的完整度。
+    - 只有一个候选（哪怕是被硬约束淘汰的候选）有数据的指标 → 必须进分母，
+      这样「只有一人通过硬约束」时不会因候选池缩小而自动 100%，Wardell 漏洞保持堵死。
+    """
+    ranks = ranks or {}
+    applicable: set[str] = set()
+    for m in weights:
+        if any(to_num(it.get(m), ranks.get(m)) is not None for it in items):
+            applicable.add(m)
+    return applicable
+
+
 def score_items(
     items: list[dict[str, Any]],
     weights: dict[str, Number],
     directions: dict[str, str],
     ranks: dict[str, list[str]] | None = None,
     shapes: dict[str, dict[str, Any]] | None = None,
+    applicable_metrics: set[str] | None = None,
 ) -> list[Scored]:
     """按权重打分。
 
     表现得分只按有效指标算加权平均：performance_score = known / avail。
     缺失指标不记 0 分，也不把剩余项放大到完整总权重；数据完整度单独给出：
-    data_completeness = avail / total_w，由调用方决定怎么提示，模型不设阈值。
+    data_completeness = coverage / total_w，由调用方决定怎么提示，模型不设阈值。
+
+    完整度分母（total_w）=「适用指标」的权重和：本次比较中至少一人有数据的指标。
+    - 默认（applicable_metrics=None）按入参 items 列表本身算适用集（至少一人有数据）。
+    - decide/evaluate 会把「全部入参候选（含被硬约束淘汰者）」算好的适用集显式传入，
+      使 counterfactual/sensitivity 等重评分沿用同一分母、不随子池缩小而漂移。
     """
     ranks = ranks or {}
     shapes = shapes or {}
     metrics = list(weights)
+    if applicable_metrics is None:
+        applicable = _applicable_metrics(items, weights, ranks)
+    else:
+        applicable = set(applicable_metrics)
     values = {m: [to_num(it.get(m), ranks.get(m)) for it in items] for m in metrics}
     scorers = {
         m: _make_scorer(values[m], directions.get(m, "higher"), shapes.get(m))
         for m in metrics
     }
-    # P0-1 补漏：完整度分母 = 全部加权指标总权重（用户设了权重的指标都计入），
-    # 缺数据就扣完整度。表现得分仍按有效指标加权平均（known_raw / avail）不变。
-    total_w = sum(float(weights[m]) for m in metrics)
+    # 完整度分母 = 适用指标权重和（至少一人有数据的指标）。全体候选都缺失的指标不进分母，
+    # 不降低任何人完整度；只有一人（含被淘汰者）有数据的指标必须进分母，堵死 Wardell 漏洞。
+    total_w = sum(float(weights[m]) for m in metrics if m in applicable)
     scored: list[Scored] = []
     for idx, item in enumerate(items):
         parts: dict[str, float | None] = {}
@@ -626,8 +657,8 @@ def score_items(
             fn = scorers[metric][0]
             weight = float(weights[metric])
             v = values[metric][idx]
-            if v is not None:
-                coverage += weight  # 完整度分子：候选填了该指标就算（不管是否可评分）
+            if v is not None and metric in applicable:
+                coverage += weight  # 完整度分子：候选填了适用指标就算（不管是否可评分）
             if fn is None or v is None:
                 parts[metric] = None
                 continue
@@ -728,6 +759,7 @@ def counterfactual(
     directions: dict[str, str],
     ranks: dict[str, list[str]] | None = None,
     shapes: dict[str, dict[str, Any]] | None = None,
+    applicable_metrics: set[str] | None = None,
 ) -> list[Move]:
     """P0.6-2：反事实求解 = 生成目标值 → 修改候选副本 → 重新完整评分排序 → 验证胜出。
 
@@ -759,7 +791,7 @@ def counterfactual(
         for it in trial:
             if str(it["id"]) == challenger_id:
                 it[metric] = value
-        rescored = score_items(trial, weights, directions, ranks, shapes)
+        rescored = score_items(trial, weights, directions, ranks, shapes, applicable_metrics)
         top = rescored[0] if rescored else None
         # P0-1：挑战者修改后必须真实排序第一 且 具备推荐资格（is_recommendable），
         # 不能只检查 is_scorable，否则低完整度挑战者可能翻盘成「赢家」。
@@ -947,14 +979,16 @@ def sensitivity(
     directions: dict[str, str],
     ranks: dict[str, list[str]] | None = None,
     shapes: dict[str, dict[str, Any]] | None = None,
+    applicable_metrics: set[str] | None = None,
 ) -> dict[str, Any]:
     """每个权重 ±25%，看第一名会不会换人。
 
     可推荐候选不足 2 个时不做扰动，返回「无法评估」，绝不输出「稳健」。
     基线与每次扰动都只取可推荐候选（P0-1），不会在扰动中让低完整度候选翻盘成「第一名」。
+    完整度分母沿用传入的适用指标集（applicable_metrics），不随扰动子池变化。
     """
     shapes = shapes or {}
-    baseline_scored = score_items(items, weights, directions, ranks, shapes)
+    baseline_scored = score_items(items, weights, directions, ranks, shapes, applicable_metrics)
     baseline_rec = _recommendable_only(baseline_scored)
     if len(baseline_rec) < 2:
         return {
@@ -971,7 +1005,7 @@ def sensitivity(
             perturbed = dict(weights)
             perturbed[metric] = float(original) * factor
             trials += 1
-            scored = _recommendable_only(score_items(items, perturbed, directions, ranks, shapes))
+            scored = _recommendable_only(score_items(items, perturbed, directions, ranks, shapes, applicable_metrics))
             top = scored[0].item_id if scored else None
             if top != baseline:
                 flips.append(f"{metric} ×{factor}")
@@ -1009,8 +1043,11 @@ def evaluate(case_id: str, needs: dict[str, Any], items: list[dict[str, Any]]) -
             eligible.append(item)
 
     shapes = needs.get("shapes") or {}
+    # 完整度分母的适用指标集：基于 decide 入参的全部候选（含被硬约束淘汰者）算，
+    # 至少一人有数据的指标才进分母；反事实/敏感性重评分沿用同一适用集，不随子池缩小漂移。
+    applicable = _applicable_metrics(items, needs["weights"], needs.get("ranks"))
     accepted = (
-        score_items(eligible, needs["weights"], needs["directions"], needs.get("ranks"), shapes)
+        score_items(eligible, needs["weights"], needs["directions"], needs.get("ranks"), shapes, applicable)
         if eligible else []
     )
     # P0-1：推荐赢家/第二名只从可推荐候选（完整度 >= 60%）里取；
@@ -1024,10 +1061,10 @@ def evaluate(case_id: str, needs: dict[str, Any], items: list[dict[str, Any]]) -
     if len(recommendable) >= 2:
         moves = counterfactual(
             eligible, winner, runner_up,
-            needs["weights"], needs["directions"], needs.get("ranks"), shapes,
+            needs["weights"], needs["directions"], needs.get("ranks"), shapes, applicable,
         )
         sens = sensitivity(
-            eligible, needs["weights"], needs["directions"], needs.get("ranks"), shapes,
+            eligible, needs["weights"], needs["directions"], needs.get("ranks"), shapes, applicable,
         )
 
     return (

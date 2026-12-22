@@ -656,6 +656,26 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "C", "name": "丙", "price": 50, "m1": 3, "m2": 200}],
     ))
 
+    out.append((
+        "rec_all_missing_metric_not_in_denominator",
+        {"title": "全体缺失高权重指标不进分母", "budget": 100,
+         "weights": {"m1": 1, "m2": 100},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10},
+         {"id": "B", "name": "乙", "price": 50, "m1": 5},
+         {"id": "C", "name": "丙", "price": 50, "m1": 3}],
+    ))
+
+    out.append((
+        "rec_single_passer_missing_rejected_metric_not_auto_100",
+        {"title": "唯一通过者缺被淘汰者指标时完整度<100%", "budget": 100,
+         "weights": {"m1": 50, "m2": 50},
+         "directions": {"m1": "higher", "m2": "higher"},
+         "hard": [{"field": "width_cm", "op": "<=", "value": 30, "label": "宽度不超过 30"}]},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10, "width_cm": 20},
+         {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100, "width_cm": 99}],
+    ))
+
     return out
 
 
