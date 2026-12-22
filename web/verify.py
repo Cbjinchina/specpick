@@ -627,12 +627,23 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
     ))
 
     out.append((
-        "rec_global_unscorable_not_in_denominator",
-        {"title": "全局不可评分指标不改分母", "budget": 100,
+        "rec_global_unscorable_still_in_denominator",
+        {"title": "全局不可评分指标计入分母", "budget": 100,
          "weights": {"m1": 1, "m2": 1, "m3": 1},
          "directions": {"m1": "higher", "m2": "higher", "m3": "higher"}},
         [{"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20, "m3": 5},
          {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 30}],
+    ))
+
+    out.append((
+        "rec_sparse_metric_denominator_peer_review",
+        {"title": "同伴评审：缺的指标只有一件填也计入分母", "budget": 120,
+         "weights": {"footprint": 3, "easy_clean": 2, "price": 1},
+         "directions": {"footprint": "higher", "easy_clean": "higher", "price": "lower"},
+         "hard": [{"field": "width_cm", "op": "<=", "value": 30, "label": "宽度不超过 30"}]},
+        [{"id": "A", "name": "甲", "price": 50, "easy_clean": 5, "width_cm": 20},
+         {"id": "B", "name": "乙", "price": 100, "footprint": 3, "easy_clean": 3, "width_cm": 25},
+         {"id": "C", "name": "丙", "price": 200, "footprint": 5, "easy_clean": 5, "width_cm": 22}],
     ))
 
     out.append((

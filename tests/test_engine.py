@@ -928,15 +928,48 @@ class SensitivityAndDecideTests(unittest.TestCase):
 class RecommendationCompletenessTests(unittest.TestCase):
     """P0-1：可评分(is_scorable)与可推荐(is_recommendable)分离；完整度 >= 60% 才可推荐。
 
-    说明：完整度分母 total_w 只含「当前候选池中实际可评分指标」的权重和，
-    即该指标至少有两个候选有值（target 型例外）。因此要构造低完整度候选，
-    必须让它缺的指标在另外两个候选里仍有值，否则该指标会变成全局不可评分、不进分母。
+    说明：完整度分母 total_w = 全部加权指标总权重（用户设了权重的指标都计入）。
+    候选缺某个指标就会扣完整度，即使该指标全局不可评分（只有一人有值）也计入分母。
     """
 
     def _needs(self, weights, directions=None):
         return {"title": "t", "budget": 100,
                 "weights": weights,
                 "directions": directions or {m: "higher" for m in weights}}
+
+    def test_peer_review_sparse_metric_cannot_win(self):
+        # 同伴评审复现：footprint 只在通过池中一个候选（B）有值 → 全局不可评分，
+        # 旧代码把 footprint 排除出分母，导致缺 footprint 的 A 完整度虚高为 100% 当赢家。
+        # 新口径：分母 = 全部加权指标（footprint/easy_clean/price 共 6），
+        # A 缺 footprint → 完整度 3/6 = 50% < 60% 不可推荐；B 填全 → 100% 可推荐为赢家。
+        from specpick.engine import evaluate
+        needs = {
+            "title": "t", "budget": 120,
+            "weights": {"footprint": 3, "easy_clean": 2, "price": 1},
+            "directions": {"footprint": "higher", "easy_clean": "higher", "price": "lower"},
+            "hard": [{"field": "width_cm", "op": "<=", "value": 30, "label": "宽度不超过 30"}],
+        }
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "easy_clean": 5, "width_cm": 20},
+            {"id": "B", "name": "乙", "price": 100, "footprint": 3, "easy_clean": 3, "width_cm": 25},
+            {"id": "C", "name": "丙", "price": 200, "footprint": 5, "easy_clean": 5, "width_cm": 22},
+        ]
+        res, errors = evaluate("t", needs, items)
+        self.assertEqual(errors, [])
+        by_id = {s.item_id: s for s in res.accepted}
+        # C 超预算被淘汰，不在 accepted
+        self.assertEqual([r.item_id for r in res.rejected], ["C"])
+        self.assertNotIn("C", by_id)
+        # A 缺 footprint：coverage = easy_clean(2)+price(1)=3，分母 6 → 50% < 60% 不可推荐
+        self.assertEqual(by_id["A"].total_weight, 6.0)
+        self.assertEqual(by_id["A"].data_completeness, 0.5)
+        self.assertTrue(by_id["A"].is_scorable)
+        self.assertFalse(by_id["A"].is_recommendable)
+        self.assertIn("footprint", by_id["A"].missing_metrics)
+        # B 填全：coverage = 6 → 100% 可推荐，是赢家
+        self.assertEqual(by_id["B"].data_completeness, 1.0)
+        self.assertTrue(by_id["B"].is_recommendable)
+        self.assertEqual(res.winner.item_id, "B")
 
     def test_nine_percent_completeness_cannot_win(self):
         # 权重 m1:1, m2:10。A 只填 m1（完整度 1/11 ≈ 9%），m1 表现分为 1.0，仍不可推荐。
@@ -1067,20 +1100,27 @@ class RecommendationCompletenessTests(unittest.TestCase):
         # 同分 0.5，item_id 排序：乙 在前
         self.assertEqual([s.item_id for s in scored], ["B", "C"])
 
-    def test_globally_unscorable_metric_not_in_denominator(self):
-        # m3 只有一个候选有值（非 target）：全局不可评分，不进 total_w 分母
+    def test_globally_unscorable_metric_still_in_denominator(self):
+        # P0-1 补漏：m3 只有一个候选有值（全局不可评分，表现分上不算分），
+        # 但完整度分母 = 全部加权指标（含 m3），缺 m3 的候选被扣完整度。
         items = [
             {"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20, "m3": 5},
             {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 30},
         ]
         weights = {"m1": 1, "m2": 1, "m3": 1}
         scored = {s.item_id: s for s in score_items(items, weights, self._needs(weights)["directions"])}
-        # m3 全局不可评分，total_weight 只含 m1+m2=2；甲乙都完整度 100%
-        self.assertEqual(scored["A"].total_weight, 2.0)
-        self.assertEqual(scored["B"].total_weight, 2.0)
+        # 分母 = 全部指标权重和 = 3（m3 也计入）
+        self.assertEqual(scored["A"].total_weight, 3.0)
+        self.assertEqual(scored["B"].total_weight, 3.0)
+        # 甲填了 m1/m2/m3（coverage=3 → 100%）；乙缺 m3（coverage=2 → 66.7%）。
+        # m3 全局不可评分只影响表现得分（对两人都不算分），不影响「有数据」的完整度分子。
+        self.assertEqual(scored["A"].data_completeness, 1.0)
+        self.assertEqual(scored["B"].data_completeness, round(2 / 3, 4))
         self.assertTrue(scored["A"].is_recommendable)
         self.assertTrue(scored["B"].is_recommendable)
+        # 乙没填 m3，缺失列表如实反映；甲填了 m3，缺失列表不含 m3
         self.assertNotIn("m3", scored["A"].missing_metrics)
+        self.assertIn("m3", scored["B"].missing_metrics)
 
     def test_float_tolerance_does_not_admit_slightly_below_sixty(self):
         # P0-1 补漏：推荐资格用交叉相乘 avail*5 >= total_w*3 精确判定，

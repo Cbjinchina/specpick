@@ -613,17 +613,21 @@ def score_items(
         m: _make_scorer(values[m], directions.get(m, "higher"), shapes.get(m))
         for m in metrics
     }
-    # 比不了的项（没数据 / 只有一个人有）对所有候选都不参与总权重，否则会互相影响
-    total_w = sum(float(weights[m]) for m in metrics if scorers[m][0] is not None)
+    # P0-1 补漏：完整度分母 = 全部加权指标总权重（用户设了权重的指标都计入），
+    # 缺数据就扣完整度。表现得分仍按有效指标加权平均（known_raw / avail）不变。
+    total_w = sum(float(weights[m]) for m in metrics)
     scored: list[Scored] = []
     for idx, item in enumerate(items):
         parts: dict[str, float | None] = {}
         avail = 0.0
+        coverage = 0.0
         known_raw = 0.0
         for metric in metrics:
             fn = scorers[metric][0]
             weight = float(weights[metric])
             v = values[metric][idx]
+            if v is not None:
+                coverage += weight  # 完整度分子：候选填了该指标就算（不管是否可评分）
             if fn is None or v is None:
                 parts[metric] = None
                 continue
@@ -641,12 +645,12 @@ def score_items(
         else:
             perf = None
             display = None
-        completeness = round_half_even(avail / total_w, 4) if total_w > 0 else 0.0
-        incomplete = total_w > 0 and avail + 1e-9 < total_w
-        # P0-1：推荐资格用「未舍入」的 avail / total_w 与 60% 比较，避免 R4 展示值抬过门槛。
-        # 用交叉相乘 avail * 5 >= total_w * 3 精确判定，等价于 avail/total_w >= 0.6，
+        completeness = round_half_even(coverage / total_w, 4) if total_w > 0 else 0.0
+        incomplete = total_w > 0 and coverage + 1e-9 < total_w
+        # P0-1：推荐资格用「未舍入」的 coverage / total_w 与 60% 比较，避免 R4 展示值抬过门槛。
+        # 用交叉相乘 coverage * 5 >= total_w * 3 精确判定，等价于 coverage/total_w >= 0.6，
         # 不引入浮点容差，防止略低于 60%（如 59.99999995%）被 1e-9 容差放行。
-        recommendable = scorable and total_w > 0 and avail * 5 >= total_w * 3
+        recommendable = scorable and total_w > 0 and coverage * 5 >= total_w * 3
         scored.append(
             Scored(
                 item_id=str(item["id"]),
