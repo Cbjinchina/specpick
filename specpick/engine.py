@@ -33,6 +33,7 @@ _LN10 = 2.302585092994046
 # P0-1：可推荐的最低数据完整度门槛。这是产品推荐政策，不是统计置信度：
 # 低于该覆盖比例的候选仍可计算表现得分、保留展示与缺失指标，但不能成为推荐赢家。
 # 门槛用「未舍入」的 avail / total_w 比较，避免展示用的 R4 舍入把略低于 60% 的值抬过门槛。
+# 0.6 = 3/5，判定处用交叉相乘 avail * 5 >= total_w * 3 精确比较，不引入浮点容差。
 MIN_RECOMMENDATION_COMPLETENESS = 0.6
 
 # 候选这一项可以是纯数字，也可以是从商品页抄下来的一整句原文。
@@ -643,7 +644,9 @@ def score_items(
         completeness = round_half_even(avail / total_w, 4) if total_w > 0 else 0.0
         incomplete = total_w > 0 and avail + 1e-9 < total_w
         # P0-1：推荐资格用「未舍入」的 avail / total_w 与 60% 比较，避免 R4 展示值抬过门槛。
-        recommendable = scorable and total_w > 0 and (avail / total_w) + 1e-9 >= MIN_RECOMMENDATION_COMPLETENESS
+        # 用交叉相乘 avail * 5 >= total_w * 3 精确判定，等价于 avail/total_w >= 0.6，
+        # 不引入浮点容差，防止略低于 60%（如 59.99999995%）被 1e-9 容差放行。
+        recommendable = scorable and total_w > 0 and avail * 5 >= total_w * 3
         scored.append(
             Scored(
                 item_id=str(item["id"]),

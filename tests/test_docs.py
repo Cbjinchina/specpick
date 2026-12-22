@@ -112,6 +112,27 @@ class DocContractTests(unittest.TestCase):
         self.assertIn("AI", self.index)
         self.assertIn("云端", self.index)
 
+    # ---- P0-1 补漏：60% 推荐门槛口径 ----
+
+    def test_recommendation_completeness_threshold_is_documented(self):
+        # README / GUIDE / PRD 都必须写明 60% 是最低数据完整度门槛（产品规则，非统计置信度）
+        for path, text in (
+            ("README.md", self.readme),
+            ("GUIDE.md", self.guide),
+        ):
+            self.assertIn("60%", text, f"{path} 未写明 60% 推荐门槛")
+            self.assertIn("统计置信度", text, f"{path} 未说明 60% 不是统计置信度")
+
+    def test_below_threshold_keeps_score_but_not_recommended(self):
+        # 文档必须说明：低于 60% 仍可看表现分，但不参与推荐
+        self.assertIn("不参与推荐", self.guide)
+        self.assertIn("不参与推荐", self.readme)
+
+    def test_guide_legacy_incomplete_winner_wording_removed(self):
+        # GUIDE 旧口径「表现分第一但数据不完整…当前已知数据下领先」不得保留
+        self.assertNotIn("当前已知数据下领先", self.guide)
+        self.assertNotIn("表现分第一但数据不完整", self.guide)
+
 
 if __name__ == "__main__":
     unittest.main()

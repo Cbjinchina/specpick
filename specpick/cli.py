@@ -43,7 +43,21 @@ def _cmd_decide(args: argparse.Namespace) -> int:
             f"淘汰 {len(result.rejected)} 个｜敏感性 {result.sensitivity.get('verdict', '—')}"
         )
     else:
-        print("没有可推荐的结果：没有候选通过硬约束，或候选都缺少可评分数据。")
+        # P0-1：区分三种「无推荐」原因，避免把「有分数但完整度不足」误写成「无法评分」。
+        accepted = result.accepted
+        if accepted:
+            # 有候选通过预算/硬约束并进入了评分阶段，但都不具备推荐资格。
+            # 要么全部无法评分（is_scorable 全 False），要么可评分但都低于 60% 门槛。
+            any_scorable = any(s.is_scorable for s in accepted)
+            if any_scorable:
+                print(
+                    "暂无推荐：候选可以计算表现分，但没有达到 60% 数据完整度门槛。"
+                    "请补齐缺失指标后重新评估。"
+                )
+            else:
+                print("没有可推荐的结果：候选都缺少可评分数据，无法评分。")
+        else:
+            print("没有可推荐的结果：没有候选通过预算和硬约束。")
     return 0
 
 

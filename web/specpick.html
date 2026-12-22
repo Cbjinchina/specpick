@@ -1383,6 +1383,7 @@ footer .mini{margin-top:4px}
   var LN10 = 2.302585092994046;
   // P0-1：可推荐的最低数据完整度门槛（产品推荐政策，非统计置信度）。
   // 门槛用未舍入的 avail/totalW 比较，避免展示用的 R4 舍入抬过门槛。
+  // 0.6 = 3/5，判定处用交叉相乘 avail*5 >= totalW*3 精确比较，不引入浮点容差。
   var MIN_RECOMMENDATION_COMPLETENESS = 0.6;
   var _roundBuf = new ArrayBuffer(8);
   var _roundDv = new DataView(_roundBuf);
@@ -1870,8 +1871,9 @@ footer .mini{margin-top:4px}
       var completeness = totalW > 0 ? roundHalfEven(avail / totalW, 4) : 0.0;
       var incomplete = totalW > 0 && avail + 1e-9 < totalW;
       // P0-1：推荐资格用未舍入的 avail/totalW 与 60% 比较，避免 R4 展示值抬过门槛。
-      var recommendable = scorable && totalW > 0 &&
-        (avail / totalW) + 1e-9 >= MIN_RECOMMENDATION_COMPLETENESS;
+      // 用交叉相乘 avail*5 >= totalW*3 精确判定（等价 avail/totalW >= 0.6），
+      // 不引入浮点容差，防止略低于 60%（如 59.99999995%）被 1e-9 容差放行。
+      var recommendable = scorable && totalW > 0 && avail * 5 >= totalW * 3;
       return {
         item_id: String(item.id),
         name: String(item.name),
