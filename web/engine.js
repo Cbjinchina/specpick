@@ -22,6 +22,9 @@
   var ROUND_EXACT_LIMIT = 1e15;
   var LN2 = 0.6931471805599453;
   var LN10 = 2.302585092994046;
+  // P0-1：可推荐的最低数据完整度门槛（产品推荐政策，非统计置信度）。
+  // 门槛用未舍入的 avail/totalW 比较，避免展示用的 R4 舍入抬过门槛。
+  var MIN_RECOMMENDATION_COMPLETENESS = 0.6;
   var _roundBuf = new ArrayBuffer(8);
   var _roundDv = new DataView(_roundBuf);
 
@@ -507,6 +510,9 @@
       }
       var completeness = totalW > 0 ? roundHalfEven(avail / totalW, 4) : 0.0;
       var incomplete = totalW > 0 && avail + 1e-9 < totalW;
+      // P0-1：推荐资格用未舍入的 avail/totalW 与 60% 比较，避免 R4 展示值抬过门槛。
+      var recommendable = scorable && totalW > 0 &&
+        (avail / totalW) + 1e-9 >= MIN_RECOMMENDATION_COMPLETENESS;
       return {
         item_id: String(item.id),
         name: String(item.name),
@@ -520,13 +526,16 @@
         total_weight: roundHalfEven(totalW, 4),
         missing_metrics: missing,
         is_data_incomplete: incomplete,
-        is_scorable: scorable
+        is_scorable: scorable,
+        is_recommendable: recommendable
       };
     });
-    // 与 engine.py 一致：可评分的在前，按表现得分降序；同分数据更全的在前；
-    // 再按价格（数值，读不出数字的排后）与 item_id 兜底。
+    // 与 engine.py 一致：分三组排序——可推荐(0) → 可评分但完整度不足(1) → 无法评分(2)。
+    // 组内按表现得分降序 → 完整度降序 → 价格 → item_id。
     scored.sort(function (a, b) {
-      if (a.is_scorable !== b.is_scorable) return a.is_scorable ? -1 : 1;
+      var ga = a.is_recommendable ? 0 : (a.is_scorable ? 1 : 2);
+      var gb = b.is_recommendable ? 0 : (b.is_scorable ? 1 : 2);
+      if (ga !== gb) return ga - gb;
       var fa = a.performance_score === null ? 0 : a.performance_score;
       var fb = b.performance_score === null ? 0 : b.performance_score;
       if (fa !== fb) return fb - fa;
@@ -619,7 +628,8 @@
       });
       var rescored = scoreItems(trial, weights, directions, ranks, shapes);
       var top = rescored.length ? rescored[0] : null;
-      var ok = !!(top && top.is_scorable && top.item_id === challengerId);
+      // P0-1：挑战者修改后必须真实排序第一 且 具备推荐资格（is_recommendable）。
+      var ok = !!(top && top.is_recommendable && top.item_id === challengerId);
       return [ok, rescored];
     }
 
@@ -762,17 +772,18 @@
 
   function sensitivity(items, weights, directions, ranks, shapes) {
     shapes = shapes || {};
-    function scorableOf(scored) {
-      return scored.filter(function (s) { return s.is_scorable; });
+    // P0-1：基线与每次扰动都只取可推荐候选，不让低完整度候选在扰动中翻盘成「第一名」。
+    function recommendableOf(scored) {
+      return scored.filter(function (s) { return s.is_recommendable; });
     }
-    var baseScorable = scorableOf(scoreItems(items, weights, directions, ranks, shapes));
-    if (baseScorable.length < 2) {
+    var baseRec = recommendableOf(scoreItems(items, weights, directions, ranks, shapes));
+    if (baseRec.length < 2) {
       return {
-        baseline: baseScorable.length ? baseScorable[0].item_id : null,
+        baseline: baseRec.length ? baseRec[0].item_id : null,
         trials: 0, flips: [], verdict: '无法评估'
       };
     }
-    var baseline = baseScorable[0].item_id;
+    var baseline = baseRec[0].item_id;
     var trials = 0, flips = [];
     Object.keys(weights).forEach(function (metric) {
       [0.75, 1.25].forEach(function (factor) {
@@ -780,7 +791,7 @@
         Object.keys(weights).forEach(function (m) { perturbed[m] = weights[m]; });
         perturbed[metric] = Number(weights[metric]) * factor;
         trials += 1;
-        var topList = scorableOf(scoreItems(items, perturbed, directions, ranks, shapes));
+        var topList = recommendableOf(scoreItems(items, perturbed, directions, ranks, shapes));
         var top = topList.length ? topList[0].item_id : null;
         if (top !== baseline) flips.push(metric + ' ×' + factor);
       });
@@ -830,12 +841,12 @@
       result.accepted = scoreItems(eligible, needs.weights, needs.directions,
                                    needs.ranks, needs.shapes || {});
     }
-    // 没有正常表现得分的候选不能当推荐赢家
-    var scorable = result.accepted.filter(function (s) { return s.is_scorable; });
-    result.winner = scorable[0] || null;
-    result.runner_up = scorable[1] || null;
-    if (scorable.length >= 2) {
-      result.moves = counterfactual(eligible, scorable[0], scorable[1],
+    // P0-1：只有达到 60% 完整度门槛（is_recommendable）的候选才能当推荐赢家/第二名。
+    var recommendable = result.accepted.filter(function (s) { return s.is_recommendable; });
+    result.winner = recommendable[0] || null;
+    result.runner_up = recommendable[1] || null;
+    if (recommendable.length >= 2) {
+      result.moves = counterfactual(eligible, recommendable[0], recommendable[1],
                                     needs.weights, needs.directions, needs.ranks,
                                     needs.shapes || {});
       result.sensitivity = sensitivity(eligible, needs.weights, needs.directions,

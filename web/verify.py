@@ -584,6 +584,67 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "B", "name": "乙", "price": 50, "m": 100000000}],
     ))
 
+    # ---- P0-1：推荐完整度门槛 ----
+    out.append((
+        "rec_nine_percent_cannot_win",
+        {"title": "9% 完整度不能赢", "budget": 100,
+         "weights": {"m1": 1, "m2": 10},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "稀疏", "price": 50, "m1": 100},
+         {"id": "B", "name": "完整", "price": 50, "m1": 10, "m2": 100},
+         {"id": "C", "name": "完整2", "price": 50, "m1": 5, "m2": 200}],
+    ))
+
+    out.append((
+        "rec_exactly_sixty_recommendable",
+        {"title": "恰好 60% 可推荐", "budget": 100,
+         "weights": {"m1": 3, "m2": 2},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10},
+         {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100},
+         {"id": "C", "name": "丙", "price": 50, "m1": 3, "m2": 200}],
+    ))
+
+    out.append((
+        "rec_just_below_sixty_not_recommendable",
+        {"title": "略低于 60% 不可推荐", "budget": 100,
+         "weights": {"m1": 59, "m2": 41},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10},
+         {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100},
+         {"id": "C", "name": "丙", "price": 50, "m1": 3, "m2": 200}],
+    ))
+
+    out.append((
+        "rec_all_below_threshold_no_winner",
+        {"title": "全员低于 60% 无赢家", "budget": 100,
+         "weights": {"m1": 1, "m2": 1, "m3": 1, "m4": 1},
+         "directions": {"m1": "higher", "m2": "higher", "m3": "higher", "m4": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20},
+         {"id": "B", "name": "乙", "price": 50, "m3": 30, "m4": 40},
+         {"id": "C", "name": "丙", "price": 50, "m1": 5, "m3": 35},
+         {"id": "D", "name": "丁", "price": 50, "m2": 25, "m4": 45}],
+    ))
+
+    out.append((
+        "rec_global_unscorable_not_in_denominator",
+        {"title": "全局不可评分指标不改分母", "budget": 100,
+         "weights": {"m1": 1, "m2": 1, "m3": 1},
+         "directions": {"m1": "higher", "m2": "higher", "m3": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20, "m3": 5},
+         {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 30}],
+    ))
+
+    out.append((
+        "rec_59_9999_not_rounded_into_sixty",
+        {"title": "59.9999% 不能靠展示舍入到 60%", "budget": 100,
+         "weights": {"m1": 599999, "m2": 400001},
+         "directions": {"m1": "higher", "m2": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10},
+         {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100},
+         {"id": "C", "name": "丙", "price": 50, "m1": 3, "m2": 200}],
+    ))
+
     return out
 
 
@@ -650,7 +711,8 @@ def summarize(result, errors: list[str]) -> dict:
              "performance_score": s.performance_score, "display_score": s.display_score,
              "data_completeness": s.data_completeness, "known_weight": s.known_weight,
              "total_weight": s.total_weight, "missing_metrics": s.missing_metrics,
-             "is_data_incomplete": s.is_data_incomplete, "is_scorable": s.is_scorable}
+             "is_data_incomplete": s.is_data_incomplete, "is_scorable": s.is_scorable,
+             "is_recommendable": s.is_recommendable}
             for s in result.accepted
         ],
         "rejected": [

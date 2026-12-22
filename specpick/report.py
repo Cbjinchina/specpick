@@ -100,14 +100,23 @@ def render_decision(r: Result) -> str:
             )
             score = f"**{s.display_score:.1f}**" if s.is_scorable else "无法评分"
             comp = f"{s.data_completeness * 100:.0f}%"
-            warn = ("数据不完整，结论需谨慎" if s.is_scorable and s.is_data_incomplete
-                    else ("无法评分" if not s.is_scorable else "无"))
+            if not s.is_scorable:
+                warn = "无法评分"
+            elif not s.is_recommendable:
+                # P0-1：有表现分但完整度 < 60%，仍展示分数但标注不具备推荐资格
+                warn = "数据不足，不参与推荐"
+            elif s.is_data_incomplete:
+                warn = "数据不完整，结论需谨慎"
+            else:
+                warn = "无"
             lines.append(f"| {i} | {s.name} | ¥{s.price} | {score} | {comp} | {_missing(s)} | {warn} | {cells} |")
         # 说明口径，不把数据完整度说成概率
         lines += [
             "",
             "> 表现得分（百分制）= 有效指标加权平均 × 100；数据完整度 = 有效权重 / 可评分总权重，"
-            "只是「数据覆盖情况」，不是统计置信度。各指标列是加权原始分（不再放大）。",
+            "只是「数据覆盖情况」，不是统计置信度。",
+            "> 推荐门槛：数据完整度达到 60% 的候选才参与推荐；"
+            "低于 60% 的候选仍显示表现得分，但标注「数据不足，不参与推荐」，不成为赢家或第二名。",
             "",
         ]
         # 全局不可评分指标说明：所有候选都没有可比数据（或只有 1 个有值定不出高低）
@@ -124,7 +133,16 @@ def render_decision(r: Result) -> str:
                 "",
             ]
         if r.winner is None:
-            lines += ["**结论**：没有候选能拿到正常表现得分，不产生推荐赢家。", ""]
+            # P0-1：区分「全部无法评分」与「有分数但都低于 60% 门槛」两种无推荐
+            any_scorable = any(s.is_scorable for s in r.accepted)
+            if any_scorable:
+                lines += [
+                    "**结论**：有候选可以计算表现得分，但没有候选达到 60% 数据完整度门槛，"
+                    "暂不产生推荐。请先补齐缺失指标。",
+                    "",
+                ]
+            else:
+                lines += ["**结论**：没有候选能拿到正常表现得分，不产生推荐赢家。", ""]
         else:
             lines += [
                 f"**结论**：{r.winner.name} 胜出（表现得分 {r.winner.display_score:.1f}，"

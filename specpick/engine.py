@@ -30,6 +30,11 @@ _ROUND_EXACT_LIMIT = 1e15
 _LN2 = 0.6931471805599453
 _LN10 = 2.302585092994046
 
+# P0-1：可推荐的最低数据完整度门槛。这是产品推荐政策，不是统计置信度：
+# 低于该覆盖比例的候选仍可计算表现得分、保留展示与缺失指标，但不能成为推荐赢家。
+# 门槛用「未舍入」的 avail / total_w 比较，避免展示用的 R4 舍入把略低于 60% 的值抬过门槛。
+MIN_RECOMMENDATION_COMPLETENESS = 0.6
+
 # 候选这一项可以是纯数字，也可以是从商品页抄下来的一整句原文。
 # 只认第一个 ASCII 数字（全角数字统一拒绝），支持标准科学计数法（1e5 / 2.5E-2），
 # 后面紧跟 万 / 千 / k / w 时换算成绝对量；非法指数（1e、1e+）整条拒绝而不是截前缀。
@@ -181,6 +186,10 @@ class Scored:
     missing_metrics: list[str] = field(default_factory=list)  # 该候选没填/读不出值的指标
     is_data_incomplete: bool = False
     is_scorable: bool = False
+    # P0-1：是否具备推荐资格 = 可评分 且 未舍入完整度 >= 60%。
+    # 与 is_scorable 分开：有表现分但不达标者仍展示，只是不能当赢家/第二名，
+    # 也不参与反事实、敏感性、删项分析。
+    is_recommendable: bool = False
 
 
 @dataclass
@@ -216,12 +225,13 @@ class Result:
 
     @property
     def winner(self) -> Scored | None:
-        # 没有一个候选拿到正常表现得分时，不产生推荐赢家
-        return self.accepted[0] if self.accepted and self.accepted[0].is_scorable else None
+        # 只有达到 60% 数据完整度门槛（is_recommendable）的候选才能成为推荐赢家。
+        # 有表现分但完整度不足的候选仍保留在 accepted 中展示，只是不具备推荐资格。
+        return self.accepted[0] if self.accepted and self.accepted[0].is_recommendable else None
 
     @property
     def runner_up(self) -> Scored | None:
-        if len(self.accepted) > 1 and self.accepted[1].is_scorable:
+        if len(self.accepted) > 1 and self.accepted[1].is_recommendable:
             return self.accepted[1]
         return None
 
@@ -632,6 +642,8 @@ def score_items(
             display = None
         completeness = round_half_even(avail / total_w, 4) if total_w > 0 else 0.0
         incomplete = total_w > 0 and avail + 1e-9 < total_w
+        # P0-1：推荐资格用「未舍入」的 avail / total_w 与 60% 比较，避免 R4 展示值抬过门槛。
+        recommendable = scorable and total_w > 0 and (avail / total_w) + 1e-9 >= MIN_RECOMMENDATION_COMPLETENESS
         scored.append(
             Scored(
                 item_id=str(item["id"]),
@@ -647,18 +659,24 @@ def score_items(
                 missing_metrics=missing,
                 is_data_incomplete=incomplete,
                 is_scorable=scorable,
+                is_recommendable=recommendable,
             )
         )
-    # 排序：可评分的在前，按表现得分降序；同分时数据更完整的在前；再按价格（数值）与 id 兜底。
-    # JS 侧保持同一规则。
+    # 排序分三组（P0-1）：可推荐(0) → 可评分但完整度不足(1) → 无法评分(2)。
+    # 组内仍按表现得分降序 → 完整度降序 → 价格 → item_id 确定性排序。JS 侧保持一致。
     def _price_key(raw: Any) -> tuple[int, float]:
         num = to_num(raw)
         return (1, 0.0) if num is None else (0, num)
 
     def _sort_key(s: Scored) -> tuple:
-        yes = 0 if s.is_scorable else 1
+        if s.is_recommendable:
+            group = 0
+        elif s.is_scorable:
+            group = 1
+        else:
+            group = 2
         perf = s.performance_score if s.performance_score is not None else 0.0
-        return (yes, -perf, -s.data_completeness, _price_key(s.price), s.item_id)
+        return (group, -perf, -s.data_completeness, _price_key(s.price), s.item_id)
 
     scored.sort(key=_sort_key)
     return scored
@@ -736,7 +754,9 @@ def counterfactual(
                 it[metric] = value
         rescored = score_items(trial, weights, directions, ranks, shapes)
         top = rescored[0] if rescored else None
-        ok = top is not None and top.is_scorable and top.item_id == challenger_id
+        # P0-1：挑战者修改后必须真实排序第一 且 具备推荐资格（is_recommendable），
+        # 不能只检查 is_scorable，否则低完整度挑战者可能翻盘成「赢家」。
+        ok = top is not None and top.is_recommendable and top.item_id == challenger_id
         return ok, rescored
 
     def describe_outcome(rescored: list[Scored]) -> str:
@@ -909,6 +929,11 @@ def _scorable_only(scored: list[Scored]) -> list[Scored]:
     return [s for s in scored if s.is_scorable]
 
 
+def _recommendable_only(scored: list[Scored]) -> list[Scored]:
+    """P0-1：只看具备推荐资格（is_recommendable）的候选，已按排序规则排好。"""
+    return [s for s in scored if s.is_recommendable]
+
+
 def sensitivity(
     items: list[dict[str, Any]],
     weights: dict[str, Number],
@@ -918,19 +943,20 @@ def sensitivity(
 ) -> dict[str, Any]:
     """每个权重 ±25%，看第一名会不会换人。
 
-    可评分候选不足 2 个时不做扰动，返回「无法评估」，绝不输出「稳健」。
+    可推荐候选不足 2 个时不做扰动，返回「无法评估」，绝不输出「稳健」。
+    基线与每次扰动都只取可推荐候选（P0-1），不会在扰动中让低完整度候选翻盘成「第一名」。
     """
     shapes = shapes or {}
     baseline_scored = score_items(items, weights, directions, ranks, shapes)
-    baseline_scorable = _scorable_only(baseline_scored)
-    if len(baseline_scorable) < 2:
+    baseline_rec = _recommendable_only(baseline_scored)
+    if len(baseline_rec) < 2:
         return {
-            "baseline": baseline_scorable[0].item_id if baseline_scorable else None,
+            "baseline": baseline_rec[0].item_id if baseline_rec else None,
             "trials": 0,
             "flips": [],
             "verdict": "无法评估",
         }
-    baseline = baseline_scorable[0].item_id
+    baseline = baseline_rec[0].item_id
     trials = 0
     flips: list[str] = []
     for metric, original in weights.items():
@@ -938,7 +964,7 @@ def sensitivity(
             perturbed = dict(weights)
             perturbed[metric] = float(original) * factor
             trials += 1
-            scored = _scorable_only(score_items(items, perturbed, directions, ranks, shapes))
+            scored = _recommendable_only(score_items(items, perturbed, directions, ranks, shapes))
             top = scored[0].item_id if scored else None
             if top != baseline:
                 flips.append(f"{metric} ×{factor}")
@@ -980,13 +1006,15 @@ def evaluate(case_id: str, needs: dict[str, Any], items: list[dict[str, Any]]) -
         score_items(eligible, needs["weights"], needs["directions"], needs.get("ranks"), shapes)
         if eligible else []
     )
-    scorable = _scorable_only(accepted)
-    winner = scorable[0] if scorable else None
-    runner_up = scorable[1] if len(scorable) >= 2 else None
+    # P0-1：推荐赢家/第二名只从可推荐候选（完整度 >= 60%）里取；
+    # 有表现分但完整度不足的候选仍保留在 accepted 中展示，不进入反事实/敏感性。
+    recommendable = _recommendable_only(accepted)
+    winner = recommendable[0] if recommendable else None
+    runner_up = recommendable[1] if len(recommendable) >= 2 else None
     moves: list[Move] = []
     sens: dict[str, Any] = {}
-    # Python 与 JS 同一触发条件：可评分候选 >= 2 才运行反事实与敏感性
-    if len(scorable) >= 2:
+    # Python 与 JS 同一触发条件：可推荐候选 >= 2 才运行反事实与敏感性
+    if len(recommendable) >= 2:
         moves = counterfactual(
             eligible, winner, runner_up,
             needs["weights"], needs["directions"], needs.get("ranks"), shapes,

@@ -45,7 +45,8 @@ function summarize(out) {
         performance_score: s.performance_score, display_score: s.display_score,
         data_completeness: s.data_completeness, known_weight: s.known_weight,
         total_weight: s.total_weight, missing_metrics: s.missing_metrics,
-        is_data_incomplete: s.is_data_incomplete, is_scorable: s.is_scorable
+        is_data_incomplete: s.is_data_incomplete, is_scorable: s.is_scorable,
+        is_recommendable: s.is_recommendable
       };
     }),
     rejected: r.rejected.map(function (x) {

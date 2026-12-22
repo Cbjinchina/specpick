@@ -429,19 +429,23 @@ class MissingMetricTests(unittest.TestCase):
         self.assertEqual(a.missing_metrics, ["m2"])
         self.assertTrue(a.is_data_incomplete)
         self.assertTrue(a.is_scorable)
+        # P0-1：甲完整度 50%，可评分但不可推荐（低于 60% 门槛）
+        self.assertFalse(a.is_recommendable)
         # 乙：m1 0.5 + m2 0 = 0.5，完整；丙：m1 0 + m2 1 = 1.0，完整
         self.assertEqual(scored["乙"].total, 0.5)
         self.assertEqual(scored["乙"].performance_score, 0.25)
         self.assertEqual(scored["乙"].display_score, 25.0)
         self.assertEqual(scored["乙"].data_completeness, 1.0)
         self.assertFalse(scored["乙"].is_data_incomplete)
+        self.assertTrue(scored["乙"].is_recommendable)
         self.assertEqual(scored["丙"].total, 1.0)
         self.assertEqual(scored["丙"].performance_score, 0.5)
         self.assertEqual(scored["丙"].display_score, 50.0)
-        # 按表现得分排序：甲 1.0 > 丙 0.5 > 乙 0.25
+        self.assertTrue(scored["丙"].is_recommendable)
+        # 排序分三组：可推荐(丙 0.5 > 乙 0.25)在前，可评分但不足(甲)在后
         self.assertEqual([s.name for s in score_items(
             self.ITEMS, {"m1": 1, "m2": 1}, {"m1": "higher", "m2": "higher"})],
-            ["甲", "丙", "乙"])
+            ["丙", "乙", "甲"])
 
     def test_missing_key_equals_explicit_none(self):
         absent = [{"id": "A", "name": "甲", "price": 50, "m1": 30},
@@ -453,7 +457,8 @@ class MissingMetricTests(unittest.TestCase):
                               {"m1": "higher", "m2": "higher"})
             return [(s.item_id, s.total, s.parts, s.performance_score,
                      s.display_score, s.data_completeness, s.missing_metrics,
-                     s.is_data_incomplete, s.is_scorable) for s in out]
+                     s.is_data_incomplete, s.is_scorable, s.is_recommendable)
+                    for s in out]
         self.assertEqual(snap(absent), snap(explicit))
 
 
@@ -645,7 +650,8 @@ class CounterfactualVerificationTests(unittest.TestCase):
                 it[move.metric] = move.target
         rescored = score_items(trial, weights, directions, None, shapes)
         self.assertEqual(items, before)
-        self.assertTrue(rescored[0].is_scorable, move)
+        # P0-1：挑战者修改后必须可推荐且真实第一
+        self.assertTrue(rescored[0].is_recommendable, move)
         self.assertEqual(rescored[0].item_id, runner_id, move)
         return rescored
 
@@ -733,8 +739,8 @@ class CounterfactualVerificationTests(unittest.TestCase):
         self.assertEqual(rescored[0].item_id, "A")
 
     def test_missing_metric_and_incomplete_candidate(self):
-        # 甲完整、乙缺 m2（数据完整度低）、丙完整；按完整度/表现分排序后，
-        # 反事实必须在包含缺失候选的真实候选池里重新评分验证，并考虑完整度排序。
+        # 甲完整、乙缺 m2（完整度 50%）、丙完整。P0-1：乙可评分但不可推荐，
+        # 不能成为赢家，也不参与反事实；反事实只在可推荐候选（甲、丙）之间生成。
         items = [
             {"id": "甲", "name": "甲", "price": 50, "m1": 10, "m2": 10},
             {"id": "乙", "name": "乙", "price": 50, "m1": 10},
@@ -743,13 +749,47 @@ class CounterfactualVerificationTests(unittest.TestCase):
         weights = {"m1": 1, "m2": 1}
         dirs = {"m1": "higher", "m2": "higher"}
         scored, winner, runner, moves = self._solve(items, weights, dirs)
-        # 乙表现分 1.0、完整度 50%，数据不完整但表现分仍第一
-        self.assertEqual(winner.item_id, "乙")
-        self.assertTrue(winner.is_data_incomplete)
-        self.assertTrue(moves)
+        by_id = {s.item_id: s for s in scored}
+        # 乙表现分 1.0 但完整度 50%：可评分、数据不完整、不可推荐
+        self.assertEqual(by_id["乙"].performance_score, 1.0)
+        self.assertTrue(by_id["乙"].is_data_incomplete)
+        self.assertTrue(by_id["乙"].is_scorable)
+        self.assertFalse(by_id["乙"].is_recommendable)
+        # 赢家与第二名都只从可推荐候选（甲、丙）里取；二者同分 0.5，按 item_id 丙在前
+        self.assertEqual(winner.item_id, "丙")
+        self.assertTrue(winner.is_recommendable)
+        self.assertEqual(runner.item_id, "甲")
+        # 反事实仍在包含缺失候选的真实候选池里重评分，挑战者必须是可推荐候选
         for move in moves:
             self.assertIn(move.outcome, ("反超", "追平"))
             self._verify(items, weights, dirs, None, runner.item_id, move)
+
+    def test_below_threshold_runner_never_recommended_by_counterfactual(self):
+        # P0-1：低完整度候选（50%）即使表现分最高，也不能通过反事实被抬成赢家。
+        # 反事实的挑战者是第二名（可推荐），修改后必须仍可推荐并真实第一。
+        items = [
+            {"id": "甲", "name": "甲", "price": 50, "m1": 10, "m2": 10},
+            {"id": "乙", "name": "乙", "price": 50, "m1": 10},
+            {"id": "丙", "name": "丙", "price": 50, "m1": 0, "m2": 20},
+        ]
+        weights = {"m1": 1, "m2": 1}
+        dirs = {"m1": "higher", "m2": "higher"}
+        from specpick.engine import evaluate
+        res, errors = evaluate("t", {"title": "t", "budget": 100,
+                                     "weights": weights, "directions": dirs}, items)
+        self.assertEqual(errors, [])
+        # 赢家是甲/丙中的一个（同分按 item_id 丙在前），绝不可能是完整度 50% 的乙
+        self.assertIn(res.winner.item_id, ("甲", "丙"))
+        self.assertTrue(res.winner.is_recommendable)
+        # 每条反事实的目标应用后，挑战者仍可推荐且第一
+        for move in res.moves:
+            trial = [dict(it) for it in items]
+            for it in trial:
+                if str(it["id"]) == res.runner_up.item_id:
+                    it[move.metric] = move.target
+            rescored = score_items(trial, weights, dirs)
+            self.assertTrue(rescored[0].is_recommendable, move)
+            self.assertEqual(rescored[0].item_id, res.runner_up.item_id, move)
 
     def test_large_values_and_high_precision_quantization(self):
         # 两候选 span：A 的值在 MAX_ABS 附近，好点 up*10^4 超过 2^53，验证 BigInt/精确整数递增
@@ -885,6 +925,164 @@ class SensitivityAndDecideTests(unittest.TestCase):
             self.assertTrue(any("weights.m" in e for e in errs), (bad, errs))
 
 
+class RecommendationCompletenessTests(unittest.TestCase):
+    """P0-1：可评分(is_scorable)与可推荐(is_recommendable)分离；完整度 >= 60% 才可推荐。
+
+    说明：完整度分母 total_w 只含「当前候选池中实际可评分指标」的权重和，
+    即该指标至少有两个候选有值（target 型例外）。因此要构造低完整度候选，
+    必须让它缺的指标在另外两个候选里仍有值，否则该指标会变成全局不可评分、不进分母。
+    """
+
+    def _needs(self, weights, directions=None):
+        return {"title": "t", "budget": 100,
+                "weights": weights,
+                "directions": directions or {m: "higher" for m in weights}}
+
+    def test_nine_percent_completeness_cannot_win(self):
+        # 权重 m1:1, m2:10。A 只填 m1（完整度 1/11 ≈ 9%），m1 表现分为 1.0，仍不可推荐。
+        # B、C 填全，保证 m2 可评分。C 在 m2 上拿满分、综合表现分最高 → 赢家。
+        items = [
+            {"id": "A", "name": "稀疏", "price": 50, "m1": 100},
+            {"id": "B", "name": "完整B", "price": 50, "m1": 10, "m2": 100},
+            {"id": "C", "name": "完整C", "price": 50, "m1": 5, "m2": 200},
+        ]
+        weights = {"m1": 1, "m2": 10}
+        scored = {s.item_id: s for s in score_items(items, weights, self._needs(weights)["directions"])}
+        a = scored["A"]
+        self.assertEqual(a.performance_score, 1.0)
+        self.assertTrue(a.is_scorable)
+        self.assertFalse(a.is_recommendable)
+        self.assertLess(a.data_completeness, 0.1)
+        # 赢家从可推荐候选里取，是 C（综合表现分最高）
+        res, _ = evaluate("t", self._needs(weights), items)
+        self.assertEqual(res.winner.item_id, "C")
+        self.assertTrue(res.winner.is_recommendable)
+
+    def test_exactly_sixty_percent_is_recommendable(self):
+        # 权重 m1:3, m2:2。A 只填 m1（3/5 = 60%），恰好达标可推荐。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100},
+            {"id": "C", "name": "丙", "price": 50, "m1": 3, "m2": 200},
+        ]
+        weights = {"m1": 3, "m2": 2}
+        scored = {s.item_id: s for s in score_items(items, weights, self._needs(weights)["directions"])}
+        self.assertTrue(scored["A"].is_scorable)
+        self.assertTrue(scored["A"].is_recommendable)
+        self.assertAlmostEqual(scored["A"].data_completeness, 0.6, places=4)
+
+    def test_just_below_threshold_cannot_be_rounded_into_recommendation(self):
+        # 权重 m1:59, m2:41。A 只填 m1（59/100 = 59%），略低于 60%，不可推荐。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100},
+            {"id": "C", "name": "丙", "price": 50, "m1": 3, "m2": 200},
+        ]
+        weights = {"m1": 59, "m2": 41}
+        scored = {s.item_id: s for s in score_items(items, weights, self._needs(weights)["directions"])}
+        a = scored["A"]
+        self.assertTrue(a.is_scorable)
+        self.assertFalse(a.is_recommendable)
+        self.assertLess(a.data_completeness, 0.6)
+
+    def test_59_9999_not_rounded_into_sixty(self):
+        # 权重 m1:599999, m2:400001。A 完整度 599999/1000000 = 0.599999，
+        # 展示值 R4 = 0.6，但未舍入 < 0.6，仍不可推荐。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100},
+            {"id": "C", "name": "丙", "price": 50, "m1": 3, "m2": 200},
+        ]
+        weights = {"m1": 599999, "m2": 400001}
+        scored = {s.item_id: s for s in score_items(items, weights, self._needs(weights)["directions"])}
+        a = scored["A"]
+        self.assertTrue(a.is_scorable)
+        # 展示值 R4 会舍入到 0.6，但推荐资格用未舍入值，故不可推荐
+        self.assertEqual(a.data_completeness, 0.6)
+        self.assertFalse(a.is_recommendable)
+
+    def test_all_below_threshold_has_no_winner_or_derived_verdict(self):
+        # 4 个候选、4 个指标权重 1:1:1:1，每人填 2 缺 2、每个指标恰 2 人填：
+        # 每人完整度 2/4 = 50% < 60%，全部可评分但都不可推荐，无赢家、无派生结论。
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20},
+            {"id": "B", "name": "乙", "price": 50, "m3": 30, "m4": 40},
+            {"id": "C", "name": "丙", "price": 50, "m1": 5, "m3": 35},
+            {"id": "D", "name": "丁", "price": 50, "m2": 25, "m4": 45},
+        ]
+        weights = {"m1": 1, "m2": 1, "m3": 1, "m4": 1}
+        res, _ = evaluate("t", self._needs(weights), items)
+        self.assertIsNone(res.winner)
+        self.assertIsNone(res.runner_up)
+        self.assertEqual(res.moves, [])
+        self.assertEqual(res.sensitivity, {})
+        for s in res.accepted:
+            self.assertTrue(s.is_scorable)
+            self.assertFalse(s.is_recommendable)
+
+    def test_low_completeness_item_remains_visible_but_not_rejected(self):
+        items = [
+            {"id": "A", "name": "稀疏", "price": 50, "m1": 100},
+            {"id": "B", "name": "完整B", "price": 50, "m1": 10, "m2": 100},
+            {"id": "C", "name": "完整C", "price": 50, "m1": 5, "m2": 200},
+        ]
+        weights = {"m1": 1, "m2": 10}
+        res, _ = evaluate("t", self._needs(weights), items)
+        ids = {s.item_id: s for s in res.accepted}
+        self.assertIn("A", ids)
+        self.assertTrue(ids["A"].is_scorable)
+        self.assertFalse(ids["A"].is_recommendable)
+        self.assertEqual(ids["A"].missing_metrics, ["m2"])
+        self.assertEqual([r.item_id for r in res.rejected], [])
+
+    def test_single_recommendable_skips_counterfactual_sensitivity(self):
+        # 只有 C 完整可推荐；A、B 低完整度可评分但不可推荐 → 反事实/敏感性都不生成。
+        # m2 用 target 形状（一件有值即可比），确保即使只有 C 填 m2，它仍进完整度分母。
+        items = [
+            {"id": "A", "name": "稀疏A", "price": 50, "m1": 100},
+            {"id": "B", "name": "稀疏B", "price": 50, "m1": 90},
+            {"id": "C", "name": "完整C", "price": 50, "m1": 10, "m2": 100},
+        ]
+        weights = {"m1": 1, "m2": 10}
+        shapes = {"m2": {"shape": "target", "lo": 100, "hi": 100, "tol": 50}}
+        needs = {"title": "t", "budget": 100, "weights": weights,
+                 "directions": {"m1": "higher", "m2": "higher"}, "shapes": shapes}
+        res, _ = evaluate("t", needs, items)
+        self.assertEqual(res.winner.item_id, "C")
+        self.assertIsNone(res.runner_up)
+        self.assertEqual(res.moves, [])
+        self.assertEqual(res.sensitivity, {})
+
+    def test_complete_candidates_keep_existing_order(self):
+        # 完整候选（100%）的公式、同分规则与顺序不变
+        items = [
+            {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
+            {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200},
+        ]
+        weights = {"m1": 1, "m2": 1}
+        scored = score_items(items, weights, {"m1": "higher", "m2": "higher"})
+        for s in scored:
+            self.assertTrue(s.is_recommendable)
+            self.assertEqual(s.data_completeness, 1.0)
+        # 同分 0.5，item_id 排序：乙 在前
+        self.assertEqual([s.item_id for s in scored], ["B", "C"])
+
+    def test_globally_unscorable_metric_not_in_denominator(self):
+        # m3 只有一个候选有值（非 target）：全局不可评分，不进 total_w 分母
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20, "m3": 5},
+            {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 30},
+        ]
+        weights = {"m1": 1, "m2": 1, "m3": 1}
+        scored = {s.item_id: s for s in score_items(items, weights, self._needs(weights)["directions"])}
+        # m3 全局不可评分，total_weight 只含 m1+m2=2；甲乙都完整度 100%
+        self.assertEqual(scored["A"].total_weight, 2.0)
+        self.assertEqual(scored["B"].total_weight, 2.0)
+        self.assertTrue(scored["A"].is_recommendable)
+        self.assertTrue(scored["B"].is_recommendable)
+        self.assertNotIn("m3", scored["A"].missing_metrics)
+
+
 class ValidationBoundaryTests(unittest.TestCase):
     """P0.6-4：输入校验、in/not_in 类型与空白、非法数值、全角数字、原型链操作符。"""
 
@@ -946,10 +1144,10 @@ class ValidationBoundaryTests(unittest.TestCase):
         self.assertEqual(to_num("123"), 123.0)
 
     def test_all_unscorable_report_does_not_call_decisive_metrics_in_html(self):
-        # 静态检查网页逻辑：decisiveMetrics 在无赢家/可评分不足 2 时提前返回 null
+        # 静态检查网页逻辑：decisiveMetrics 在无赢家/可推荐不足 2 时提前返回 null
         from pathlib import Path
         html = (Path(__file__).resolve().parent.parent / "web" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("if(!r.winner || scorableCount < 2) return null;", html)
+        self.assertIn("if(!r.winner || recCount < 2) return null;", html)
 
 
 class ReportDisplayTests(unittest.TestCase):
@@ -964,20 +1162,40 @@ class ReportDisplayTests(unittest.TestCase):
         return res, render_decision(res)
 
     def test_incomplete_winner_gets_warning(self):
+        # P0-1：赢家完整度达到门槛但非 100%（66.7%）时，仍给「数据不完整」提示。
         res, text = self._render(
-            [{"id": "A", "name": "甲", "price": 50, "m1": 30},
-             {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100},
-             {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 200}],
-            {"m1": 1, "m2": 1},
+            [{"id": "A", "name": "甲", "price": 50, "m1": 30, "m2": 200},
+             {"id": "B", "name": "乙", "price": 50, "m1": 20, "m2": 100, "m3": 100},
+             {"id": "C", "name": "丙", "price": 50, "m1": 10, "m2": 50, "m3": 100}],
+            {"m1": 1, "m2": 1, "m3": 1},
         )
         self.assertEqual(res.winner.name, "甲")
         self.assertTrue(res.winner.is_data_incomplete)
+        self.assertTrue(res.winner.is_recommendable)
         self.assertIn("当前已知数据下领先，但数据不完整，结论需谨慎。", text)
         self.assertIn("表现得分", text)
         self.assertIn("数据完整度", text)
         self.assertIn("缺失指标", text)
         self.assertIn("数据不完整，结论需谨慎", text)
-        self.assertIn("50%", text)
+        self.assertIn("67%", text)
+
+    def test_below_threshold_has_no_winner(self):
+        # P0-1：所有候选都低于 60% 完整度门槛时，不产生推荐赢家，且明确说明原因。
+        res, text = self._render(
+            [{"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 20},
+             {"id": "B", "name": "乙", "price": 50, "m3": 30, "m4": 40},
+             {"id": "C", "name": "丙", "price": 50, "m1": 5, "m3": 35},
+             {"id": "D", "name": "丁", "price": 50, "m2": 25, "m4": 45}],
+            {"m1": 1, "m2": 1, "m3": 1, "m4": 1},
+        )
+        self.assertIsNone(res.winner)
+        self.assertIsNone(res.runner_up)
+        # 每个候选都可评分但都不可推荐，报告不得误写「全部无法评分」
+        for s in res.accepted:
+            self.assertTrue(s.is_scorable)
+            self.assertFalse(s.is_recommendable)
+        self.assertIn("数据完整度门槛", text)
+        self.assertNotIn("胜出（表现得分", text)
 
     def test_unscorable_item_shown_as_cannot_score(self):
         res, text = self._render(

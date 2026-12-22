@@ -2111,9 +2111,9 @@ function missingText(s){
 function decisiveMetrics(r){
   var ms = Object.keys(r.weights);
   if(ms.length < 2 || r.accepted.length < 2) return null;
-  // 全部候选都无法评分时没有赢家，不做「删项换冠军」分析
-  var scorableCount = r.accepted.filter(function(s){ return !!s.is_scorable; }).length;
-  if(!r.winner || scorableCount < 2) return null;
+  // P0-1：只有达到推荐门槛的候选参与「删项换冠军」分析；可推荐不足 2 个时不分析
+  var recCount = r.accepted.filter(function(s){ return !!s.is_recommendable; }).length;
+  if(!r.winner || recCount < 2) return null;
   var c = buildCase();
   var ids = {};
   r.accepted.forEach(function(s){ ids[s.item_id] = 1; });
@@ -2121,6 +2121,7 @@ function decisiveMetrics(r){
   var ranks = c.needs.ranks || {};
   function order(w){
     return Specpick.scoreItems(pool, w, r.directions, ranks, c.needs.shapes || {})
+      .filter(function(s){ return s.is_recommendable; })
       .map(function(s){ return s.item_id; });
   }
   var base = order(r.weights), flip = [], mute = [];
@@ -2169,8 +2170,15 @@ function renderReport(res){
     html += '<div class="hero"><div class="k">裁决</div><div class="name">没有候选通过硬约束</div>'+
       '<div class="small">这不是打分问题，是要求或候选需要放宽。下面逐条写了被淘汰的原因。</div></div>';
   }else if(!r.winner){
-    html += '<div class="hero"><div class="k">裁决</div><div class="name">没有可评分的候选</div>'+
-      '<div class="small">通过硬约束的候选都缺少可用于比较的数据，无法评分，不产生推荐赢家。</div></div>';
+    // P0-1：区分「全部无法评分」与「有分数但都低于 60% 门槛」
+    var anyScorable = r.accepted.some(function(s){ return !!s.is_scorable; });
+    if(anyScorable){
+      html += '<div class="hero"><div class="k">裁决</div><div class="name">没有符合推荐资格的候选</div>'+
+        '<div class="small">通过硬约束的候选都能算出表现得分，但没有候选达到 60% 数据完整度门槛，暂不产生推荐。请先补齐缺失指标。</div></div>';
+    }else{
+      html += '<div class="hero"><div class="k">裁决</div><div class="name">没有可评分的候选</div>'+
+        '<div class="small">通过硬约束的候选都缺少可用于比较的数据，无法评分，不产生推荐赢家。</div></div>';
+    }
   }else{
     var w = r.winner;
     html += '<div class="hero"><div class="k">按你写的标准，该选</div>'+
@@ -2186,9 +2194,11 @@ function renderReport(res){
     html += '<div class="sec">排名与得分</div>';
     r.accepted.forEach(function(s,i){
       var width = s.is_scorable ? Math.max(2, Math.round(s.performance_score * 100)) : 2;
-      var note = s.is_scorable
-        ? (s.is_data_incomplete ? '数据不完整，结论需谨慎' : '数据完整')
-        : '没有可评分数据，无法评分';
+      var note;
+      if(!s.is_scorable) note = '没有可评分数据，无法评分';
+      else if(!s.is_recommendable) note = '数据不足，不参与推荐';
+      else if(s.is_data_incomplete) note = '数据不完整，结论需谨慎';
+      else note = '数据完整';
       html += '<div class="rank"><div class="line"><span>'+(i+1)+'. '+esc(s.name)+
         ' <span class="badge">¥'+esc(s.price)+'</span></span><b>'+scoreText(s)+'</b></div>'+
         '<div class="small">数据完整度 '+pctText(s.data_completeness)+
@@ -2305,14 +2315,22 @@ function markdown(r){
     L.push('| --- | --- | --- | --- | --- | --- | --- | '+ms.map(function(){return '---';}).join(' | ')+' |');
     r.accepted.forEach(function(s,i){
       var score = s.is_scorable ? fmt(s.display_score) : '无法评分';
-      var warn = !s.is_scorable ? '无法评分' : (s.is_data_incomplete ? '数据不完整，结论需谨慎' : '无');
+      var warn;
+      if(!s.is_scorable) warn = '无法评分';
+      else if(!s.is_recommendable) warn = '数据不足，不参与推荐';
+      else warn = s.is_data_incomplete ? '数据不完整，结论需谨慎' : '无';
       L.push('| '+(i+1)+' | '+s.name+' | ¥'+s.price+' | **'+score+'** | '+pctText(s.data_completeness)+
         ' | '+missingText(s)+' | '+warn+' | '+
         ms.map(function(m){ return s.parts[m]==null ? '无数据' : fmt(s.parts[m]); }).join(' | ')+' |');
     });
     L.push('');
     if(!r.winner){
-      L = L.concat(['**结论**：没有候选能拿到正常表现得分，不产生推荐赢家。','']);
+      var anySc2 = r.accepted.some(function(s){ return !!s.is_scorable; });
+      if(anySc2){
+        L = L.concat(['**结论**：有候选可以计算表现得分，但没有候选达到 60% 数据完整度门槛，暂不产生推荐。请先补齐缺失指标。','']);
+      }else{
+        L = L.concat(['**结论**：没有候选能拿到正常表现得分，不产生推荐赢家。','']);
+      }
     }else{
       L = L.concat(['**结论**：'+r.winner.name+' 胜出（表现得分 '+fmt(r.winner.display_score)+
         '，数据完整度 '+pctText(r.winner.data_completeness)+'）。','']);
@@ -3438,7 +3456,13 @@ function aiFacts(r){
   if(!r.accepted.length){
     L.push('裁决：没有候选通过硬性要求。');
   }else if(!r.winner){
-    L.push('裁决：通过硬性要求的候选都缺少可评分数据，无法评分，不产生推荐赢家。');
+    // P0-1：区分「全部无法评分」与「有分数但都低于门槛」，AI 不得把低完整度候选说成赢家
+    var anySc3 = r.accepted.some(function(s){ return !!s.is_scorable; });
+    if(anySc3){
+      L.push('裁决：通过硬性要求的候选能算出表现得分，但没有候选达到 60% 数据完整度门槛，暂不产生推荐。请先补齐缺失指标。');
+    }else{
+      L.push('裁决：通过硬性要求的候选都缺少可评分数据，无法评分，不产生推荐赢家。');
+    }
   }else{
     L.push('裁决：该选 '+r.winner.name+'，表现得分 '+fmt(r.winner.display_score)+
       '（百分制），数据完整度 '+pctText(r.winner.data_completeness)+
@@ -3447,7 +3471,7 @@ function aiFacts(r){
     L.push('排名（分数已定，不得改）：'+r.accepted.map(function(s,i){
       return (i+1)+'. '+s.name+' 表现得分 '+(s.is_scorable ? fmt(s.display_score) : '无法评分')+
         '（完整度 '+pctText(s.data_completeness)+
-        (s.is_scorable ? (s.is_data_incomplete ? '，数据不完整' : '') : '，无可评分数据')+
+        (s.is_scorable ? (s.is_recommendable ? (s.is_data_incomplete ? '，数据不完整' : '') : '，数据不足不参与推荐') : '，无可评分数据')+
         '，缺失：'+missingText(s)+'） ¥'+s.price+
         '［'+ms.map(function(m){ return lab(m)+'='+(s.parts[m]==null?'无数据':fmt(s.parts[m])); }).join('，')+'］';
     }).join(' | '));
