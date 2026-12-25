@@ -366,57 +366,6 @@ header .authbar .who{font-size:12px;color:var(--muted);white-space:nowrap;
 .savebar{margin:0!important;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .savebar b{font-weight:600}
 
-/* ---------- 主视觉 banner ---------- */
-.hero-sec{max-width:1280px;margin:20px auto 0;padding:0 20px}
-.hero-inner{position:relative;overflow:hidden;border-radius:22px;padding:34px 36px;
-  display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:36px;align-items:center;
-  background:linear-gradient(135deg,#14664c 0%,#0c4a34 52%,#0a3d2c 100%);
-  box-shadow:var(--shadow-lg)}
-.hero-inner::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:
-    radial-gradient(620px 300px at 88% -10%,rgba(120,220,175,.28),transparent 68%),
-    radial-gradient(420px 260px at 4% 108%,rgba(255,255,255,.10),transparent 70%)}
-.hero-inner::after{content:"";position:absolute;right:-70px;top:-70px;width:300px;height:300px;
-  border-radius:50%;border:1px solid rgba(255,255,255,.11);pointer-events:none;
-  box-shadow:0 0 0 60px rgba(255,255,255,.035),0 0 0 120px rgba(255,255,255,.02)}
-.hero-copy{position:relative;z-index:1;min-width:0}
-.hero-kicker{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;
-  letter-spacing:.06em;color:#a9e2c4;background:rgba(255,255,255,.10);
-  border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:5px 12px;margin-bottom:16px}
-.hero-copy h1{font-size:33px;line-height:1.28;font-weight:700;letter-spacing:-.6px;
-  color:#fff;margin:0 0 14px}
-.hero-copy h1 em{font-style:normal;color:#8fe6b8;position:relative;white-space:nowrap}
-.hero-copy h1 em::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;
-  background:rgba(143,230,184,.22);border-radius:4px;z-index:-1}
-.hero-sub{font-size:14px;line-height:1.72;color:rgba(255,255,255,.78);
-  margin:0 0 22px;max-width:52ch}
-.hero-acts{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
-.hero-acts .primary{width:auto;min-height:46px;padding:0 24px;font-size:14.5px;font-weight:700;
-  background:#fff;color:#0d4b35;border:1px solid #fff;border-radius:11px;
-  box-shadow:0 8px 22px -10px rgba(0,0,0,.5)}
-.hero-acts .primary:hover{filter:brightness(.97)}
-.hero-acts .jump.ghost{background:rgba(255,255,255,.08);color:#fff;
-  border:1px solid rgba(255,255,255,.28);font-weight:600;font-size:13.5px;
-  padding:0 18px;min-height:46px;border-radius:11px}
-.hero-acts .jump.ghost:hover{background:rgba(255,255,255,.15)}
-.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:20px;
-  font-size:12px;color:rgba(255,255,255,.68)}
-.hero-meta i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.6}
-
-/* banner 右侧：四格说明 */
-.hero-side{position:relative;z-index:1;background:rgba(255,255,255,.075);
-  border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px 18px 8px;
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.hs-h{font-size:11.5px;font-weight:700;letter-spacing:.1em;color:#8fe6b8;
-  text-transform:uppercase;margin-bottom:12px}
-.hero-side ul{list-style:none;margin:0;padding:0}
-.hero-side li{display:flex;gap:11px;padding:9px 0;border-top:1px solid rgba(255,255,255,.09)}
-.hero-side li:first-child{border-top:0;padding-top:0}
-.hero-side li::before{content:"";flex:0 0 6px;width:6px;height:6px;border-radius:50%;
-  background:#8fe6b8;margin-top:8px}
-.hero-side li b{display:block;font-size:13.5px;color:#fff;font-weight:600;line-height:1.4}
-.hero-side li span{display:block;font-size:12px;color:rgba(255,255,255,.6);line-height:1.55;margin-top:2px}
-
 /* ---------- 新手引导条（降权） ---------- */
 .guide{max-width:1280px;margin:16px auto 0;padding:16px 20px;background:var(--card);
   border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -697,9 +646,6 @@ footer .mini{margin-top:4px}
 
 /* ---------- 响应式 ---------- */
 @media(max-width:1000px){
-  .hero-inner{grid-template-columns:1fr;gap:22px;padding:26px 24px}
-  .hero-copy h1{font-size:27px}
-  .hero-side{display:none}
   .tn-tabs{display:none}
   .wrap{grid-template-columns:1fr}
 }
@@ -711,13 +657,6 @@ footer .mini{margin-top:4px}
   header .authbar{width:100%}
   header .authbar .who{max-width:none;font-size:11.5px;flex:1 1 auto}
   .savebar{font-size:11px;opacity:.85}
-  .hero-sec{margin-top:12px;padding:0 14px}
-  .hero-inner{padding:22px 18px;border-radius:18px}
-  .hero-copy h1{font-size:23px;letter-spacing:-.4px}
-  .hero-sub{font-size:13px;margin-bottom:18px}
-  .hero-acts{gap:9px}
-  .hero-acts .primary,.hero-acts .jump.ghost{width:100%;justify-content:center}
-  .hero-meta{margin-top:16px;font-size:11.5px}
   .guide{margin:12px 14px 0;padding:14px}
   .wrap{padding:14px 14px 0}
   .card{padding:16px;border-radius:14px}
@@ -753,6 +692,96 @@ footer .mini{margin-top:4px}
   .rank .bar i{background:#555!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 
+/* 商品采集与桌面工作区 */
+html,body{overflow-x:clip}
+html{scroll-padding-top:80px}
+[hidden]{display:none!important}
+.desk{max-width:1280px;margin:20px auto 0;padding:0 20px}
+.capture{border-radius:18px;border:1px solid var(--line);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.capture-top{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:20px 26px;
+  background:radial-gradient(ellipse at 82% -100%,#327e64 0%,transparent 72%),linear-gradient(100deg,#104d3d,#0a382f);color:white}
+.capture-top h1{font-size:23px;letter-spacing:.02em;margin:0;line-height:1.35;color:#fff}
+.capture-top p{font-size:13px;margin:4px 0 0;color:#c4e2d4}
+.actions,.modes,.capture-line,.quick-models,.draft-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.actions button{background:#ffffff12;color:white;border:1px solid #ffffff47;padding:6px 12px;min-height:34px;font-size:13px}
+.actions button:hover{background:#ffffff26}
+.sources{padding:0 26px 18px}
+.modes{gap:24px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.modes button,.quick-models button{background:transparent;color:var(--muted);border:none;border-radius:0;box-shadow:none;padding:0}
+.modes button{position:relative;font-size:14px;min-height:48px;padding:0 4px;font-weight:600}
+.modes button[aria-pressed=true],.modes button:hover{color:var(--accent)}
+.modes button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:2px;background:var(--accent)}
+.capture-line input:not([type=file]){flex:1 1 160px;min-width:0;width:auto}
+.capture-line select{width:auto;max-width:100%}
+.capture-line{margin-top:10px}
+.capture-line label{font-size:14px}
+.capture-line button.primary,.desk-btn{width:auto;font-size:14px;min-height:42px;padding:9px 20px;border-radius:10px}
+.capture-line button:disabled{opacity:.55;cursor:wait}
+.capture-line+ .small,#ocrInfo,#mirrorBar{margin:8px 0}
+.file-label{position:relative;overflow:hidden;display:inline-flex;align-items:center;cursor:pointer;padding:8px 14px;color:var(--accent);background:var(--accent-bg);border-radius:9px;font-size:14px}
+.file-label:focus-within{outline:2px solid var(--accent)}
+.file-label input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.quick-models{margin-top:11px;font-size:12px;color:var(--muted)}
+.quick-models button{font-size:12px;color:var(--accent);min-height:26px;border-radius:7px;background:var(--accent-bg);padding:4px 10px}
+.quick-models span{margin-left:auto}
+.quick-models button:hover,.desk-btn:hover{filter:brightness(.94)}
+#matches{display:flex;flex-wrap:wrap;gap:8px}
+#matches:not(:empty),#pasteNote:not(:empty),#draftError:not(:empty){margin-top:12px}
+#pasteNote,#draftError{font-size:13px;overflow-wrap:anywhere;color:var(--accent)}
+#draftError,#pasteNote.warn,.capture .review-warn{color:var(--warn)}
+#shotPreview{width:100%;max-height:250px;object-fit:contain;display:block;background:var(--bg);border-radius:10px}
+#draft{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+#draftBudget{width:156px}
+#draftRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));gap:12px;margin:14px 0;align-items:start}
+.draft-item{min-width:0;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.draft-item .name-price{display:grid;grid-template-columns:auto 1fr minmax(96px,26%);gap:8px;align-items:center}
+.draft-item input[type=checkbox]{accent-color:var(--accent);height:18px;width:18px;min-height:0}
+.draft-item .spec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}
+.draft-item label{font-size:12px;color:var(--muted);display:block;overflow-wrap:anywhere}
+.draft-item input{font-size:14px;min-width:0;padding:7px 9px;min-height:36px}
+.draft-item [data-k="price"]:placeholder-shown,.item .i-price[aria-invalid=true]{border:1px solid var(--warn);background:var(--warn-bg)}
+.draft-item details{margin:7px 0 0}
+.draft-item pre{max-height:170px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.origin,.origin a,.sources a{color:var(--accent);font-size:12px;overflow-wrap:anywhere}
+.origin{margin:7px 0 2px}
+.desk-btn{background:var(--accent);color:var(--card);border:0;flex-shrink:0;min-height:36px;padding:6px 13px}
+.desk-btn kbd{font:12px inherit;opacity:.8;margin-left:6px}
+#reportCard .report-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.report-head h2{margin:0}
+@media screen and (min-width:1001px){
+  .wrap>.col:last-child{position:sticky;top:80px;max-height:calc(100dvh - 96px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  #reportCard .report-head{position:sticky;top:-20px;background:var(--card);padding:10px 0;z-index:8;margin-top:-10px}
+  .wrap>.col:last-child #reportCard{overflow:visible}
+  .wrap>.col:last-child{scroll-padding-block:12px}
+}
+@media screen and (max-width:1000px){
+  .desk-btn kbd{display:none}
+  .tn-tabs{display:none}
+}
+@media screen and (max-width:640px){
+  html{scroll-padding-top:8px}
+  .desk{margin-top:4px;padding:0 12px}
+  .capture-top{padding:15px;gap:8px;align-items:start}
+  .capture-top p{font-size:12px;max-width:24em}
+  .capture-top h1{font-size:19px}
+  .actions{gap:5px;flex:0 0 auto;flex-direction:column}
+  .actions button{font-size:11px;min-height:28px;padding:4px 7px}
+  .sources{padding:0 13px 14px}
+  .modes{justify-content:space-between;gap:4px;margin-bottom:12px}
+  .modes button{min-height:43px;font-size:13px;padding:0}
+  .capture-line{gap:7px}
+  .capture-line button.primary{padding:7px 10px}
+  .capture-line input:not([type=file]){flex-basis:110px}
+  .quick-models{gap:6px}
+  .quick-models span{width:100%}
+  .quick-models button{padding:4px 7px}
+  .draft-item{padding:10px}
+  .draft-item .name-price{grid-template-columns:auto minmax(0,1fr)}
+  .draft-item [data-k=price]{grid-column:2}
+  .draft-item .spec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tn-acct:has(.authbar.hidden){width:auto;align-items:end;margin-left:auto}
+}
+@media print{.desk,.desk-btn,.report-head button{display:none!important}}
 </style>
 </head>
 <body>
@@ -763,6 +792,7 @@ footer .mini{margin-top:4px}
       <span class="logo-txt"><b>拾物</b><i>specpick</i></span>
     </a>
     <nav class="tn-tabs" aria-label="跳到表单各步">
+      <a href="#top">添加商品</a>
       <a href="#step1">① 买什么</a>
       <a href="#step2">② 在意什么</a>
       <a href="#step3">③ 硬要求</a>
@@ -781,45 +811,91 @@ footer .mini{margin-top:4px}
   </div>
 </header>
 
-<div id="mirrorBar" class="mirror" style="display:none">
-  <b>你打开的是只读镜像（GitHub Pages），这张页面不能识图。</b><br>
-  想用「粘截图 → 自动填表」，请换这个地址：
-  <a href="https://specpick.app.workbuddy.host/?sharecode=W66PR2KXCD">specpick.app.workbuddy.host/?sharecode=W66PR2KXCD</a><br>
-  如果你只是想手动填表做对比，这个页面也能正常用。
-</div>
-
-<section class="hero-sec" id="top">
-  <div class="hero-inner">
-    <div class="hero-copy">
-      <span class="hero-kicker">同一套算法 · 网页版与命令行版可交叉校验</span>
-      <h1>别在两百个商品里翻。<br>说清你在意什么，<em>算给你看</em>。</h1>
-      <p class="hero-sub">把正在看的几件填进来，写清预算和你在意的条件 —— 直接给你三件事：<b>谁该买</b>、<b>别人为什么输</b>、<b>第二名差多少能翻盘</b>。不知道比什么，可以让 AI 先起一套比较项。所有分数由规则算出，模型不参与打分。</p>
-      <div class="hero-acts">
-        <button class="primary" id="btnDemo">开始一步步指引</button>
-        <label class="jump ghost" for="visionFile" id="btnJumpVision">有截图？传图自动填表</label>
-      </div>
-      <div class="hero-meta">
-        <span>手机 / 电脑都能用</span><i></i><span>不用装软件</span><i></i><span>手填数据默认存本机</span><i></i><span>AI 功能需联网登录</span>
+<section class="desk" id="top" aria-label="采集商品资料">
+  <div class="capture" id="pasteCard">
+    <div class="capture-top">
+      <div><h1>添加对比商品</h1><p>核对参数和到手价，再按你的预算和偏好比较。</p></div>
+      <div class="actions">
+        <button type="button" id="btnHelp">使用说明</button>
+        <button type="button" id="btnDemo">分步指引 ↗</button>
       </div>
     </div>
-    <aside class="hero-side">
-      <div class="hs-h">它到底会告诉你什么</div>
-      <ul>
-        <li><div><b>谁该赢</b><span>按你给的权重算表现得分，不打感情分</span></div></li>
-        <li><div><b>别人输在哪</b><span>逐条列出被硬要求淘汰的理由</span></div></li>
-        <li><div><b>差多少能翻盘</b><span>只改一个条件的最小路径</span></div></li>
-        <li><div><b>结论稳不稳</b><span>权重上下浮动 25% 重算，看是否翻转</span></div></li>
-      </ul>
-    </aside>
+    <div class="sources">
+      <div class="modes" role="group" aria-label="选择资料来源">
+        <button type="button" data-panel="model" aria-pressed="true">查型号</button>
+        <button type="button" data-panel="page" aria-pressed="false">商品链接</button>
+        <button type="button" data-panel="paste" aria-pressed="false">粘贴文字</button>
+        <button type="button" data-panel="image" aria-pressed="false">读截图</button>
+      </div>
+      <div id="modelPanel">
+        <form class="capture-line" id="searchForm">
+          <input id="modelQuery" aria-label="搜索手机型号" type="search" maxlength="100" placeholder="输入型号，如 红米 K70 至尊版" autocomplete="off">
+          <button class="primary" type="submit">查找型号</button>
+        </form>
+        <div class="quick-models">试试 <button data-q="红米 K70">红米 K70</button>
+          <button data-q="iPhone 16">iPhone 16</button><button data-q="小米 15">小米 15</button>
+          <span>本机搜索 · 选中型号后从 jsDelivr 或 GitHub 读取第三方规格</span></div>
+        <div id="matches" aria-live="polite"></div>
+      </div>
+      <div id="pagePanel" hidden>
+        <form class="capture-line" id="linkForm">
+          <input id="productLink" type="url" placeholder="粘贴公开的 https:// 商品页链接" aria-label="商品页地址" required>
+          <button class="primary" type="submit">读取商品页</button>
+        </form>
+        <div class="small">会直接访问该网址，不带账号信息。请勿粘贴带登录凭据的链接。若站点禁止跨域读取，可粘贴商品文字，或载入保存的 HTML / JSON 文件。</div>
+        <label class="file-label">读取本地商品页<input id="pageFile" type="file" accept=".html,.htm,.json"></label>
+      </div>
+      <div id="imagePanel" hidden>
+        <div class="capture-line">
+          <label class="file-label">选择本机截图<input type="file" id="localShot" accept="image/png,image/jpeg,image/webp"></label>
+          <button id="readShot" class="primary" disabled>在本机识别</button>
+        </div>
+        <p id="ocrInfo" class="small"></p>
+        <img id="shotPreview" alt="待识别的截图" hidden>
+        <div id="mirrorBar" style="display:none" class="small">当前版本使用本机识别。需要云端 AI 识图时可前往
+          <a href="https://specpick.app.workbuddy.host/?sharecode=W66PR2KXCD" target="_blank" rel="noopener noreferrer">正式应用</a>，需联网及手机号登录。</div>
+        <div id="visionCard" style="display:none">
+          <div class="small">也可以选择云端 AI 识图。需登录，选择的图片会发送给云端模型。</div>
+          <div class="pickwrap">
+            <button class="mini" id="btnVisionPick">云端 AI 识图</button>
+            <input type="file" id="visionFile" accept="image/*" class="filegrab" aria-label="选择图片发送至云端识别">
+          </div>
+          <button class="mini" id="btnVisionDemo">云端示例图</button>
+          <div class="small" id="visionNote" role="status"></div>
+        </div>
+      </div>
+      <div id="pastePanel" hidden>
+        <textarea id="pasteText" rows="4" aria-label="商品文字" placeholder="粘贴商品列表，或从截图中复制文字。每件商品从名称开始，参数可分行。&#10;例如 轻享手机 12+256 5500mAh 120Hz 价格 2399 元"></textarea>
+        <div class="capture-line"><button class="primary" id="btnPasteGo">提取参数</button>
+          <button class="mini" id="btnPasteSample">试用两件示例</button>
+          <button class="mini" id="btnPasteClear">清空文字</button>
+          <span class="small">文字在本机解析，粘贴后自动预览</span></div>
+      </div>
+      <div id="pasteNote" role="status" aria-live="polite"></div>
+      <div id="draft" hidden>
+        <div class="draft-title"><b id="draftCount"></b><span class="small">勾选要比较的商品，可直接修改数值。未确认的内容只保留在当前页面。</span></div>
+        <div class="capture-line">
+          <select id="importMode" aria-label="导入方式">
+            <option value="new">新建对比，使用识别到的指标</option>
+            <option value="append">追加到当前对比，沿用现有指标</option>
+          </select>
+          <label id="draftBudgetLabel">预算 ¥ <input id="draftBudget" inputmode="decimal" placeholder="填写实际预算"></label>
+        </div>
+        <div id="draftRows"></div>
+        <div class="capture-line"><button class="primary" id="acceptRows">确认加入</button>
+          <button class="mini" id="clearRows">清除预览</button><span class="small" id="modeHint"></span></div>
+        <div id="draftError" role="alert"></div>
+      </div>
+    </div>
   </div>
 </section>
 
-<div id="guide" class="guide">
+<div id="guide" class="guide hidden">
   <div class="guide-head">
     <div>
       <span class="guide-kicker">第一次用</span>
       <div class="guide-title">跟着走一遍，1 分钟就能出第一份报告</div>
-      <div class="guide-sub">点上面的「开始一步步指引」，页面会跳到该点的地方，用<b>绿框</b>圈出来、标上序号，底部一行一行告诉你该干什么。</div>
+      <div class="guide-sub">点上面的「分步指引」，页面会跳到该点的地方，用<b>绿框</b>圈出来、标上序号，底部一行一行告诉你该干什么。</div>
     </div>
     <button class="mini" id="btnGuideHide">收起</button>
   </div>
@@ -833,10 +909,10 @@ footer .mini{margin-top:4px}
     <ul class="plain">
       <li><strong>在哪里填我要对比的物品？</strong>往下找到「4 正在看的几个候选」，一个白框 = 一件商品，点「+ 添加一个候选」加更多。</li>
       <li><strong>能对比电脑吗？</strong>能。最上面的下拉框里就有「笔记本电脑 · 通勤办公」这个现成案例。</li>
-      <li><strong>能丢张截图让 AI 自动对比吗？</strong>能识别，但只识别「名称 + 参数 + 价格」：点「拍照 / 从相册选图」，或在电脑上直接 <b>Ctrl+V</b> 粘贴截图。模型不打分、不排序、不推荐，数字仍要你核对，结论由纯规则算。</li>
+      <li><strong>能丢张截图让 AI 自动对比吗？</strong>能识别，但只识别「名称 + 参数 + 价格」：选「读截图」或按 <b>Ctrl+V</b>，再点「在本机识别」。也可在正式应用选择云端 AI 识图。模型不打分、不排序、不推荐，数字仍要你核对，结论由纯规则算。</li>
       <li><strong>不知道该比什么？</strong>在「1 你要买什么」里写一句要买的东西（比如「27 寸显示器」），点「✦ AI 定比较项」。它会给你 3–6 个能算的比较项、各自的权重和比法，以及该卡死的条件；你可以整套用、只补缺的，或者换一套。它只给方法，不写型号和价格，也不替你选。</li>
       <li><strong>「让 AI 说说」会不会改结论？</strong>不会。谁赢、分数、价格都是规则算好的，AI 只把它们改写成一段人话，不允许换冠军或补事实。数字以报告为准；报告一重算，旧解释就收起。写完还能接着追问一句（「B 差在哪」「要是我更在意续航呢」），回答同样只许引用这份报告里的数字。要联网，本地文件和 GitHub Pages 那份没有这个按钮。</li>
-      <li><strong>填的东西会上传吗？</strong>你手填的表单只存在这台设备的浏览器里，刷新自动恢复，不上传。只有你用 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
+      <li><strong>填的东西会上传吗？</strong>手动表单默认保存在本机。本机识图不上传图片，普通版需下载识别组件。点击读取型号或链接会访问 jsDelivr、GitHub 或商品网站。使用云端 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
       <li><strong>换手机怎么办？</strong>点「导出备份」存一个 .json，新设备点「导入备份」。</li>
       <li><strong>买完以后，能回头看当时判断准不准吗？</strong>能。报告下面那张「5 买后回访」记三条：会不会再买、每周真用几次、一句教训。攒几条会自动算出「重来还会买」的比例，并把基本没用的东西点出来；命令行版用 <code>python -m specpick review</code> 得到同一份复盘。</li>
       <li><strong>手机上报告在哪？</strong>在表单下方，往下划就能看到；回访卡就在报告下面。</li>
@@ -954,45 +1030,12 @@ footer .mini{margin-top:4px}
       </div>
         </div>
     </div>
-    <div class="card optional" id="visionCard" style="display:none">
-      <h2><span class="n">📷</span> 有截图？直接粘进来，我来读</h2>
-      <div class="tip">
-        <b>电脑</b>：截图后按 <b>Ctrl+V</b>（Mac ⌘V）粘在本页面任意位置，或把图片拖进来。<br>
-        <b>手机</b>：点下面的按钮，拍照或从相册选一张。<br>
-        <b>可以连着传好几张</b>：第一张进来后按钮会变成「再加一张图」，每张都<b>往后加、不覆盖</b>前面的，名称和价格重复的自动跳过。<br>
-        读完自动填表，<b>你不用申请任何 Key</b>。只读名称和参数，<b>不打分、不排序、不推荐</b>；图片只用于这次识别，不会被存成商品库。
-      </div>
-      <div class="pickwrap">
-        <button type="button" class="primary" id="btnVisionPick">拍照 / 从相册选图</button>
-        <input type="file" id="visionFile" accept="image/*" class="filegrab" aria-label="拍照或从相册选图">
-      </div>
-      <div class="tip" style="margin:8px 0 10px">选完大约 10–30 秒出结果，能一次读出整屏商品；多张图可以一张张接着传。<br>
-        还没设比较项时，它会顺手从图里归纳几项规格并按它们填好，省得你从空白开始想。</div>
-      <div class="toolbar">
-        <button class="mini" id="btnVisionDemo">没有截图？用示例图试一下</button>
-      </div>
-      <div class="tip" id="visionNote" style="margin:10px 0 0"></div>
-    </div>
-
-    <div class="card optional" id="pasteCard">
-      <h2><span class="n">＋</span> 只有文字？粘文字也能填（备用）</h2>
-      <div class="tip">
-        手机相册打开截图 → 长按「提取文字」→ 全选复制 → 粘到下面，<b>一粘就自动填</b>。<br>
-        这条路<b>不需要联网</b>，识图连不上时用它；名称和价格我来配对，认不出的留空让你核对，不瞎猜。
-      </div>
-      <textarea id="pasteText" rows="4" aria-label="把截图里复制出来的文字粘到这里" style="min-height:104px" placeholder="把从截图里复制出来的文字整段粘进来（Ctrl+V），例如：&#10;七彩虹 5060 Ultra W OC 8G&#10;¥4799"></textarea>
-      <div class="toolbar">
-        <button class="mini" id="btnPasteGo">识别并填入</button>
-        <button class="mini" id="btnPasteClear">清空</button>
-      </div>
-      <div class="tip" id="pasteNote" style="margin:10px 0 0"></div>
-    </div>
 
   </div>
 
   <div class="col">
     <div class="card" id="reportCard">
-      <h2 style="margin-bottom:6px">裁决报告</h2>
+      <div class="report-head"><h2>裁决报告</h2><button class="desk-btn" id="btnDeskRun">重新计算 <kbd>Ctrl ↵</kbd></button></div>
       <div class="stale hidden" id="staleBar" role="status" aria-live="polite">
         <span class="st-txt">表单改过了，下面还是上一次的结论</span>
         <button class="mini" id="btnRestale">按新数据重算</button>
@@ -1122,9 +1165,9 @@ footer .mini{margin-top:4px}
 <footer>
   specpick 网页版 · 与命令行版是同一套算法的两个实现，结果可交叉校验。
   手动填写的对比数据默认只存在这台浏览器、不上传；使用 AI 功能（识图 / 起手 / 拆规则 / 解读）时，当次所需内容会发送到云端，且需联网和手机号验证码登录。
-  不用自备模型 API Key、不抓商品；换设备时用「导出备份 / 导入备份」搬走。
+  无需自备模型 API Key。读取型号和商品链接会访问外部站点，本机识图不上传截图。换设备时用「导出备份 / 导入备份」搬走。
   <div style="margin-top:10px"><button class="mini" id="btnGuideOpen">显示 3 步新手引导</button></div>
-  <p class="sub" id="buildTag">v2026.11.27 11:30 · 价格可以按点券填（1 元 = 10 点券，自动折算）；识图不会再把读不到的项塞进比较表</p>
+  <p class="sub" id="buildTag">型号索引来自 <a href="https://github.com/bytecharts/device_specs_gsmarena" target="_blank" rel="noopener noreferrer">bytecharts / GSMArena 资料快照</a>，请核对地区、版本和实际到手价。</p>
 </footer>
 
 <div id="coach" class="coach hidden" role="dialog" aria-live="polite" aria-label="分步指引">
@@ -1162,198 +1205,1317 @@ footer .mini{margin-top:4px}
 <!-- 云端识图（免密钥）。SDK 改成运行时异步加载：外链一旦卡住，
      同步脚本会把整页 JS 堵死（连生成报告都点不动），这是必须避免的 -->
 <script>
-/* 从「截图里复制出来的文字」里把候选商品还原成结构化数据。
- *
- * 为什么不做图片识别：手机端装不了任何东西，也不可能要求顾客有 API Key。
- * 所以分工是——手机系统负责「看字」（相册长按 / 微信长按 → 提取文字），
- * 这里负责「把字变成表」：拆出名称、价格，以及能确定归属的数字。
- *
- * 纯函数、不联网、不猜：认不出就留空，宁缺勿错。
- * 浏览器和 Node 都能跑，便于测试与 CI。
- */
+/* 本机解析商品卡文字。保留原文供核对，不用型号或销量补价格。 */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.PasteParser = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  // 店铺、销量、促销等：对比较没有价值，直接丢掉
-  var NOISE = /(人付款|已付款|人已购|已售|月销|销量|条评价|评价|好评|问大家|包邮|分期|免息|优惠|领券|券后|满减|直降|秒杀|广告|旗舰店|专营店|专卖店|自营|配送|现货|以旧换新|价保|保障|服务|促销|限时|折|加购|对比|关注|收藏|进店|店铺|补贴|百亿|国家补贴|支持|赠|晒图|视频|图集)/;
-  // 页面导航、筛选栏一类的固定文字
-  var HEADER = /^(综合|销量|价格|全部|京东|淘宝|天猫|拼多多|搜索|筛选|排序|结果|商品|店铺|首页|我的|购物车|共\s*\d+\s*件?|下一页|上一页|返回|客服|分享|加入购物车|立即购买|店铺关注|自营|新品|配送至)/;
-
-  function clean(s) {
-    return String(s)
-      .replace(/[\u00a0\u3000]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  // 单位固定。只把可直接比较的数值作为评分项。屏幕大小、存储版本需用户自行取舍。
+  const METRICS = {
+    ram_gb: ['运行内存 GB', 2], storage_gb: ['存储 GB', 2], battery_mah: ['电池容量 mAh', 3],
+    charge_w: ['有线充电 W', 2], refresh_hz: ['刷新率 Hz', 2], weight_g: ['重量 g', 2, 'lower'],
+    screen_inch: ['屏幕尺寸 英寸', 0], battery_h: ['续航 小时', 3],
+    vram_gb: ['显存 GB', 3], fan_count: ['风扇数量', 0], chipset: ['芯片', 0, 'text']
+  };
+  function fieldsFor(rows) {
+    return Object.entries(METRICS).filter(([k]) => rows.some(r => r.specs[k] != null ||
+      (r.variants?.length && ['ram_gb','storage_gb'].includes(k))))
+      .map(([key,[label,weight,dir]]) => ({key,label,weight,shape:'span',
+        direction: dir === 'lower' ? 'lower' : 'higher', type: dir === 'text' ? 'text' : 'number'}));
   }
 
-  // 只看「这一行是不是一个价格」，避免把型号 5060 当价格
+  const tidy = v => String(v ?? '').normalize('NFKC').replace(/[ \t]+/g,' ').trim();
+  function extract(text) {
+    const s = tidy(text);
+    const specs = {}, warnings = [];
+    function take(key, re, min, max, convert) {
+      const vals = new Set();
+      for (const m of s.matchAll(re)) {
+        const n = convert ? convert(m) : Number(m[1]);
+        if (n >= min && n <= max) vals.add(n);
+      }
+      if (vals.size === 1) specs[key] = [...vals][0];
+      if (vals.size > 1) warnings.push(METRICS[key][0] + ' 有多种数值，请确认版本');
+    }
+    take('battery_mah', /([\d,.]+)\s*(?:mAh\b|毫安时)/gi, 100,100000,m=>Number(m[1].replace(/,(?=\d{3}$)/,'')));
+    take('refresh_hz', /(\d{2,3})\s*(?:Hz\b|赫兹)/gi, 24, 999);
+    take('weight_g', /(?:^|[^\w.+])(\d+(?:\.\d+)?)\s*(kg\b|千克|公斤|克|g\b)(?!\s*(?:\+|内存|显存|存储|硬盘|RAM|DDR|GDDR|版))/g, 1,50000,
+      m=>m[2]==='g' && +m[1]<=5 ? NaN : Math.round(Number(m[1])* (/kg|千克|公斤/.test(m[2]) ? 1000000 : 1000))/1000);
+    take('screen_inch', /(\d+(?:\.\d+)?)\s*(?:英?寸|inch(?:es)?\b)/gi, 1, 150);
+    take('battery_h', /(?:续航|使用时间|电池寿命)\s*[:约]?\s*(\d+(?:\.\d+)?)\s*(?:小时|h\b)/gi, 0.1,500);
+    take('fan_count', /([1-9])\s*(?:个)?风?扇/g, 1, 9);
+    const wired = s.replace(/无线(?:快充|充电)?\s*:?\s*\d+\s*W/gi,' ')
+      .replace(/\d+\s*W\s*(?:磁吸)?(?:无线|wireless)/gi,' ');
+    if (!/电源|整机功耗|TDP|显卡|RTX|GTX/i.test(wired)) {
+      const watts = new Set([...wired.matchAll(/(?:^|[^\w.])(\d{1,3})\s*(?:W\b|瓦)/gi)].map(m=>+m[1]).filter(n=>n>0));
+      if(watts.size===1) specs.charge_w = [...watts][0];
+      if(watts.size>1) warnings.push('充电功率有多种数值，请确认有线功率');
+    }
+    // 12+256、12 GB + 1 TB、16GB RAM。不能把 5G 网络、显存或型号当作机身容量。
+    const pairs = /(?:^|[^\d.])(\d{1,2})\s*(?:GB?)?\s*\+\s*(\d{1,4})\s*(TB?|GB?)?(?![\dA-Za-z])/gi;
+    const video = /显卡|显存|GDDR|RTX\s*\d|GTX\s*\d/i.test(s);
+    if(video) take('vram_gb', /(?:^|\D)(\d{1,2})\s*G(?:B)?\b/gi, 2, 96);
+    const memory = [...s.matchAll(pairs)].map(m => m[1]+'GB RAM '+m[2]+(m[3]||'GB')+' ROM').join(' ');
+    const t = s + ' ' + memory;
+    function memoryValue(key, prefix, suffix, low, high) {
+      const re = new RegExp('(?:'+prefix+')\\s*:?\\s*(\\d{1,4})\\s*([GT])B?|(?:^|[^\\d.])(\\d{1,4})\\s*([GT])B?\\s*(?:'+suffix+')','gi');
+      const vals = new Set([...t.matchAll(re)].map(m=>+(m[1]||m[3])*(/T/i.test(m[2]||m[4])?1024:1))
+        .filter(n=>n>=low && n<=high));
+      if(vals.size===1) specs[key]=[...vals][0];
+      if(vals.size>1) warnings.push(METRICS[key][0]+' 有多个版本');
+    }
+    memoryValue('ram_gb','运行内存|运存|(?<!机身)内存|RAM','RAM|运行内存|运存|内存|LPDDR',1,512);
+    memoryValue('storage_gb','存储(?:容量)?|机身内存|硬盘|ROM|SSD','ROM|存储|SSD|硬盘',16,16384);
+    if(!video && !memory && !/RAM|运存|内存/i.test(s)){
+      take('ram_gb', /(?:^|[^\d.])(\d{1,2})\s*GB\b/gi, 2, 48);
+      take('storage_gb', /(?:^|[^\d.])(\d{1,4})\s*([Gg][Bb]|[Tt][Bb]|G|T)\b/g, 64,16384,m=>+m[1]*(/^[Tt]/.test(m[2])?1024:1));
+    }
+    const chip = s.match(/(?:骁龙|天玑|麒麟|Snapdragon|Dimensity)\s*\d+[a-z]?(?:\s*(?:Gen\s*\d+|至尊版|Elite|\+))?/i);
+    if(chip) specs.chipset = chip[0];
+    return {specs,warnings};
+  }
+
+  function metric(field) {
+    const label = String(field.label || field.key);
+    const aliases = [
+      [/显存|vram/i,'vram_gb'], [/存储|硬盘|机身内存|SSD|ROM/i,'storage_gb'],
+      [/运存|内存|RAM/i,'ram_gb'], [/电池容量|mAh|毫安时/i,'battery_mah'],
+      [/续航|battery_h/i,'battery_h'], [/刷新率|refresh_hz/i,'refresh_hz'],
+      [/有线充电|^快充|^充电功率|charge_w/i,'charge_w'], [/重量|机重|weight/i,'weight_g'],
+      [/屏幕尺寸|屏幕大小|英寸|screen_inch/i,'screen_inch'], [/风扇/,'fan_count'], [/芯片|处理器|chipset/,'chipset']
+    ];
+    const match = aliases.find(([re])=>re.test(label));
+    return match && match[1];
+  }
+
+  function project(row, field) {
+    if (row.values && Object.hasOwn(row.values,field.key)) return row.values[field.key];
+    const key = metric(field);
+    const v = row.specs[key];
+    if(v == null || (field.type==='number' && typeof v!=='number')) return null;
+    if(key==='weight_g' && /千克|公斤|kg/i.test(field.label||field.key)) return v/1000;
+    if(key==='storage_gb' && /TB/i.test(field.label||field.key)) return v/1024;
+    return v;
+  }
+
+  const money = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?`;
+  const priceRE = new RegExp(String.raw`(?:到手价?|券后价?|实付|售价|现价|价格|参考价|原价|划线价|定金|月付|每月|立减|运费)\s*:?\s*¥?\s*${money}(?:\s*元)?|¥\s*${money}(?:\s*元)?|${money}\s*元`,'g');
+  function prices(line) {
+    const list = [];
+    const weak = /^\d{3,6}(?:\.\d{1,2})?$/.test(line);
+    if(weak) return {rest:'',list:[{value:+line,priority:0,raw:line}]};
+    let ambiguous = false;
+    const rest = line.replace(priceRE, (raw,i) => {
+      if (/原价|划线价|定金|月付|每月|立减|运费/.test(raw)) return ' ';
+      if (/^(?:\d|[.,]\d|\s*(?:起|[-~至～]|\/月|每月))/.test(line.slice(i+raw.length)) ||
+          /(?:约|满|减|抵|省|优惠|\d\s*[-~至]|分期|定金|[-$])\s*$/.test(line.slice(0,i))) {
+        ambiguous = true; return ' ';
+      }
+      const value = Number(raw.match(/[\d,.]+/)[0].replaceAll(',',''));
+      if(value > 0 && value <= 1e12) list.push({value,priority:/到手|券后|实付/.test(raw)?2:1,raw});
+      return ' ';
+    }).trim();
+    return {rest,list,ambiguous};
+  }
   function priceOf(line) {
-    var s = line.replace(/[￥]/g, '¥');
-    // ¥ 开头或带「元 / 起」，可信度最高
-    var m = s.match(/^¥\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:元|起)?$/);
-    if (m) return { value: num(m[1]), strong: true };
-    m = s.match(/¥\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/);
-    if (m) return { value: num(m[1]), strong: true, head: s.slice(0, m.index).trim() };
-    m = s.match(/([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*元(?:起)?\s*$/);
-    if (m) return { value: num(m[1]), strong: true, head: s.slice(0, m.index).trim() };
-    // 纯数字行：3~6 位、两位数以上，才敢当价格
-    if (/^[0-9][0-9,]{2,6}(?:\.[0-9]{1,2})?$/.test(s)) {
-      var v = num(s);
-      if (v >= 20) return { value: v, strong: false };
-    }
-    return null;
+    const p = prices(tidy(line));
+    if(p.ambiguous || p.list.length!==1) return null;
+    return {value:p.list[0].value, strong:!!p.list[0].priority,head:p.rest};
   }
-
-  function num(s) { return Number(String(s).replace(/,/g, '')); }
-
-  function isTitleLike(s) {
-    if (s.length < 3) return false;
-    if (!/[\u4e00-\u9fa5A-Za-z]/.test(s)) return false;
-    if (HEADER.test(s)) return false;
-    if (NOISE.test(s) && s.length < 12) return false;
-    return true;
+  function parse(text, fields=[]) {
+    const rows = [], seen = new Set();
+    let card, lead, noiseLines=0, priceFirst=false;
+    function finish(){
+      if(!card) return;
+      const rank=Math.max(-1,...card.offers.map(p=>p.priority));
+      const values=new Set(card.offers.filter(p=>p.priority===rank).map(p=>p.value));
+      const price=values.size===1 && !card.ambiguous && [...values][0]>0 ? [...values][0] : null;
+      const extra=card.extra.join(' ');
+      const row = {name:card.name, price, extra, evidence:card.lines.join('\n'), ...extract(card.name+' '+extra)};
+      if(price==null) row.warnings.push('未找到唯一明确的成交价');
+      if(rank===0){row.weakPrice=true;row.warnings.push('纯数字可能是型号，核对后请手填价格');}
+      if(rank===2) row.warnings.push('含优惠条件，请确认实际到手价');
+      row.guessed={};
+      fields.forEach(f=>{const n=project(row,f); if(n!=null) row.guessed[f.key]=n;});
+      const k=JSON.stringify([row.name.replace(/\s/g,''),price,row.specs]);
+      if(!seen.has(k)){rows.push(row);seen.add(k);}
+      card=null;
+    }
+    for(const raw of String(text??'').split(/\r?\n/)) {
+      const line=tidy(raw.slice(0,2000));
+      if(!line){ if(card && card.offers.length) finish(); lead=null; priceFirst=false; continue; }
+      if(/^(?:综合|销量|已售|月销|京东$|淘宝$|天猫$|拼多多$|搜索$|筛选$|首页$|购物车|包邮|分期|领券立减|加入购物车|立即购买|满\d|[\d.+万]+人(?:付款|购买|已购))|(?:旗舰店|专卖店|专营店)$/.test(line)){noiseLines++;continue;}
+      const p=prices(line);
+      const name=p.rest.replace(/^(?:京东自营|自营|【自营】|商品名称:|型号:|名称:)\s*/,'').trim();
+      const spec = /^(?:参数|规格|尺寸|重量|机重|续航|充电|电池|内存|运存|运行内存|机身|存储|硬盘|屏幕|处理器|芯片|刷新率|快充|显存|风扇|有线|无线|天玑|骁龙|\d+(?:\.\d+)?\s*(?:[GT]B?\b|\+|kg\b|克|W\b|mAh|Hz|英寸|小时))/i.test(name);
+      const title = !spec && name.length>=2 && /[\u4e00-\u9fffA-Za-z]/.test(name)
+        && !/^(?:起|元起|价格|售价|原价|券后|到手|优惠|定金|运费|现货|已售|补贴|广告|评价|支持|以旧换新)/.test(name);
+      if(title){
+        // 显卡商品卡常把型号又写一遍，第二行保留为规格。
+        if(card && !card.offers.length && !p.list.length && /^(?:RTX|GTX)\s*\d/i.test(name)){
+          card.extra.push(name);card.lines.push(line);continue;
+        }
+        finish();
+        card={name,extra:[],lines:lead?[lead.line,line]:[line],offers:lead?lead.list.concat(p.list):p.list,ambiguous:p.ambiguous};
+        lead=null;
+      }else if(p.list.length && (!card || (priceFirst && card.offers.length && !name))){
+        finish(); lead={line,list:p.list};priceFirst=true;
+      }else if(card && (p.list.length || p.ambiguous || spec)){
+        card.lines.push(line);
+        card.offers.push(...p.list);
+        if(p.ambiguous) card.ambiguous=true;
+        if(spec) card.extra.push(name);
+      }else noiseLines++;
+    }
+    finish();
+    return {rows, items:rows.filter(it=>it.price!=null),unpriced:rows.filter(it=>it.price==null).map(it=>it.name),noiseLines};
   }
-
-  // 名称里常混着规格，顺手把能确定的数字认出来（只在对应比较项存在时才用）
-  var GUESS = [
-    { key: '显存', re: /(\d{1,2})\s*G(?:B)?/i, min: 4, max: 48 },
-    { key: '内存', re: /(\d{1,3})\s*G(?:B)?/i, min: 4, max: 256 },
-    { key: '硬盘', re: /(\d{3,4})\s*G(?:B)?/i, min: 64, max: 8192 },
-    { key: '存储', re: /(\d{3,4})\s*G(?:B)?/i, min: 64, max: 8192 },
-    { key: '重量', re: /(\d(?:\.\d{1,2})?)\s*(?:kg|KG|千克)/, min: 0.4, max: 5 },
-    { key: '续航', re: /(\d{1,2}(?:\.\d)?)\s*(?:小时|h|H)/, min: 2, max: 30 },
-    { key: '风扇', re: /([1-4])\s*(?:风扇|扇)/, min: 1, max: 4 },
-    { key: '屏', re: /(\d{2}(?:\.\d)?)\s*(?:英寸|寸)/, min: 10, max: 32 }
-  ];
-
-  function guessFor(label, text) {
-    for (var i = 0; i < GUESS.length; i++) {
-      var g = GUESS[i];
-      if (String(label).indexOf(g.key) < 0) continue;
-      var m = String(text).match(g.re);
-      if (!m) continue;
-      var v = Number(m[1]);
-      if (v >= g.min && v <= g.max) return v;
-    }
-    return null;
-  }
-
-  /** 主函数：把一段粘贴文字解析成候选列表。 */
-  function parse(text, fields) {
-    var lines = String(text == null ? '' : text)
-      .replace(/\r\n?/g, '\n')
-      .split('\n')
-      .map(clean)
-      .filter(function (s) { return s; });
-
-    var items = [];
-    var pending = null;   // 已认出名称、等价格
-    var bucket = [];      // 名称后面那几行，可能含规格
-    var loose = [];       // 没配上名称的价格
-    var absorb = 0;       // 刚用「价格在先」配好一件，紧跟的标题行算它的规格
-    var noise = 0;
-
-    function commit(name, price, extra) {
-      var nm = clean(name).replace(/[¥￥]\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?\s*$/, '').trim();
-      if (nm.length < 2) return;
-      items.push({ name: nm, price: price, extra: extra || '' });
-    }
-
-    function guessNumbers(item) {
-      var out = {};
-      if (!fields || !fields.length) return out;
-      var src = item.name + ' ' + item.extra;
-      fields.forEach(function (f) {
-        if (f.type !== 'number') return;
-        var v = guessFor(f.label || f.key, src);
-        if (v !== null) out[f.key] = v;
-      });
-      return out;
-    }
-
-    for (var i = 0; i < lines.length; i++) {
-      var s = lines[i];
-      var p = priceOf(s);
-
-      if (p) {
-        var name = p.head && isTitleLike(p.head) ? p.head : null;
-        if (name) {                       // 「名称 ¥5999」挤在同一行
-          commit(name, p.value, bucket.join(' '));
-          pending = null; bucket = []; absorb = 1;   // 紧跟的几行多半是这件的规格
-          continue;
-        }
-        if (pending) {                    // 正常情况：名称在上，价格在下
-          commit(pending, p.value, bucket.join(' '));
-          pending = null; bucket = []; absorb = 1;   // 价格后面紧跟的规格行归这一件
-        } else if (items.length && items[items.length - 1].price === 0) {
-          items[items.length - 1].price = p.value;   // 名称已收下但没价格
-          items[items.length - 1].guessed = guessNumbers(items[items.length - 1]);
-        } else {
-          loose.push(p.value);
-          absorb = 0;                     // 出现新价格，上一件的规格区到此结束
-        }
-        continue;
-      }
-
-      if (HEADER.test(s)) continue;
-      if (NOISE.test(s)) { noise++; continue; }
-
-      if (isTitleLike(s)) {
-        if (absorb > 0) {                 // 紧跟的规格行，归上一件
-          var nxt = lines[i + 1];
-          if (nxt && priceOf(nxt)) {      // 下一行就是价格 → 这其实是下一件
-            absorb = 0; pending = s; bucket = [];
-            continue;
-          }
-          var last = items[items.length - 1];
-          if (last) last.extra = clean(last.extra + ' ' + s);
-          absorb--;
-          continue;
-        }
-        if (pending) {                    // 同一张卡的第二行标题 → 当规格
-          bucket.push(s);
-          continue;
-        }
-        if (loose.length) {               // 价格写在名称前面
-          commit(s, loose.shift(), '');
-          absorb = 1;
-          continue;
-        }
-        pending = s;
-        bucket = [];
-        continue;
-      }
-
-      if (pending && bucket.length < 6) bucket.push(s);
-    }
-    if (pending) commit(pending, 0, bucket.join(' '));
-
-    // 去重：同名保留第一个（通常是最完整的那条）
-    var seen = {}, uniq = [];
-    items.forEach(function (it) {
-      var k = it.name.replace(/\s/g, '');
-      if (seen[k]) { if (!seen[k].price && it.price) seen[k].price = it.price; return; }
-      seen[k] = it; uniq.push(it);
-    });
-
-    // 补上没配到名称的零散价格（按顺序填空缺），仍不确定就丢掉
-    uniq.forEach(function (it) {
-      if (!it.price && loose.length) it.price = loose.shift();
-      if (it.price) it.guessed = guessNumbers(it);
-    });
-
-    return {
-      items: uniq.filter(function (it) { return it.name && it.price > 0; }),
-      unpriced: uniq.filter(function (it) { return !it.price; }).map(function (it) { return it.name; }),
-      noiseLines: noise
-    };
-  }
-
-  return { parse: parse, priceOf: priceOf, guessFor: guessFor, GUESS: GUESS };
+  return {parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });
+
+</script>
+<script>
+// Public model paths from https://github.com/bytecharts/device_specs_gsmarena · generated by model_index.py
+const ModelIndex = { repo: "bytecharts/device_specs_gsmarena", rev: "8be80e6dca116988484fb968add3d7a50e5f844b", paths: {
+  "apple-phones-48": [
+    "Watch_38mm_(1st_gen)", "Watch_42mm_(1st_gen)", "Watch_Edition_38mm_(1st_gen)", "Watch_Edition_42mm_(1st_gen)", "Watch_Edition_Series_2_38mm", "Watch_Edition_Series_2_42mm", "Watch_Edition_Series_3", "Watch_Edition_Series_5",
+    "Watch_Edition_Series_6", "Watch_Edition_Series_7", "Watch_SE", "Watch_SE_2", "Watch_SE_3", "Watch_Series_10", "Watch_Series_10_Aluminum", "Watch_Series_11",
+    "Watch_Series_11_Aluminum", "Watch_Series_1_Aluminum_38mm", "Watch_Series_1_Aluminum_42mm", "Watch_Series_2_38mm", "Watch_Series_2_42mm", "Watch_Series_2_Aluminum_38mm", "Watch_Series_2_Aluminum_42mm", "Watch_Series_3",
+    "Watch_Series_3_Aluminum", "Watch_Series_4", "Watch_Series_4_Aluminum", "Watch_Series_5", "Watch_Series_5_Aluminum", "Watch_Series_6", "Watch_Series_6_Aluminum", "Watch_Series_7",
+    "Watch_Series_7_Aluminum", "Watch_Series_8", "Watch_Series_8_Aluminum", "Watch_Series_9", "Watch_Series_9_Aluminum", "Watch_Sport_38mm_(1st_gen)", "Watch_Sport_42mm_(1st_gen)", "Watch_Ultra",
+    "Watch_Ultra_2", "Watch_Ultra_3", "iPad_(2022)", "iPad_(2025)", "iPad_10.2_(2019)", "iPad_10.2_(2020)", "iPad_10.2_(2021)", "iPad_2_CDMA",
+    "iPad_2_Wi-Fi", "iPad_2_Wi-Fi_+_3G", "iPad_3_Wi-Fi", "iPad_3_Wi-Fi_+_Cellular", "iPad_4_Wi-Fi", "iPad_4_Wi-Fi_+_Cellular", "iPad_9.7_(2017)", "iPad_9.7_(2018)",
+    "iPad_Air", "iPad_Air_(2019)", "iPad_Air_(2020)", "iPad_Air_(2022)", "iPad_Air_11_(2024)", "iPad_Air_11_(2025)", "iPad_Air_11_(2026)", "iPad_Air_13_(2024)",
+    "iPad_Air_13_(2025)", "iPad_Air_13_(2026)", "iPad_Air_2", "iPad_Pro_10.5_(2017)", "iPad_Pro_11_(2018)", "iPad_Pro_11_(2020)", "iPad_Pro_11_(2021)", "iPad_Pro_11_(2022)",
+    "iPad_Pro_11_(2024)", "iPad_Pro_11_(2025)", "iPad_Pro_12.9_(2015)", "iPad_Pro_12.9_(2017)", "iPad_Pro_12.9_(2018)", "iPad_Pro_12.9_(2020)", "iPad_Pro_12.9_(2021)", "iPad_Pro_12.9_(2022)",
+    "iPad_Pro_13_(2024)", "iPad_Pro_13_(2025)", "iPad_Pro_9.7_(2016)", "iPad_Wi-Fi", "iPad_Wi-Fi_+_3G", "iPad_mini_(2019)", "iPad_mini_(2021)", "iPad_mini_(2024)",
+    "iPad_mini_2", "iPad_mini_3", "iPad_mini_4_(2015)", "iPad_mini_Wi-Fi", "iPad_mini_Wi-Fi_+_Cellular", "iPhone", "iPhone_11", "iPhone_11_Pro",
+    "iPhone_11_Pro_Max", "iPhone_12", "iPhone_12_Pro", "iPhone_12_Pro_Max", "iPhone_12_mini", "iPhone_13", "iPhone_13_Pro", "iPhone_13_Pro_Max",
+    "iPhone_13_mini", "iPhone_14", "iPhone_14_Plus", "iPhone_14_Pro", "iPhone_14_Pro_Max", "iPhone_15", "iPhone_15_Plus", "iPhone_15_Pro",
+    "iPhone_15_Pro_Max", "iPhone_16", "iPhone_16_Plus", "iPhone_16_Pro", "iPhone_16_Pro_Max", "iPhone_16e", "iPhone_17", "iPhone_17_Pro",
+    "iPhone_17_Pro_Max", "iPhone_17e", "iPhone_3G", "iPhone_3GS", "iPhone_4", "iPhone_4_CDMA", "iPhone_4s", "iPhone_5",
+    "iPhone_5c", "iPhone_5s", "iPhone_6", "iPhone_6_Plus", "iPhone_6s", "iPhone_6s_Plus", "iPhone_7", "iPhone_7_Plus",
+    "iPhone_8", "iPhone_8_Plus", "iPhone_Air", "iPhone_SE", "iPhone_SE_(2020)", "iPhone_SE_(2022)", "iPhone_X", "iPhone_XR",
+    "iPhone_XS", "iPhone_XS_Max",
+  ],
+  "google-phones-107": [
+    "Pixel", "Pixel_10", "Pixel_10_Pro", "Pixel_10_Pro_Fold", "Pixel_10_Pro_XL", "Pixel_10a", "Pixel_2", "Pixel_2_XL",
+    "Pixel_3", "Pixel_3_XL", "Pixel_3a", "Pixel_3a_XL", "Pixel_4", "Pixel_4_XL", "Pixel_4a", "Pixel_4a_5G",
+    "Pixel_5", "Pixel_5a_5G", "Pixel_6", "Pixel_6_Pro", "Pixel_6a", "Pixel_7", "Pixel_7_Pro", "Pixel_7a",
+    "Pixel_8", "Pixel_8_Pro", "Pixel_8a", "Pixel_9", "Pixel_9_Pro", "Pixel_9_Pro_Fold", "Pixel_9_Pro_XL", "Pixel_9a",
+    "Pixel_C", "Pixel_Fold", "Pixel_Tablet", "Pixel_Watch", "Pixel_Watch_2", "Pixel_Watch_3", "Pixel_Watch_4", "Pixel_XL",
+  ],
+  "motorola-phones-4": [
+    "A1000", "A1010", "A1200", "A1210", "A1260", "A1600", "A1680", "A1800",
+    "A1890", "A3000", "A3100", "A388c", "A6188", "A630", "A668", "A728",
+    "A732", "A760", "A768i", "A780", "A810", "A830", "A835", "A840",
+    "A910", "A920", "A925", "ATRIX", "ATRIX_2_MB865", "ATRIX_4G", "ATRIX_HD_MB886", "ATRIX_TV_XT682",
+    "ATRIX_TV_XT687", "Accompli_008", "Accompli_009", "Accompli_388", "Admiral_XT603", "Aura", "BACKFLIP", "BRAVO_MB520",
+    "C113", "C113a", "C115", "C116", "C117", "C118", "C123", "C139",
+    "C155", "C168", "C200", "C205", "C230", "C250", "C257", "C261",
+    "C289", "C300", "C331", "C332", "C333", "C336", "C350", "C380C385",
+    "C390", "C450", "C550", "C650", "C975", "C980", "CHARM", "CITRUS_WX445",
+    "COCKTAIL_VE70", "CUPE", "Cliq_2", "DEFY+", "DEFY", "DEFY_XT535", "DEFY_XT_XT556", "DEXT_MB220",
+    "DROID_2", "DROID_2_Global", "DROID_3", "DROID_4_XT894", "DROID_BIONIC_XT865", "DROID_BIONIC_XT875", "DROID_Maxx", "DROID_Mini",
+    "DROID_PRO_XT610", "DROID_RAZR_HD", "DROID_RAZR_M", "DROID_RAZR_MAXX", "DROID_RAZR_MAXX_HD", "DROID_RAZR_XT912", "DROID_Turbo", "DROID_Ultra",
+    "DROID_X", "DROID_X2", "DROID_XYBOARD_10.1_MZ617", "DROID_XYBOARD_8.2_MZ609", "DROID_X_ME811", "Defy_(2021)", "Defy_2", "Defy_Mini_XT320",
+    "Defy_Mini_XT321", "Defy_Pro_XT560", "Droid_Bionic_Targa", "Droid_Maxx_2", "Droid_Turbo_2", "Droid_XTreme", "E1000", "E1060",
+    "E1070", "E11", "E1120", "E360", "E365", "E375", "E378i", "E380",
+    "E390", "E398", "E680", "E680i", "E770", "E895", "EM25", "EM28",
+    "EM30", "EM35", "ES400", "EX112", "EX115", "EX119", "EX122", "EX128",
+    "EX201", "EX210", "EX212", "EX226", "EX232", "EX300", "Edge+_(2020)", "Edge+_(2023)",
+    "Edge+_5G_UW_(2022)", "Edge", "Edge_(2021)", "Edge_(2022)", "Edge_(2023)", "Edge_(2024)", "Edge_(2025)", "Edge_(2026)",
+    "Edge_20", "Edge_20_Fusion", "Edge_20_Lite", "Edge_20_Pro", "Edge_30", "Edge_30_Fusion", "Edge_30_Neo", "Edge_30_Pro",
+    "Edge_30_Ultra", "Edge_40", "Edge_40_Neo", "Edge_40_Pro", "Edge_50", "Edge_50_Fusion", "Edge_50_Neo", "Edge_50_Pro",
+    "Edge_50_Ultra", "Edge_5G_UW_(2021)", "Edge_60", "Edge_60_Fusion", "Edge_60_Neo", "Edge_60_Pro", "Edge_60_Stylus", "Edge_60s",
+    "Edge_70", "Edge_70_Fusion+", "Edge_70_Fusion", "Edge_70_Max", "Edge_70_Pro+", "Edge_70_Pro", "Edge_70_Ultra", "Edge_S",
+    "Edge_S30", "Edge_X30", "Electrify_2_XT881", "Electrify_M_XT905", "FIRE_XT", "FIRE_XT311", "FLIPSIDE_MB508", "Fire",
+    "FlipOut", "G96", "GLEAM+_WX308", "GLEAM", "G_Pure", "Grasp_WX404", "KRZR_K1", "KRZR_K3",
+    "Karma_QA1", "L2", "L6", "L800t", "Luge", "M3188", "M3288", "M3588",
+    "M3688", "M3788", "M3888", "MC55", "ME632", "MILESTONE", "MILESTONE_2", "MILESTONE_2_ME722",
+    "MILESTONE_3_XT860", "MILESTONE_XT720", "MOTOACTV_W450", "MOTOFONE_F3", "MOTOKEY_3-CHIP_EX117", "MOTOKEY_Mini_EX108", "MOTOKEY_Mini_EX109", "MOTOKEY_XT_EX118",
+    "MOTOSMART_MIX_XT550", "MOTOTV_EX245", "MOTO_ME525", "MOTO_MT620", "MOTO_MT716", "MOTO_MT870", "MOTO_XT316", "MOTO_XT615",
+    "MOTO_XT702", "MOTO_XT882", "MPx", "MPx100", "MPx200", "MPx220", "MT710_ZHILING", "MT810lx",
+    "MT917", "Milestone_XT883", "MotoGO_EX430", "MotoGO_TV_EX440", "Moto_360_(1st_gen)", "Moto_360_42mm_(2nd_gen)", "Moto_360_46mm_(2nd_gen)", "Moto_360_Sport_(1st_gen)",
+    "Moto_C", "Moto_C_Plus", "Moto_E", "Moto_E13", "Moto_E14", "Moto_E15", "Moto_E20", "Moto_E22",
+    "Moto_E22i", "Moto_E22s", "Moto_E3", "Moto_E30", "Moto_E32", "Moto_E32_(India)", "Moto_E32s", "Moto_E3_Power",
+    "Moto_E4", "Moto_E40", "Moto_E4_(USA)", "Moto_E4_Plus", "Moto_E4_Plus_(USA)", "Moto_E5", "Moto_E5_Cruise", "Moto_E5_Play",
+    "Moto_E5_Play_Go", "Moto_E5_Plus", "Moto_E6", "Moto_E6_Play", "Moto_E6_Plus", "Moto_E6i", "Moto_E6s_(2020)", "Moto_E7",
+    "Moto_E7_Plus", "Moto_E7_Power", "Moto_E7i_Power", "Moto_E_(2020)", "Moto_E_(2nd_gen)", "Moto_E_Dual_SIM", "Moto_E_Dual_SIM_(2nd_gen)", "Moto_G",
+    "Moto_G04", "Moto_G04s", "Moto_G05", "Moto_G06", "Moto_G06_Power", "Moto_G10", "Moto_G100", "Moto_G100S",
+    "Moto_G100_(2021)", "Moto_G10_Power", "Moto_G13", "Moto_G14", "Moto_G15", "Moto_G15_Power", "Moto_G17", "Moto_G17_Power",
+    "Moto_G20", "Moto_G200_5G", "Moto_G22", "Moto_G23", "Moto_G24", "Moto_G24_Power", "Moto_G30", "Moto_G31",
+    "Moto_G32", "Moto_G34", "Moto_G35", "Moto_G36", "Moto_G37", "Moto_G37_Power", "Moto_G4", "Moto_G40_Fusion",
+    "Moto_G41", "Moto_G42", "Moto_G45", "Moto_G47", "Moto_G4_Play", "Moto_G4_Plus", "Moto_G5", "Moto_G50",
+    "Moto_G50_5G", "Moto_G51_5G", "Moto_G52", "Moto_G53", "Moto_G54", "Moto_G54_Power", "Moto_G55", "Moto_G56",
+    "Moto_G57", "Moto_G57_Power", "Moto_G5S", "Moto_G5S_Plus", "Moto_G5_Plus", "Moto_G6", "Moto_G60", "Moto_G60S",
+    "Moto_G62_(India)", "Moto_G62_5G", "Moto_G64", "Moto_G67", "Moto_G67_Power", "Moto_G6_Play", "Moto_G6_Plus", "Moto_G7",
+    "Moto_G71_5G", "Moto_G71s", "Moto_G72", "Moto_G73", "Moto_G75", "Moto_G77", "Moto_G77_Power", "Moto_G7_Play",
+    "Moto_G7_Plus", "Moto_G7_Power", "Moto_G8", "Moto_G82", "Moto_G84", "Moto_G85", "Moto_G86", "Moto_G86_Power",
+    "Moto_G87", "Moto_G8_Play", "Moto_G8_Plus", "Moto_G8_Power", "Moto_G8_Power_Lite", "Moto_G9_(India)", "Moto_G9_Play", "Moto_G9_Plus",
+    "Moto_G9_Power", "Moto_G_(2022)", "Moto_G_(2023)", "Moto_G_(2024)", "Moto_G_(2025)", "Moto_G_(2026)", "Moto_G_(2nd_gen)", "Moto_G_(3rd_gen)",
+    "Moto_G_4G", "Moto_G_4G_(2nd_gen)", "Moto_G_4G_Dual_SIM_(2nd_gen)", "Moto_G_5G", "Moto_G_5G_Plus", "Moto_G_Dual_SIM", "Moto_G_Dual_SIM_(2nd_gen)", "Moto_G_Dual_SIM_(3rd_gen)",
+    "Moto_G_Fast", "Moto_G_Max", "Moto_G_Play_(2021)", "Moto_G_Play_(2023)", "Moto_G_Play_(2024)", "Moto_G_Play_(2026)", "Moto_G_Power", "Moto_G_Power_(2021)",
+    "Moto_G_Power_(2022)", "Moto_G_Power_(2024)", "Moto_G_Power_(2025)", "Moto_G_Power_(2026)", "Moto_G_Power_5G", "Moto_G_Pro", "Moto_G_Stylus", "Moto_G_Stylus_(2021)",
+    "Moto_G_Stylus_(2022)", "Moto_G_Stylus_(2023)", "Moto_G_Stylus_(2026)", "Moto_G_Stylus_5G", "Moto_G_Stylus_5G_(2022)", "Moto_G_Stylus_5G_(2023)", "Moto_G_Stylus_5G_(2024)", "Moto_G_Stylus_5G_(2025)",
+    "Moto_G_Turbo", "Moto_M", "Moto_Maxx", "Moto_Pad_(2026)", "Moto_Pad_60_Lite", "Moto_Pad_60_Neo", "Moto_Pad_60_Pro", "Moto_Pad_70_Pro",
+    "Moto_S30_Pro", "Moto_S50", "Moto_Tab_G62", "Moto_Tab_G70", "Moto_Watch", "Moto_Watch_100", "Moto_Watch_120", "Moto_Watch_150",
+    "Moto_Watch_200", "Moto_Watch_40", "Moto_Watch_70", "Moto_Watch_Fit", "Moto_X", "Moto_X30_Pro", "Moto_X4", "Moto_X40",
+    "Moto_X5", "Moto_X50_Ultra", "Moto_X_(2nd_Gen)", "Moto_X_Force", "Moto_X_Play", "Moto_X_Play_Dual_SIM", "Moto_X_Style", "Moto_Z",
+    "Moto_Z2_Force", "Moto_Z2_Play", "Moto_Z3", "Moto_Z3_Play", "Moto_Z4", "Moto_Z4_Force", "Moto_Z4_Play", "Moto_Z_Force",
+    "Moto_Z_Play", "Motocubo_A45", "Motokey_Social", "Motoluxe", "Motoluxe_MT680", "Motoluxe_XT389", "Motosmart_Flip_XT611", "Motosmart_Me_XT303",
+    "Nexus_6", "One_(P30_Play)", "One_5G", "One_5G_Ace", "One_5G_UW", "One_Action", "One_Fusion+", "One_Fusion",
+    "One_Hyper", "One_Macro", "One_Power_(P30_Note)", "One_Vision", "One_Vision_Plus", "One_Zoom", "P30", "P40",
+    "PEBL_U3", "PEBL_U6", "PEBL_VU20", "PRO+", "PRO", "Photon_4G_MB855", "Photon_Q_4G_LTE_XT897", "Q8",
+    "QUENCH", "Q_11", "Q_9h", "Quench_XT3_XT502", "Quench_XT5_XT502", "RAZR2_V8", "RAZR2_V9", "RAZR2_V9x",
+    "RAZR_D1", "RAZR_D3_XT919", "RAZR_HD_XT925", "RAZR_MAXX", "RAZR_M_XT905", "RAZR_V3", "RAZR_V3i", "RAZR_V3xx",
+    "RAZR_V_MT887", "RAZR_V_XT885", "RAZR_V_XT889", "RAZR_XT910", "RAZR_i_XT890", "RAZR_maxx_V6", "RIZR_Z10", "RIZR_Z3",
+    "RIZR_Z8", "ROKR_E1", "ROKR_E2", "ROKR_E6", "ROKR_E8", "ROKR_W5", "ROKR_W6", "ROKR_Z6",
+    "ROKR_ZN50", "Rambler", "Razr+_2024", "Razr+_2025", "Razr+_2026", "Razr_2019", "Razr_2022", "Razr_2024",
+    "Razr_2025", "Razr_2026", "Razr_40", "Razr_40_Ultra", "Razr_50", "Razr_50_Ultra", "Razr_5G", "Razr_60",
+    "Razr_60_Ultra", "Razr_70+", "Razr_70", "Razr_70_Ultra", "Razr_Fold", "Razr_Ultra_2025", "Razr_Ultra_2026", "S50_Neo",
+    "SLVR_L7", "SLVR_L7e", "SLVR_L9", "SPICE_Key", "SPICE_Key_XT317", "SPICE_XT300", "Signature", "SlimLite",
+    "StarTAC_130", "StarTAC_75+", "StarTAC_75", "StarTAC_85", "StarTAC_Rainbow", "T180", "T190", "T720",
+    "T720i", "T725", "Tab_G20", "Talkabout_T191", "Talkabout_T192", "Talkabout_T2288", "ThinkPhone", "ThinkPhone_25",
+    "Timeport_250", "Timeport_260", "Timeport_280", "Timeport_L7089", "Timeport_P7389", "Triumph", "Tundra_VA76r", "U9",
+    "V.box(V100)", "V1000", "V1050", "V1100", "V150", "V171", "V176", "V180",
+    "V186", "V188", "V191", "V195", "V220", "V226", "V2288", "V230",
+    "V235", "V290", "V291", "V295", "V300", "V303", "V360", "V361",
+    "V3688", "V3690", "V3x", "V400p", "V50", "V500", "V501", "V525",
+    "V535", "V547", "V555", "V557", "V560", "V60", "V600", "V60i",
+    "V620", "V635", "V66", "V66i", "V690", "V70", "V750", "V80",
+    "V872", "V878", "V975", "V980", "VE538", "VE66", "VE75", "W160",
+    "W161", "W177", "W180", "W181", "W205", "W208", "W209", "W213",
+    "W215", "W218", "W220", "W230", "W231", "W233_Renew", "W270", "W360",
+    "W375", "W377", "W380", "W388", "W395", "W396", "W490", "W510",
+    "W7_Active_Edition", "WILDER", "WX160", "WX161", "WX180", "WX181", "WX260", "WX265",
+    "WX280", "WX288", "WX290", "WX294", "WX295", "WX306", "WX390", "WX395",
+    "XOOM_2_3G_MZ616", "XOOM_2_MZ615", "XOOM_2_Media_Edition_3G_MZ608", "XOOM_2_Media_Edition_MZ607", "XOOM_MZ600", "XOOM_MZ601", "XOOM_MZ604", "XOOM_Media_Edition_MZ505",
+    "XPRT_MB612", "XT301", "XT319", "XT390", "XT532", "XT701", "XT720_MOTOROI", "XT760",
+    "XT800_ZHISHANG", "XT806", "XT810", "XT928", "Z6c", "Z6w", "Z9", "ZN200",
+    "ZN300", "ZN5", "cd920", "cd930", "d520", "one_5G_UW_ace", "v8088",
+  ],
+  "nokia-phones-1": [
+    "1.3", "1.4", "1", "100", "101", "103", "105+_(2022)", "105",
+    "105_(2015)", "105_(2017)", "105_(2019)", "105_(2022)", "105_(2023)", "105_(2024)", "105_4G", "105_4G_(2023)",
+    "105_4G_2nd_Edition", "105_Dual_SIM_(2015)", "106", "106_(2018)", "106_(2023)", "106_4G_(2023)", "107_Dual_SIM", "108_4G_(2024)",
+    "108_Dual_SIM", "109", "110", "1100", "1101", "110_(2019)", "110_(2022)", "110_(2023)",
+    "110_4G", "110_4G_(2023)", "110_4G_(2024)", "110_4G_2nd_Edition", "110_Power", "111", "1110", "1110i",
+    "1112", "112", "113", "114", "1200", "1202", "1208", "1209",
+    "125", "1280", "130", "130_(2017)", "130_(2023)", "130_Dual_SIM", "130_Music", "150",
+    "150_(2020)", "150_(2023)", "150_Music", "1600", "1616", "1650", "1661", "1662",
+    "1680_classic", "1800", "1_Plus", "2.1", "2.2", "2.3", "2.4", "2",
+    "200_4G", "206", "207", "208", "210", "2100", "210_4G", "2110",
+    "215", "215_4G", "215_4G_(2024)", "215_4G_(2026)", "215_Dual_SIM", "216", "220", "220_4G",
+    "220_4G_(2024)", "222", "2220_slide", "222_Dual_SIM", "225", "225_4G", "225_4G_(2024)", "225_Dual_SIM",
+    "230", "2300", "230_(2024)", "230_Dual_SIM", "2310", "2323_classic", "2330_classic", "235_4G_(2024)",
+    "235_4G_(2026)", "2600", "2600_classic", "2610", "2626", "2630", "2650", "2652",
+    "2660", "2660_Flip", "2680_slide", "2690", "2700_classic", "2710_Navigation_Edition", "2720_Flip", "2720_V_Flip",
+    "2720_fold", "2730_classic", "2760", "2760_Flip", "2780_Flip", "2_V_Tella", "3.1", "3.1_A",
+    "3.1_C", "3.1_Plus", "3.2", "3.4", "3", "301", "3100", "3108",
+    "3109_classic", "3110", "3110_Evolve", "3110_classic", "3120", "3120_classic", "3128", "3200",
+    "3208c", "3210", "3210_(1999)", "3220", "3230", "3250", "3300", "3310",
+    "3310_(2017)", "3310_3G", "3310_4G", "3330", "3350", "3410", "3500_classic", "3510",
+    "3510i", "3530", "3555", "3600_slide", "3610", "3610_fold", "3650", "3660",
+    "3710_fold", "3720_classic", "3_V", "4.2", "5.1", "5.1_Plus_(Nokia_X5)", "5.3", "5.4",
+    "5", "500", "5000", "5030_XpressRadio", "5070", "5100", "5110", "5130_XpressMusic",
+    "5132_XpressMusic", "5140", "5140i", "515", "5200", "5210", "5220_XpressMusic", "5230",
+    "5233", "5235_Comes_With_Music", "5250", "5300", "5310_(2020)", "5310_(2024)", "5310_XpressMusic", "5320_XpressMusic",
+    "5330_Mobile_TV_Edition", "5330_XpressMusic", "5500_Sport", "5510", "5530_XpressMusic", "5610_XpressMusic", "5630_XpressMusic", "5700",
+    "5710_XpressAudio", "5730_XpressMusic", "5800_Navigation_Edition", "5800_XpressMusic", "6.1", "6.1_Plus_(Nokia_X6)", "6.2", "6",
+    "600", "6020", "6021", "603", "6030", "6060", "6070", "6080",
+    "6085", "6086", "6100", "6101", "6103", "6108", "6110", "6110_Navigator",
+    "6111", "6120_classic", "6121_classic", "6124_classic", "6125", "6126", "6130", "6131",
+    "6131_NFC", "6133", "6136", "6150", "6151", "6170", "6208c", "6210",
+    "6210_Navigator", "6212_classic", "6216_classic", "6220", "6220_classic", "6230", "6230i", "6233",
+    "6234", "6250", "6260", "6260_slide", "6263", "6267", "6270", "6280",
+    "6282", "6288", "6290", "6300", "6300_4G", "6300i", "6301", "6303_classic",
+    "6303i_classic", "6310", "6310_(2021)", "6310_(2024)", "6310i", "6350", "6500", "6500_classic",
+    "6500_slide", "6510", "6555", "6600", "6600_fold", "6600_slide", "6600i_slide", "6610",
+    "6610i", "6620", "6630", "6650", "6650_fold", "6670", "6680", "6681",
+    "6700_classic", "6700_slide", "6708", "6710_Navigator", "6720_classic", "6730_classic", "6760_slide", "6788",
+    "6790_Surge", "6800", "6810", "6820", "6822", "7.1", "7.2", "7.3",
+    "7", "700", "701", "7020", "702T", "703", "7070_Prism", "7100_Supernova",
+    "7110", "7200", "7210", "7210_Supernova", "7230", "7250", "7250i", "7260",
+    "7270", "7280", "7310_Supernova", "7360", "7370", "7373", "7380", "7390",
+    "7500_Prism", "7510_Supernova", "7600", "7610", "7610_Supernova", "7650", "7700", "7710",
+    "7900_Crystal_Prism", "7900_Prism", "7_plus", "8.1_(Nokia_X7)", "8.1_Plus", "8.3_5G", "8", "8000_4G",
+    "800_Tough", "800c", "801T", "808_PureView", "8110", "8110_4G", "8210", "8210_4G",
+    "8250", "8310", "8600_Luna", "8800", "8800_Arte", "8800_Carbon_Arte", "8800_Gold_Arte", "8800_Sapphire_Arte",
+    "8800_Sirocco", "8810", "8850", "8855", "8890", "8910", "8910i", "8_Sirocco",
+    "8_V_5G_UW", "9.3_PureView", "9000_Communicator", "9110i_Communicator", "9210_Communicator", "9210i_Communicator", "9300", "9300i",
+    "9500", "9_PureView", "Asha_200", "Asha_201", "Asha_202", "Asha_203", "Asha_205", "Asha_210",
+    "Asha_230", "Asha_300", "Asha_302", "Asha_303", "Asha_305_(2012)", "Asha_306", "Asha_308", "Asha_309",
+    "Asha_310", "Asha_311", "Asha_500", "Asha_500_Dual_SIM", "Asha_501", "Asha_502_Dual_SIM", "Asha_503", "Asha_503_Dual_SIM",
+    "C01_Plus", "C02", "C1-00", "C1-01", "C1-02", "C1", "C10", "C100",
+    "C110", "C12", "C12_Plus", "C12_Pro", "C1_2nd_Edition", "C1_Plus", "C2-00", "C2-01",
+    "C2-02", "C2-03", "C2-05", "C2-06", "C2", "C20", "C200", "C20_Plus",
+    "C21", "C210", "C21_Plus", "C22", "C2_2nd_Edition", "C2_Tava", "C2_Tennen", "C3-01_Gold_Edition",
+    "C3-01_Touch_and_Type", "C3", "C30", "C300", "C31", "C32", "C3_(2010)", "C5-03",
+    "C5-04", "C5-05", "C5-06", "C5", "C5_5MP", "C5_Endi", "C5_TD-SCDMA", "C6-01",
+    "C6", "C7", "C7_Astound", "E5", "E50", "E51", "E51_camera-free", "E52",
+    "E55", "E6", "E60", "E61", "E61i", "E62", "E63", "E65",
+    "E66", "E7", "E70", "E71", "E72", "E73_Mode", "E75", "E90",
+    "G", "G10", "G100", "G11", "G11_Plus", "G20", "G21", "G22",
+    "G300", "G310", "G400", "G42", "G50", "G60", "Lumia_1020", "Lumia_1320",
+    "Lumia_1520", "Lumia_2520", "Lumia_505", "Lumia_510", "Lumia_520", "Lumia_525", "Lumia_530", "Lumia_530_Dual_SIM",
+    "Lumia_610", "Lumia_610_NFC", "Lumia_620", "Lumia_625", "Lumia_630", "Lumia_630_Dual_SIM", "Lumia_635", "Lumia_638",
+    "Lumia_710", "Lumia_710_T-Mobile", "Lumia_720", "Lumia_730_Dual_SIM", "Lumia_735", "Lumia_800", "Lumia_810", "Lumia_820",
+    "Lumia_822", "Lumia_830", "Lumia_900", "Lumia_900_AT&T", "Lumia_920", "Lumia_925", "Lumia_928", "Lumia_930",
+    "Lumia_Icon", "Mural", "N-Gage", "N-Gage_QD", "N1", "N70", "N71", "N72",
+    "N73", "N75", "N76", "N77", "N78", "N79", "N8", "N80",
+    "N800", "N81", "N810", "N81_8GB", "N82", "N85", "N86_8MP", "N87",
+    "N9", "N90", "N900", "N91", "N92", "N93", "N93i", "N95",
+    "N950", "N95_8GB", "N96", "N97", "N97_mini", "Oro", "T10", "T20",
+    "T21", "T7", "X+", "X", "X1-00", "X1-01", "X10", "X100",
+    "X2-00", "X2-01", "X2-02", "X2-05", "X20", "X2_Dual_SIM", "X3-02_Touch_and_Type", "X3",
+    "X30", "X3_Touch_and_Type_S", "X5-01", "X5_TD-SCDMA", "X6_(2009)", "X6_16GB_(2010)", "X6_8GB_(2010)", "X7-00",
+    "X71", "XL", "XR20", "XR21",
+  ],
+  "oneplus-phones-95": [
+    "10R", "10R_150W", "10T", "10_Pro", "11", "11R", "12", "12R",
+    "13", "13R", "13T", "13s", "15", "15R", "15T", "2",
+    "3", "3T", "5", "5T", "6", "6T", "6T_McLaren", "7",
+    "7T", "7T_Pro", "7T_Pro_5G_McLaren", "7_Pro", "7_Pro_5G", "8", "8T+_5G", "8T",
+    "8_5G_(T-Mobile)", "8_5G_UW_(Verizon)", "8_Pro", "9", "9E", "9R", "9RT_5G", "9_Pro",
+    "Ace", "Ace_2", "Ace_2V", "Ace_2_Pro", "Ace_3", "Ace_3V", "Ace_3_Pro", "Ace_5",
+    "Ace_5_Pro", "Ace_5_Racing", "Ace_5_Ultra", "Ace_6", "Ace_6T", "Ace_6_Ultra", "Ace_Pro", "Ace_Racing",
+    "N6", "Nord", "Nord_2T", "Nord_2_5G", "Nord_2_Lite", "Nord_3", "Nord_4", "Nord_5",
+    "Nord_6", "Nord_CE3", "Nord_CE4", "Nord_CE4_Lite", "Nord_CE4_Lite_(India)", "Nord_CE5", "Nord_CE6", "Nord_CE6_Lite",
+    "Nord_CE_2_5G", "Nord_CE_2_Lite_5G", "Nord_CE_3_Lite", "Nord_CE_5G", "Nord_N100", "Nord_N10_5G", "Nord_N200_5G", "Nord_N20_5G",
+    "Nord_N20_SE", "Nord_N30", "Nord_N300", "Nord_N30_SE", "Nord_Watch", "One", "Open", "Open_2",
+    "Pad", "Pad_2", "Pad_2_Pro", "Pad_3", "Pad_3_(China)", "Pad_3_Pro", "Pad_4", "Pad_Go",
+    "Pad_Go_2", "Pad_Lite", "Pad_Pro", "Turbo_6", "Turbo_6V", "Turbo_6X", "Turbo_6X_Pro", "V_Fold",
+    "Watch", "Watch_2", "Watch_2R", "Watch_2_(eSIM)", "Watch_3", "Watch_3_43mm", "Watch_4", "Watch_Lite",
+    "X",
+  ],
+  "oppo-phones-82": [
+    "A1", "A11", "A11k", "A11s", "A12", "A12e", "A12s", "A15",
+    "A15s", "A16", "A16K", "A16e", "A16s", "A17", "A17k", "A18",
+    "A1_(2018)", "A1_Pro", "A1k", "A1x", "A2", "A2_Pro", "A2x", "A3",
+    "A31", "A31_(2015)", "A32", "A33_(2015)", "A33_(2020)", "A35", "A36", "A37",
+    "A38", "A39", "A3_(2018)", "A3_(China)", "A3_4G", "A3_Pro", "A3_Pro_(China)", "A3s",
+    "A3x", "A3x_(China)", "A3x_4G", "A5", "A52", "A53", "A53_(2015)", "A53_5G",
+    "A53s", "A53s_5G", "A54", "A54_5G", "A54s", "A55", "A55_5G", "A55s",
+    "A56_5G", "A56s", "A57", "A57_(2016)", "A57_4G", "A57e", "A57s", "A58_(China)",
+    "A58_4G", "A58x", "A59", "A59_(2016)", "A5_(2020)", "A5_(AX5)", "A5_(China)", "A5_4G",
+    "A5_Energy", "A5_Pro", "A5_Pro_(China)", "A5_Pro_4G", "A5s_(AX5s)", "A5x", "A5x_4G", "A6",
+    "A60", "A6_4G", "A6_GT", "A6_Max", "A6_Pro", "A6_Pro_(China)", "A6_Pro_(India)", "A6_Pro_4G",
+    "A6c", "A6c_(China)", "A6k", "A6s", "A6s_(India)", "A6s_4G", "A6s_Pro", "A6s_Pro_(China)",
+    "A6t", "A6t_4G", "A6t_Pro_4G", "A6x", "A6x_(India)", "A6x_4G", "A7", "A71",
+    "A71_(2018)", "A72", "A72_5G", "A73", "A73_5G", "A74", "A74_5G", "A76",
+    "A77", "A77_(2017)", "A77_(Mediatek)", "A77_4G", "A77s", "A78", "A78_4G", "A79",
+    "A7n", "A7x", "A8", "A80", "A83", "A9", "A91", "A92",
+    "A92s", "A93", "A93_5G", "A93s_5G", "A94", "A94_5G", "A95", "A95_5G",
+    "A96", "A96_(China)", "A97", "A98", "A9_(2020)", "A9x", "Ace2", "F1",
+    "F11", "F11_Pro", "F15", "F17", "F17_Pro", "F19", "F19_Pro+_5G", "F19_Pro",
+    "F19s", "F1_Plus", "F1s", "F21_Pro", "F21_Pro_5G", "F23", "F25_Pro", "F27",
+    "F27_Pro+", "F27_Pro", "F29", "F29_Pro", "F3", "F31", "F31_Pro+", "F31_Pro",
+    "F33", "F33_Pro", "F3_Plus", "F5", "F5_Youth", "F7", "F7_Youth", "F9_(F9_Pro)",
+    "Find", "Find_5", "Find_5_Mini", "Find_7_(2014)", "Find_7a_(2014)", "Find_N", "Find_N2", "Find_N2_Flip",
+    "Find_N3", "Find_N3_Flip", "Find_N5", "Find_N6", "Find_X", "Find_X2", "Find_X2_Lite", "Find_X2_Neo",
+    "Find_X2_Pro", "Find_X3", "Find_X3_Lite", "Find_X3_Neo", "Find_X3_Pro", "Find_X5", "Find_X5_Lite", "Find_X5_Pro",
+    "Find_X6", "Find_X6_Pro", "Find_X7", "Find_X7_Ultra", "Find_X8", "Find_X8_Pro", "Find_X8_Ultra", "Find_X8s+",
+    "Find_X8s", "Find_X9+", "Find_X9", "Find_X9_Pro", "Find_X9_Ultra", "Find_X9s", "Find_X9s_Pro", "Find_X_Lamborghini",
+    "Joy_3", "Joy_Plus", "K1", "K10", "K10_5G", "K10_5G_(China)", "K10_Energy", "K10_Pro",
+    "K10x", "K11", "K11x", "K12", "K12_Plus", "K12x", "K12x_(China)", "K13",
+    "K13_Turbo", "K13_Turbo_Pro", "K13x", "K14", "K14_Turbo", "K14_Turbo_Pro", "K14x", "K15_Pro+",
+    "K15_Pro", "K3", "K5", "K7_5G", "K7x", "K9", "K9_Pro", "K9s",
+    "K9x", "Mirror_3", "Mirror_5", "Mirror_5s", "N1", "N1_mini", "N3", "Neo",
+    "Neo_3", "Neo_5", "Neo_5_(2015)", "Neo_5s", "Neo_7", "Pad", "Pad_2", "Pad_3",
+    "Pad_3_Pro", "Pad_4_Pro", "Pad_5_(China)", "Pad_5_Matte_Display", "Pad_5_Pro", "Pad_6", "Pad_Air", "Pad_Air2",
+    "Pad_Mini", "Pad_Neo", "Pad_SE", "R1001_Joy", "R11", "R11_Plus", "R11s", "R11s_Plus",
+    "R15", "R15_Pro", "R15x", "R17", "R1S", "R1_R829T", "R1x", "R2001_Yoyo",
+    "R3", "R5", "R5s", "R601", "R7", "R7_Plus", "R7_lite", "R7s",
+    "R811_Real", "R815T_Clover", "R817_Real", "R819", "R821T_FInd_Muse", "R9_Plus", "R9s", "R9s_Plus",
+    "RX17_Neo", "RX17_Pro", "Reno", "Reno10", "Reno10_(China)", "Reno10_Pro+", "Reno10_Pro", "Reno10_Pro_(China)",
+    "Reno11", "Reno11_(China)", "Reno11_F", "Reno11_Pro", "Reno11_Pro_(China)", "Reno12", "Reno12_(China)", "Reno12_F",
+    "Reno12_F_4G", "Reno12_Pro", "Reno12_Pro_(China)", "Reno13", "Reno13_F", "Reno13_F_4G", "Reno13_Pro", "Reno14",
+    "Reno14_F", "Reno14_Pro", "Reno15", "Reno15_(China)", "Reno15_F", "Reno15_FS", "Reno15_Pro", "Reno15_Pro_(China)",
+    "Reno15_Pro_(India)", "Reno15_Pro_Max", "Reno15_Pro_Mini", "Reno15c_(India)", "Reno16", "Reno16_(China)", "Reno16_F", "Reno16_FS",
+    "Reno16_Pro", "Reno16_Pro_(China)", "Reno16c", "Reno2", "Reno2_F", "Reno2_Z", "Reno3", "Reno3_5G",
+    "Reno3_Pro", "Reno3_Pro_5G", "Reno3_Youth", "Reno4", "Reno4_5G", "Reno4_F", "Reno4_Lite", "Reno4_Pro",
+    "Reno4_Pro_5G", "Reno4_SE", "Reno4_Z_5G", "Reno5_4G", "Reno5_5G", "Reno5_F", "Reno5_K", "Reno5_Lite",
+    "Reno5_Pro+_5G", "Reno5_Pro_5G", "Reno5_Z", "Reno6", "Reno6_5G", "Reno6_Lite", "Reno6_Pro+_5G", "Reno6_Pro_5G",
+    "Reno6_Pro_5G_(Snapdragon)", "Reno6_Z", "Reno7", "Reno7_5G", "Reno7_5G_(China)", "Reno7_Lite", "Reno7_Pro_5G", "Reno7_SE_5G",
+    "Reno7_Z_5G", "Reno8", "Reno8_(China)", "Reno8_4G", "Reno8_Lite", "Reno8_Pro+", "Reno8_Pro", "Reno8_Pro_(China)",
+    "Reno8_T", "Reno8_T_5G", "Reno8_Z", "Reno9", "Reno9_Pro+", "Reno9_Pro", "Reno_10x_zoom", "Reno_15c",
+    "Reno_5G", "Reno_A", "Reno_Ace", "Reno_Z", "T29", "U3", "U701_Ulike", "U705T_Ulike_2",
+    "Watch", "Watch_2", "Watch_3", "Watch_3_Pro", "Watch_4_Pro", "Watch_S", "Watch_SE", "Watch_X",
+    "Watch_X2", "Watch_X2_Mini", "Watch_X3", "Watch_X3_Mini",
+  ],
+  "samsung-phones-9": [
+    ")_Smiley", "A100", "A110", "A117", "A127", "A167", "A177", "A200",
+    "A200K_Nori_F", "A220_F_Nori", "A237", "A257_Magnet", "A300", "A400", "A411", "A437",
+    "A500", "A517", "A637", "A657", "A667_Evergreen", "A687_Strive", "A697_Sunburst", "A711",
+    "A717", "A727", "A737", "A746", "A767_Propel", "A777", "A797_Flight", "A800",
+    "A817_Solstice_II", "A827_Access", "A837_Rugby", "A847_Rugby_II", "A867_Eternity", "A877_Impression", "A886_Forever", "A887_Solstice",
+    "A897_Mythic", "A927_Flight_II", "A997_Rugby_III", "ATIV_SE", "ATIV_S_Neo", "Acclaim", "Armani", "Array_M390",
+    "Ativ_Odyssey_I930", "Ativ_S_I8750", "Ativ_Tab_P8510", "B100", "B110", "B130", "B200", "B210",
+    "B2100_Xplorer", "B2700", "B300", "B320", "B3210_CorbyTXT", "B3310", "B3410", "B3410W_Ch@t",
+    "B500", "B510", "B520", "B5310_CorbyPRO", "B5702", "B5722", "B6520_Omnia_PRO_5", "B7300_OmniaLITE",
+    "B7320_OmniaPRO", "B7330_OmniaPRO", "B7350_Omnia_PRO_4", "B7610_OmniaPRO", "B7620_Giorgio_Armani", "B7722", "Breeze_B209", "C100",
+    "C110", "C120", "C130", "C140", "C160", "C170", "C180", "C200",
+    "C210", "C230", "C240", "C250", "C260", "C270", "C275", "C300",
+    "C3010", "C3050_Stratus", "C3060R", "C3110", "C3200_Monte_Bar", "C3212", "C3300K_Champ", "C3312_Duos",
+    "C3322", "C3330_Champ_2", "C3350", "C3510_Genoa", "C3520", "C3530", "C3560", "C3590",
+    "C3630", "C3730C", "C3750", "C3752", "C3780", "C3782_Evan", "C400", "C414",
+    "C450", "C500", "C5010_Squash", "C5030", "C510", "C5130", "C520", "C5212",
+    "C5220", "C5510", "C6112", "C6620", "C6625", "C6712_Star_II_DUOS", "Ch@t_220", "Ch@t_222",
+    "Ch@t_322", "Ch@t_322_Wi-Fi", "Ch@t_333", "Ch@t_335", "Ch@t_350", "Ch@t_357", "Ch@t_527", "Champ_Neo_Duos_C3262",
+    "Comment_2_R390C", "Conquer_4G", "Continuum_I400", "Convoy_2", "Corby_TV_F339", "D100", "D300", "D410",
+    "D428", "D488", "D500", "D510", "D520", "D550", "D600", "D700",
+    "D710", "D720", "D730", "D780", "D780_flip", "D800", "D810", "D820",
+    "D830", "D840", "D870", "D880_Duos", "D900", "D900i", "D980", "Dart_T499",
+    "DoubleTime_I857", "Droid_Charge_I510", "DuosTV_I6712", "E100", "E105", "E1050", "E1070", "E1080T",
+    "E1085T", "E1100", "E1107_Crest_Solar", "E1110", "E1117", "E1120", "E1125", "E1130B",
+    "E1150", "E1160", "E1170", "E1182", "E1190", "E1195", "E1200_Pusha", "E1207T",
+    "E1210", "E1225_Dual_Sim_Shift", "E1230", "E1232B", "E1252", "E1260B", "E1272", "E1282T",
+    "E1310", "E1360", "E1390", "E1410", "E200", "E200_ECO", "E210", "E2100B",
+    "E2120", "E2130", "E215", "E2152", "E2210B", "E2230", "E2232", "E2252",
+    "E2262", "E230", "E2330", "E2350B", "E2370_Xcover", "E250", "E251", "E2510",
+    "E2530", "E2550_Monte_Slider", "E2600", "E2652W_Champ_Duos", "E2652_Champ_Duos", "E300", "E310", "E3210",
+    "E3213_Hero", "E330", "E340", "E350", "E360", "E370", "E380", "E390",
+    "E400", "E410", "E420", "E480", "E490", "E500", "E530", "E570",
+    "E590", "E600", "E610", "E620", "E630", "E640", "E690", "E700",
+    "E715", "E720", "E730", "E740", "E750", "E760", "E770", "E780",
+    "E790", "E800", "E810", "E830", "E840", "E850", "E860", "E870",
+    "E880", "E890", "E898", "E900", "E950", "Epic_4G", "Exhibit_4G", "Exhibit_II_4G_T679",
+    "Exhilarate_i577", "F110", "F200", "F210", "F250", "F268", "F270_Beat", "F275",
+    "F300", "F330", "F400", "F480", "F480i", "F490", "F500", "F510",
+    "F520", "F700", "Fascinate", "Focus", "Focus_2_I667", "Focus_Flash_I677", "Focus_S_I937", "G3812B_Galaxy_S3_Slim",
+    "G400_Soul", "G600", "G800", "G810", "Galaxy_551", "Galaxy_A", "Galaxy_A01", "Galaxy_A01_Core",
+    "Galaxy_A02", "Galaxy_A02s", "Galaxy_A03", "Galaxy_A03_Core", "Galaxy_A03s", "Galaxy_A04", "Galaxy_A04_Core", "Galaxy_A04e",
+    "Galaxy_A04s", "Galaxy_A05", "Galaxy_A05s", "Galaxy_A06", "Galaxy_A06_5G", "Galaxy_A07", "Galaxy_A07_4G", "Galaxy_A10",
+    "Galaxy_A10e", "Galaxy_A10s", "Galaxy_A11", "Galaxy_A12", "Galaxy_A12_(India)", "Galaxy_A12_Nacho", "Galaxy_A13", "Galaxy_A13_(SM-A137)",
+    "Galaxy_A13_5G", "Galaxy_A14", "Galaxy_A14_5G", "Galaxy_A15", "Galaxy_A15_5G", "Galaxy_A16", "Galaxy_A16_5G", "Galaxy_A17",
+    "Galaxy_A17_4G", "Galaxy_A20", "Galaxy_A20e", "Galaxy_A20s", "Galaxy_A21", "Galaxy_A21s", "Galaxy_A22", "Galaxy_A22_5G",
+    "Galaxy_A23", "Galaxy_A23_5G", "Galaxy_A24_4G", "Galaxy_A25", "Galaxy_A26", "Galaxy_A27", "Galaxy_A2_Core", "Galaxy_A3",
+    "Galaxy_A30", "Galaxy_A30s", "Galaxy_A31", "Galaxy_A32", "Galaxy_A32_5G", "Galaxy_A33_5G", "Galaxy_A34", "Galaxy_A35",
+    "Galaxy_A36", "Galaxy_A37", "Galaxy_A3_(2016)", "Galaxy_A3_(2017)", "Galaxy_A3_Duos", "Galaxy_A40", "Galaxy_A41", "Galaxy_A42_5G",
+    "Galaxy_A5", "Galaxy_A50", "Galaxy_A50s", "Galaxy_A51", "Galaxy_A51_5G", "Galaxy_A51_5G_UW", "Galaxy_A52", "Galaxy_A52_5G",
+    "Galaxy_A52s_5G", "Galaxy_A53_5G", "Galaxy_A54", "Galaxy_A55", "Galaxy_A56", "Galaxy_A57", "Galaxy_A5_(2016)", "Galaxy_A5_(2017)",
+    "Galaxy_A5_Duos", "Galaxy_A6+_(2018)", "Galaxy_A60", "Galaxy_A6_(2018)", "Galaxy_A6s_(2018)", "Galaxy_A7", "Galaxy_A70", "Galaxy_A70s",
+    "Galaxy_A71", "Galaxy_A71_5G", "Galaxy_A71_5G_UW", "Galaxy_A72", "Galaxy_A72_5G", "Galaxy_A73_5G", "Galaxy_A7_(2016)", "Galaxy_A7_(2017)",
+    "Galaxy_A7_(2018)", "Galaxy_A7_Duos", "Galaxy_A8+_(2018)", "Galaxy_A8", "Galaxy_A80", "Galaxy_A8_(2016)", "Galaxy_A8_(2018)", "Galaxy_A8_Duos",
+    "Galaxy_A8_Star_(A9_Star)", "Galaxy_A8s", "Galaxy_A90_5G", "Galaxy_A91", "Galaxy_A9_(2016)", "Galaxy_A9_(2018)", "Galaxy_A9_Pro_(2016)", "Galaxy_A_Quantum",
+    "Galaxy_Ace_2_I8160", "Galaxy_Ace_3", "Galaxy_Ace_4", "Galaxy_Ace_4_LTE_G313", "Galaxy_Ace_Advance_S6800", "Galaxy_Ace_Duos_I589", "Galaxy_Ace_Duos_S6802", "Galaxy_Ace_II_X_S7560M",
+    "Galaxy_Ace_NXT", "Galaxy_Ace_Plus_S7500", "Galaxy_Ace_S5830", "Galaxy_Ace_S5830I", "Galaxy_Ace_Style", "Galaxy_Ace_Style_LTE_G357", "Galaxy_Alpha", "Galaxy_Alpha_(S801)",
+    "Galaxy_Appeal_I827", "Galaxy_Attain_4G", "Galaxy_Avant", "Galaxy_Axiom_R830", "Galaxy_Beam2", "Galaxy_C10", "Galaxy_C5", "Galaxy_C55",
+    "Galaxy_C5_Pro", "Galaxy_C7", "Galaxy_C7_(2017)", "Galaxy_C7_Pro", "Galaxy_C9_Pro", "Galaxy_Camera_2_GC200", "Galaxy_Camera_GC100", "Galaxy_Chat_B5330",
+    "Galaxy_Core_Advance", "Galaxy_Core_I8260", "Galaxy_Core_II", "Galaxy_Core_LTE", "Galaxy_Core_LTE_G386W", "Galaxy_Core_Lite_LTE", "Galaxy_Core_Plus", "Galaxy_Core_Prime",
+    "Galaxy_Discover_S730M", "Galaxy_E5", "Galaxy_E7", "Galaxy_Exhibit_T599", "Galaxy_Express_2", "Galaxy_Express_I437", "Galaxy_Express_I8730", "Galaxy_Express_Prime",
+    "Galaxy_F", "Galaxy_F02s", "Galaxy_F04", "Galaxy_F05", "Galaxy_F06_5G", "Galaxy_F07", "Galaxy_F12", "Galaxy_F13",
+    "Galaxy_F14", "Galaxy_F14_4G", "Galaxy_F15", "Galaxy_F16", "Galaxy_F17", "Galaxy_F22", "Galaxy_F23", "Galaxy_F34",
+    "Galaxy_F36", "Galaxy_F41", "Galaxy_F42_5G", "Galaxy_F52_5G", "Galaxy_F54", "Galaxy_F55", "Galaxy_F56", "Galaxy_F62",
+    "Galaxy_F70e", "Galaxy_Fame_Lite_Duos_S6792L", "Galaxy_Fame_Lite_S6790", "Galaxy_Fame_S6810", "Galaxy_Fit_S5670", "Galaxy_Fold", "Galaxy_Fold_5G", "Galaxy_Folder",
+    "Galaxy_Folder2", "Galaxy_Fresh_S7390", "Galaxy_Gear", "Galaxy_Gio_S5660", "Galaxy_Grand_2", "Galaxy_Grand_3", "Galaxy_Grand_I9080", "Galaxy_Grand_I9082",
+    "Galaxy_Grand_Max", "Galaxy_Grand_Neo", "Galaxy_Grand_Prime", "Galaxy_Grand_Prime_Duos_TV", "Galaxy_Grand_Prime_Plus", "Galaxy_I8250", "Galaxy_J", "Galaxy_J1",
+    "Galaxy_J1_(2016)", "Galaxy_J1_4G", "Galaxy_J1_Ace", "Galaxy_J1_Nxt", "Galaxy_J1_mini_prime", "Galaxy_J2", "Galaxy_J2_(2016)", "Galaxy_J2_(2017)",
+    "Galaxy_J2_Core", "Galaxy_J2_Core_(2020)", "Galaxy_J2_Prime", "Galaxy_J2_Pro_(2016)", "Galaxy_J2_Pro_(2018)", "Galaxy_J3_(2016)", "Galaxy_J3_(2017)", "Galaxy_J3_(2018)",
+    "Galaxy_J3_Emerge", "Galaxy_J3_Pro", "Galaxy_J4+", "Galaxy_J4", "Galaxy_J4_Core", "Galaxy_J5", "Galaxy_J5_(2016)", "Galaxy_J5_(2017)",
+    "Galaxy_J5_Prime", "Galaxy_J5_Prime_(2017)", "Galaxy_J6+", "Galaxy_J6", "Galaxy_J7", "Galaxy_J7_(2016)", "Galaxy_J7_(2017)", "Galaxy_J7_(2018)",
+    "Galaxy_J7_Duo", "Galaxy_J7_Max", "Galaxy_J7_Nxt", "Galaxy_J7_Prime", "Galaxy_J7_Prime_2", "Galaxy_J7_Pro", "Galaxy_J7_V", "Galaxy_J8",
+    "Galaxy_J_Max", "Galaxy_K_zoom", "Galaxy_Light", "Galaxy_M01", "Galaxy_M01_Core", "Galaxy_M01s", "Galaxy_M02", "Galaxy_M02s",
+    "Galaxy_M04", "Galaxy_M05", "Galaxy_M06", "Galaxy_M07", "Galaxy_M10", "Galaxy_M10s", "Galaxy_M11", "Galaxy_M12",
+    "Galaxy_M12_(India)", "Galaxy_M13", "Galaxy_M13_(India)", "Galaxy_M13_5G", "Galaxy_M14", "Galaxy_M14_4G", "Galaxy_M15", "Galaxy_M16",
+    "Galaxy_M17", "Galaxy_M17e", "Galaxy_M20", "Galaxy_M21", "Galaxy_M21_2021", "Galaxy_M21s", "Galaxy_M22", "Galaxy_M23",
+    "Galaxy_M30", "Galaxy_M30s", "Galaxy_M31", "Galaxy_M31_Prime", "Galaxy_M31s", "Galaxy_M32", "Galaxy_M32_5G", "Galaxy_M33",
+    "Galaxy_M34_5G", "Galaxy_M35", "Galaxy_M36", "Galaxy_M40", "Galaxy_M42_5G", "Galaxy_M47", "Galaxy_M51", "Galaxy_M52_5G",
+    "Galaxy_M53", "Galaxy_M54", "Galaxy_M55", "Galaxy_M55s", "Galaxy_M56", "Galaxy_M62", "Galaxy_M_Pro_B7800", "Galaxy_M_Style_M340S",
+    "Galaxy_Mega_2", "Galaxy_Mega_5.8_I9150", "Galaxy_Mega_6.3_I9200", "Galaxy_Mini_S5570", "Galaxy_Music_Duos_S6012", "Galaxy_Music_S6010", "Galaxy_Nexus_I9250", "Galaxy_Nexus_I9250M",
+    "Galaxy_Nexus_LTE_L700", "Galaxy_Nexus_i515", "Galaxy_Note10+", "Galaxy_Note10+_5G", "Galaxy_Note10", "Galaxy_Note10_5G", "Galaxy_Note10_Lite", "Galaxy_Note20",
+    "Galaxy_Note20_5G", "Galaxy_Note20_Ultra", "Galaxy_Note20_Ultra_5G", "Galaxy_Note5", "Galaxy_Note5_(USA)", "Galaxy_Note5_Duos", "Galaxy_Note7", "Galaxy_Note7_(USA)",
+    "Galaxy_Note8", "Galaxy_Note9", "Galaxy_Note_10.1_(2014)", "Galaxy_Note_10.1_N8000", "Galaxy_Note_10.1_N8010", "Galaxy_Note_3", "Galaxy_Note_3_Neo", "Galaxy_Note_3_Neo_Duos",
+    "Galaxy_Note_4", "Galaxy_Note_4_(USA)", "Galaxy_Note_4_Duos", "Galaxy_Note_8.0", "Galaxy_Note_8.0_Wi-Fi", "Galaxy_Note_Edge", "Galaxy_Note_FE", "Galaxy_Note_I717",
+    "Galaxy_Note_II_CDMA", "Galaxy_Note_II_N7100", "Galaxy_Note_LTE_10.1_N8020", "Galaxy_Note_N7000", "Galaxy_Note_Pro_12.2", "Galaxy_Note_Pro_12.2_3G", "Galaxy_Note_Pro_12.2_LTE", "Galaxy_Note_T879",
+    "Galaxy_On5", "Galaxy_On5_(2016)", "Galaxy_On5_Pro", "Galaxy_On6", "Galaxy_On7", "Galaxy_On7_(2016)", "Galaxy_On7_Pro", "Galaxy_On8",
+    "Galaxy_Player_70_Plus", "Galaxy_Pocket_2", "Galaxy_Pocket_Duos_S5302", "Galaxy_Pocket_Neo_S5310", "Galaxy_Pocket_S5300", "Galaxy_Pocket_plus_S5301", "Galaxy_Pop_Plus_S5570i", "Galaxy_Pop_SHV-E220",
+    "Galaxy_Pop_i559", "Galaxy_Premier_I9260", "Galaxy_Prevail", "Galaxy_Prevail_2", "Galaxy_Pro_B7510", "Galaxy_Proclaim_S720C", "Galaxy_Q_T589R", "Galaxy_Quantum_2",
+    "Galaxy_Reverb_M950", "Galaxy_Round_G910S", "Galaxy_Rugby_Pro_I547", "Galaxy_Rush_M830", "Galaxy_S10+", "Galaxy_S10", "Galaxy_S10_5G", "Galaxy_S10_Lite",
+    "Galaxy_S10e", "Galaxy_S20+", "Galaxy_S20+_5G", "Galaxy_S20", "Galaxy_S20_5G", "Galaxy_S20_5G_UW", "Galaxy_S20_FE", "Galaxy_S20_FE_2022",
+    "Galaxy_S20_FE_5G", "Galaxy_S20_Ultra", "Galaxy_S20_Ultra_5G", "Galaxy_S21+_5G", "Galaxy_S21", "Galaxy_S21_5G", "Galaxy_S21_FE_5G", "Galaxy_S21_Ultra_5G",
+    "Galaxy_S22+_5G", "Galaxy_S22_5G", "Galaxy_S22_Ultra_5G", "Galaxy_S23+", "Galaxy_S23", "Galaxy_S23_FE", "Galaxy_S23_Ultra", "Galaxy_S24+",
+    "Galaxy_S24", "Galaxy_S24_FE", "Galaxy_S24_Ultra", "Galaxy_S25+", "Galaxy_S25", "Galaxy_S25_Edge", "Galaxy_S25_FE", "Galaxy_S25_Ultra",
+    "Galaxy_S26+", "Galaxy_S26", "Galaxy_S26_Ultra", "Galaxy_S4_Active_LTE-A", "Galaxy_S4_CDMA", "Galaxy_S4_mini_I9195I", "Galaxy_S4_zoom", "Galaxy_S5",
+    "Galaxy_S5_(USA)", "Galaxy_S5_(octa-core)", "Galaxy_S5_Active", "Galaxy_S5_Duos", "Galaxy_S5_LTE-A_G901F", "Galaxy_S5_LTE-A_G906S", "Galaxy_S5_Neo", "Galaxy_S5_Plus",
+    "Galaxy_S5_Sport", "Galaxy_S5_mini", "Galaxy_S5_mini_Duos", "Galaxy_S6", "Galaxy_S6_(USA)", "Galaxy_S6_Duos", "Galaxy_S6_Plus", "Galaxy_S6_active",
+    "Galaxy_S6_edge+", "Galaxy_S6_edge+_(USA)", "Galaxy_S6_edge+_Duos", "Galaxy_S6_edge", "Galaxy_S6_edge_(USA)", "Galaxy_S7", "Galaxy_S7_(USA)", "Galaxy_S7_active",
+    "Galaxy_S7_edge", "Galaxy_S7_edge_(USA)", "Galaxy_S7_mini", "Galaxy_S8+", "Galaxy_S8", "Galaxy_S8_Active", "Galaxy_S9+", "Galaxy_S9",
+    "Galaxy_S_4G_T959", "Galaxy_S_Blaze_4G_T769", "Galaxy_S_Duos_2_S7582", "Galaxy_S_Duos_3", "Galaxy_S_Duos_S7562", "Galaxy_S_III_CDMA", "Galaxy_S_III_I747", "Galaxy_S_III_T999",
+    "Galaxy_S_II_4G_I9100M", "Galaxy_S_II_Epic_4G_Touch", "Galaxy_S_II_HD_LTE", "Galaxy_S_II_I777", "Galaxy_S_II_LTE_I9210", "Galaxy_S_II_LTE_i727R", "Galaxy_S_II_Skyrocket_HD_I757", "Galaxy_S_II_Skyrocket_i727",
+    "Galaxy_S_II_T989", "Galaxy_S_II_TV", "Galaxy_S_II_X_T989D", "Galaxy_S_Light_Luxury", "Galaxy_S_Lightray_4G_R940", "Galaxy_S_Relay_4G_T699", "Galaxy_S_WiFi_5.0", "Galaxy_Star_2",
+    "Galaxy_Star_2_Plus", "Galaxy_Star_Pro_S7260", "Galaxy_Star_S5280", "Galaxy_Star_Trios_S5283", "Galaxy_Stellar_4G_I200", "Galaxy_Stratosphere_II_I415", "Galaxy_Tab_10.1_LTE_I905", "Galaxy_Tab_10.1_P7510",
+    "Galaxy_Tab_2_10.1_CDMA", "Galaxy_Tab_2_10.1_P5100", "Galaxy_Tab_2_10.1_P5110", "Galaxy_Tab_2_7.0_I705", "Galaxy_Tab_2_7.0_P3100", "Galaxy_Tab_2_7.0_P3110", "Galaxy_Tab_3_10.1_P5200", "Galaxy_Tab_3_10.1_P5210",
+    "Galaxy_Tab_3_10.1_P5220", "Galaxy_Tab_3_7.0", "Galaxy_Tab_3_7.0_WiFi", "Galaxy_Tab_3_8.0", "Galaxy_Tab_3_Lite_7.0", "Galaxy_Tab_3_Lite_7.0_3G", "Galaxy_Tab_3_Lite_7.0_VE", "Galaxy_Tab_3_Plus_10.1_P8220",
+    "Galaxy_Tab_3_V", "Galaxy_Tab_4G_LTE", "Galaxy_Tab_4_10.1", "Galaxy_Tab_4_10.1_(2015)", "Galaxy_Tab_4_10.1_3G", "Galaxy_Tab_4_10.1_LTE", "Galaxy_Tab_4_7.0", "Galaxy_Tab_4_7.0_3G",
+    "Galaxy_Tab_4_7.0_LTE", "Galaxy_Tab_4_8.0", "Galaxy_Tab_4_8.0_(2015)", "Galaxy_Tab_4_8.0_3G", "Galaxy_Tab_4_8.0_LTE", "Galaxy_Tab_7.7_LTE_I815", "Galaxy_Tab_8.9_4G_P7320T", "Galaxy_Tab_8.9_LTE_I957",
+    "Galaxy_Tab_8.9_P7300", "Galaxy_Tab_8.9_P7310", "Galaxy_Tab_A11+", "Galaxy_Tab_A11", "Galaxy_Tab_A7_10.4_(2020)", "Galaxy_Tab_A7_10.4_(2022)", "Galaxy_Tab_A7_Lite", "Galaxy_Tab_A8_10.5_(2021)",
+    "Galaxy_Tab_A9+", "Galaxy_Tab_A9", "Galaxy_Tab_A_10.1_(2016)", "Galaxy_Tab_A_10.1_(2019)", "Galaxy_Tab_A_10.5", "Galaxy_Tab_A_7.0_(2016)", "Galaxy_Tab_A_8.0_&_S_Pen_(2015)", "Galaxy_Tab_A_8.0_&_S_Pen_(2019)",
+    "Galaxy_Tab_A_8.0_(2015)", "Galaxy_Tab_A_8.0_(2017)", "Galaxy_Tab_A_8.0_(2018)", "Galaxy_Tab_A_8.0_(2019)", "Galaxy_Tab_A_8.4_(2020)", "Galaxy_Tab_A_9.7", "Galaxy_Tab_A_9.7_&_S_Pen", "Galaxy_Tab_Active",
+    "Galaxy_Tab_Active2", "Galaxy_Tab_Active3", "Galaxy_Tab_Active4_Pro", "Galaxy_Tab_Active5", "Galaxy_Tab_Active5_Pro", "Galaxy_Tab_Active_LTE", "Galaxy_Tab_Active_Pro", "Galaxy_Tab_Advanced2",
+    "Galaxy_Tab_CDMA_P100", "Galaxy_Tab_E_8.0", "Galaxy_Tab_E_9.6", "Galaxy_Tab_J", "Galaxy_Tab_Pro_10.1", "Galaxy_Tab_Pro_10.1_LTE", "Galaxy_Tab_Pro_12.2", "Galaxy_Tab_Pro_12.2_3G",
+    "Galaxy_Tab_Pro_12.2_LTE", "Galaxy_Tab_Pro_8.4", "Galaxy_Tab_Pro_8.4_3GLTE", "Galaxy_Tab_S10+", "Galaxy_Tab_S10_FE+", "Galaxy_Tab_S10_FE", "Galaxy_Tab_S10_Lite", "Galaxy_Tab_S10_Ultra",
+    "Galaxy_Tab_S11", "Galaxy_Tab_S11_Ultra", "Galaxy_Tab_S2_8.0", "Galaxy_Tab_S2_9.7", "Galaxy_Tab_S3_9.7", "Galaxy_Tab_S4_10.5", "Galaxy_Tab_S5e", "Galaxy_Tab_S6",
+    "Galaxy_Tab_S6_5G", "Galaxy_Tab_S6_Lite_(2020)", "Galaxy_Tab_S6_Lite_(2022)", "Galaxy_Tab_S6_Lite_(2024)", "Galaxy_Tab_S7+", "Galaxy_Tab_S7", "Galaxy_Tab_S7_FE", "Galaxy_Tab_S8+",
+    "Galaxy_Tab_S8", "Galaxy_Tab_S8_Ultra", "Galaxy_Tab_S9+", "Galaxy_Tab_S9", "Galaxy_Tab_S9_FE+", "Galaxy_Tab_S9_FE", "Galaxy_Tab_S9_Ultra", "Galaxy_Tab_S_10.5",
+    "Galaxy_Tab_S_10.5_LTE", "Galaxy_Tab_S_8.4", "Galaxy_Tab_S_8.4_LTE", "Galaxy_Tab_T-Mobile_T849", "Galaxy_Trend_II_Duos_S7572", "Galaxy_V", "Galaxy_V_Plus", "Galaxy_Victory_4G_LTE_L300",
+    "Galaxy_View", "Galaxy_View2", "Galaxy_W", "Galaxy_W_I8150", "Galaxy_Watch", "Galaxy_Watch3", "Galaxy_Watch4", "Galaxy_Watch4_Classic",
+    "Galaxy_Watch5", "Galaxy_Watch5_Pro", "Galaxy_Watch6", "Galaxy_Watch6_Classic", "Galaxy_Watch7", "Galaxy_Watch8", "Galaxy_Watch8_Classic", "Galaxy_Watch_Active",
+    "Galaxy_Watch_Active2", "Galaxy_Watch_Active2_Aluminum", "Galaxy_Watch_FE", "Galaxy_Watch_Ultra", "Galaxy_Win_I8550", "Galaxy_Win_Pro_G3812", "Galaxy_XCover6_Pro", "Galaxy_XCover7",
+    "Galaxy_XCover7_Pro", "Galaxy_XCover_3", "Galaxy_XCover_4", "Galaxy_XCover_4s", "Galaxy_XCover_5", "Galaxy_XCover_FieldPro", "Galaxy_XCover_Pro", "Galaxy_Xcover_3_G389F",
+    "Galaxy_Y_Duos_S6102", "Galaxy_Y_Plus_S5303", "Galaxy_Y_Pro_B5510", "Galaxy_Y_Pro_Duos_B5512", "Galaxy_Y_S5360", "Galaxy_Y_TV_S5367", "Galaxy_Young_2", "Galaxy_Young_S6310",
+    "Galaxy_Z_Flip", "Galaxy_Z_Flip3_5G", "Galaxy_Z_Flip4", "Galaxy_Z_Flip5", "Galaxy_Z_Flip6", "Galaxy_Z_Flip7", "Galaxy_Z_Flip7_FE", "Galaxy_Z_Flip_5G",
+    "Galaxy_Z_Fold2_5G", "Galaxy_Z_Fold3_5G", "Galaxy_Z_Fold4", "Galaxy_Z_Fold5", "Galaxy_Z_Fold6", "Galaxy_Z_Fold7", "Galaxy_Z_Fold_Special", "Galaxy_Z_TriFold",
+    "Galaxy_mini_2_S6500", "Gear_2", "Gear_2_Neo", "Gear_Live", "Gear_S", "Gear_S2", "Gear_S2_3G", "Gear_S2_classic",
+    "Gear_S2_classic_3G", "Gear_S3_classic", "Gear_S3_classic_LTE", "Gear_S3_frontier", "Gear_S3_frontier_LTE", "Gear_Sport", "Google_Nexus_10_P8110", "Google_Nexus_S",
+    "Google_Nexus_S_4G", "Google_Nexus_S_I9020A", "Google_Nexus_S_I9023", "Gravity_Q_T289", "Gravity_SMART", "Gravity_TXT_T379", "Guru_Dual_26", "Guru_E1081T",
+    "Guru_Music_2", "Guru_Plus", "Hero_Plus_B159", "I100_Gem", "I110_Illusion", "I405_Stratosphere", "I5500_Galaxy_5", "I5700_Galaxy_Spica",
+    "I5800_Galaxy_3", "I5801_Galaxy_Apollo", "I6210", "I6220_Star_TV", "I6500U_Galaxy", "I7500_Galaxy", "I8000_Omnia_II", "I8190_Galaxy_S_III_mini",
+    "I8200_Galaxy_S_III_mini_VE", "I8520_Galaxy_Beam", "I8530_Galaxy_Beam", "I8700_Omnia_7", "I9000_Galaxy_S", "I9001_Galaxy_S_Plus", "I9003_Galaxy_SL", "I9010_Galaxy_S_Giorgio_Armani",
+    "I9070_Galaxy_S_Advance", "I909_Galaxy_S", "I9100G_Galaxy_S_II", "I9100_Galaxy_S_II", "I9103_Galaxy_R", "I9105_Galaxy_S_II_Plus", "I9190_Galaxy_S4_mini", "I9230_Galaxy_Golden",
+    "I9295_Galaxy_S4_Active", "I929_Galaxy_S_II_Duos", "I9300I_Galaxy_S3_Neo", "I9300_Galaxy_S_III", "I9301I_Galaxy_S3_Neo", "I9305_Galaxy_S_III", "I9500_Fraser", "I9500_Galaxy_S4",
+    "I9502_Galaxy_S4", "I9505_Galaxy_S4", "I9506_Galaxy_S4", "I997_Infuse_4G", "Impact", "Impact_b", "Impact_sf", "Intercept",
+    "J150", "J165", "J200", "J210", "J400", "J600", "J610", "J630",
+    "J700", "J750", "J800_Luxe", "L170", "L310", "L320", "L600", "L700",
+    "L760", "L770", "L810v_Steel", "L870", "M100", "M110", "M110S_Galaxy_S", "M130",
+    "M130K_Galaxy_K", "M130L_Galaxy_U", "M140", "M150", "M190S_Galaxy_S_Hoppin", "M200", "M210S_Wave2", "M220L_Galaxy_Neo",
+    "M2310", "M2510", "M2520_Beat_Techno", "M260_Factor", "M2710_Beat_Twist", "M300", "M310", "M3200_Beat_s",
+    "M3310", "M3310L", "M350_Seek", "M3510_Beat_b", "M370", "M3710_Corby_Beat", "M5650_Lindy", "M570_Restore",
+    "M580_Replenish", "M600", "M610", "M620", "M6710_Beat_DISC", "M715_TOMNIA_II", "M7500_Emporio_Armani", "M7600_Beat_DJ",
+    "M850_Instinct_HD", "M8800_Pixon", "M8910_Pixon12", "M8920", "M900_Moment", "M920_Transform", "M930_Transform_Ultra", "Manhattan_E3300",
+    "Mesmerize_i500", "Metro_312", "Metro_360", "Metro_E2202", "Metro_TV", "Mpower_Muzik_219", "Mpower_TV_S239", "Mpower_Txt_M369",
+    "N100", "N105", "N300", "N400", "N500", "N620", "Omnia_M_S7530", "Omnia_W_I8350",
+    "P100", "P1000_Galaxy_Tab", "P1010_Galaxy_Tab_Wi-Fi", "P110", "P180", "P200", "P220", "P250",
+    "P260", "P270", "P300", "P310", "P400", "P500", "P510", "P6200_Galaxy_Tab_7.0_Plus",
+    "P6210_Galaxy_Tab_7.0_Plus", "P6800_Galaxy_Tab_7.7", "P6810_Galaxy_Tab_7.7", "P705", "P710", "P7100_Galaxy_Tab_10.1v", "P730", "P7500_Galaxy_Tab_10.1_3G",
+    "P850", "P860", "P900", "P910", "P920", "P930", "P940", "P960",
+    "Propel_Pro", "Q100", "Q105", "Q200", "Q300", "R200", "R210", "R220",
+    "R260_Chrono", "R351_Freeform", "R360_Freeform_II", "R360_Messenger_Touch", "R380_Freeform_III", "R520_Trill", "R570_Messenger_III", "R580_Profile",
+    "R640_Character", "R680_Repp", "R710_Suede", "R720_Admire", "R730_Transfix", "R860_Caliber", "R900_Craft", "R910_Galaxy_Indulge",
+    "Rex_60_C3312R", "Rex_70_S3802", "Rex_80_S5222R", "Rex_90_S5292", "Rugby_Smart_I847", "S100", "S200", "S300",
+    "S3030_Tobi", "S3100", "S3110", "S3310", "S3370", "S342i", "S3500", "S3550_Shark_3",
+    "S3600", "S3650W_Corby", "S3650_Corby", "S3770", "S3850_Corby_II", "S400i", "S401i", "S410i",
+    "S500", "S500i", "S501i", "S5050", "S5150_Diva_folder", "S5200", "S5230W_Star_WiFi", "S5230_Star",
+    "S5233T", "S5250_Wave525", "S5260_Star_II", "S5330_Wave533", "S5350_Shark", "S5500_Eco", "S5510", "S5530",
+    "S5550_Shark_2", "S5560_Marvel", "S5600_Preston", "S5600v_Blade", "S5610", "S5611", "S5620_Monte", "S5630C",
+    "S5690_Galaxy_Xcover", "S5750_Wave575", "S5780_Wave_578", "S6700", "S7070_Diva", "S720i", "S7220_Ultra_b", "S7230E_Wave_723",
+    "S730i", "S7330", "S7350_Ultra_s", "S7550_Blue_Earth", "S7710_Galaxy_Xcover_2", "S8000_Jet", "S8300_UltraTOUCH", "S8500_Wave",
+    "S8530_Wave_II", "S8600_Wave_3", "S9110", "S9402_Ego", "SCH-B100", "SCH-W699", "SGH-2100", "SGH-2200",
+    "SGH-2400", "SGH-250", "SGH-500", "SGH-600", "SGH-800", "SGH-810", "SPH-i325_Ace", "Serenata",
+    "Serene", "Star_3_Duos_S5222", "Star_3_s5220", "Star_Deluxe_Duos_S5292", "T100", "T109", "T119", "T139",
+    "T200", "T219", "T229", "T249", "T339", "T349", "T369", "T400",
+    "T401G", "T409", "T429", "T439", "T459_Gravity", "T469_Gravity_2", "T479_Gravity_3", "T500",
+    "T509", "T539_Beat", "T559_Comeback", "T629", "T639", "T659_Scarlet", "T669_Gravity_T", "T700",
+    "T729_Blast", "T739_Katalyst", "T746_Impact", "T819", "T919_Behold", "T929_Memoir", "T939_Behold_2", "Trender",
+    "U100", "U300", "U320_Haven", "U360_Gusto", "U380_Brightside", "U450_DoubleTake", "U450_Intensity", "U460_Intensity_II",
+    "U485_Intensity_III", "U600", "U700", "U750_Zeal", "U800_Soul_b", "U810_Renown", "U900_Soul", "U960_Rogue",
+    "V100", "V200", "V820L", "Vibrant", "Vodafone_360_H1", "Vodafone_360_M1", "W169_Duos", "W259_Duos",
+    "W299_Duos", "W850", "W880_AMOLED_12M", "W960_AMOLED_3D", "W9705", "W999", "Watch_Phone", "Wave_M_S7250",
+    "Wave_Y_S5380", "X100", "X120", "X140", "X150", "X160", "X200", "X210",
+    "X300", "X400", "X410", "X430", "X450", "X460", "X480", "X490",
+    "X500", "X510", "X520", "X530", "X540", "X550", "X600", "X610",
+    "X620", "X630", "X640", "X650", "X660", "X670", "X680", "X700",
+    "X800", "X810", "X820", "X830", "X900", "X910", "Xcover_271", "Xcover_550",
+    "Z", "Z1", "Z100", "Z105", "Z107", "Z110", "Z130", "Z140",
+    "Z150", "Z170", "Z2", "Z230", "Z240", "Z3", "Z300", "Z310",
+    "Z320i", "Z330", "Z350", "Z360", "Z370", "Z3_Corporate", "Z4", "Z400",
+    "Z500", "Z510", "Z520", "Z540", "Z550", "Z560", "Z600", "Z620",
+    "Z630", "Z650i", "Z700", "Z710", "Z720", "ZV10", "ZV30", "ZV40",
+    "ZV50", "ZV60", "i200", "i220_Code", "i225_Exec", "i250", "i300", "i300x",
+    "i310", "i320", "i350_Intrepid", "i400", "i450", "i500", "i505", "i520",
+    "i530", "i550", "i560", "i600", "i607_BlackJack", "i617_BlackJack_II", "i620", "i637_Jack",
+    "i640", "i700", "i710", "i7110", "i740", "i7410", "i750", "i770_Saga",
+    "i780", "i8510_INNOV8", "i8910_Omnia_HD", "i897_Captivate", "i900_Omnia", "i907_Epix", "i927_Captivate_Glide",
+  ],
+  "sony-phones-7": [
+    "CM-DX_1000", "CM-DX_2000", "CMD_C1", "CMD_CD5", "CMD_J5", "CMD_J6", "CMD_J7", "CMD_J70",
+    "CMD_MZ5", "CMD_Z1", "CMD_Z1_plus", "CMD_Z5", "CMD_Z7", "D_2403", "SmartWatch_2_SW2", "SmartWatch_3_SWR50",
+    "Tablet_P", "Tablet_P_3G", "Tablet_S", "Tablet_S_3G", "Xperia_1", "Xperia_10", "Xperia_10_II", "Xperia_10_III",
+    "Xperia_10_III_Lite", "Xperia_10_IV", "Xperia_10_Plus", "Xperia_10_V", "Xperia_10_VI", "Xperia_10_VII", "Xperia_1_II", "Xperia_1_III",
+    "Xperia_1_IV", "Xperia_1_V", "Xperia_1_VI", "Xperia_1_VII", "Xperia_1_VIII", "Xperia_5", "Xperia_5_II", "Xperia_5_III",
+    "Xperia_5_IV", "Xperia_5_Plus", "Xperia_5_V", "Xperia_C", "Xperia_C3", "Xperia_C3_Dual", "Xperia_C4", "Xperia_C4_Dual",
+    "Xperia_C5_Ultra", "Xperia_C5_Ultra_Dual", "Xperia_C670X", "Xperia_E", "Xperia_E1", "Xperia_E1_II", "Xperia_E1_dual", "Xperia_E3",
+    "Xperia_E3_Dual", "Xperia_E4", "Xperia_E4_Dual", "Xperia_E4g", "Xperia_E4g_Dual", "Xperia_E5", "Xperia_E_dual", "Xperia_GX_SO-04D",
+    "Xperia_H8541", "Xperia_J", "Xperia_L", "Xperia_L1", "Xperia_L2", "Xperia_L3", "Xperia_L4", "Xperia_LT29i_Hayabusa",
+    "Xperia_M", "Xperia_M2", "Xperia_M2_Aqua", "Xperia_M2_dual", "Xperia_M4_Aqua", "Xperia_M4_Aqua_Dual", "Xperia_M5", "Xperia_M5_Dual",
+    "Xperia_M_Ultra", "Xperia_P", "Xperia_Pro-I", "Xperia_Pro", "Xperia_R1_(Plus)", "Xperia_S", "Xperia_SL", "Xperia_SP",
+    "Xperia_SX_SO-05D", "Xperia_T", "Xperia_T2_Ultra", "Xperia_T2_Ultra_dual", "Xperia_T3", "Xperia_TX", "Xperia_T_LTE", "Xperia_Tablet_S",
+    "Xperia_Tablet_S_3G", "Xperia_Tablet_Z_LTE", "Xperia_Tablet_Z_Wi-Fi", "Xperia_U", "Xperia_V", "Xperia_X", "Xperia_XA", "Xperia_XA1",
+    "Xperia_XA1_Plus", "Xperia_XA1_Ultra", "Xperia_XA2", "Xperia_XA2_Plus", "Xperia_XA2_Ultra", "Xperia_XA_Dual", "Xperia_XA_Ultra", "Xperia_XZ",
+    "Xperia_XZ1", "Xperia_XZ1_Compact", "Xperia_XZ2", "Xperia_XZ2_Compact", "Xperia_XZ2_Premium", "Xperia_XZ3", "Xperia_XZ_Premium", "Xperia_XZs",
+    "Xperia_X_Compact", "Xperia_X_Performance", "Xperia_X_Premium", "Xperia_X_Ultra", "Xperia_Z", "Xperia_Z1", "Xperia_Z1_Compact", "Xperia_Z1s",
+    "Xperia_Z2", "Xperia_Z2_Tablet_LTE", "Xperia_Z2_Tablet_Wi-Fi", "Xperia_Z2a", "Xperia_Z3+", "Xperia_Z3+_dual", "Xperia_Z3", "Xperia_Z3_Compact",
+    "Xperia_Z3_Dual", "Xperia_Z3_Tablet_Compact", "Xperia_Z3v", "Xperia_Z4_Compact", "Xperia_Z4_Tablet_LTE", "Xperia_Z4_Tablet_WiFi", "Xperia_Z4_Ultra", "Xperia_Z4v",
+    "Xperia_Z5", "Xperia_Z5_Compact", "Xperia_Z5_Dual", "Xperia_Z5_Premium", "Xperia_Z5_Premium_Dual", "Xperia_ZL", "Xperia_ZR", "Xperia_Z_Ultra",
+    "Xperia_acro_HD_SO-03D", "Xperia_acro_HD_SOI12", "Xperia_acro_S", "Xperia_go", "Xperia_ion_HSPA", "Xperia_ion_LTE", "Xperia_miro", "Xperia_neo_L",
+    "Xperia_sola", "Xperia_tipo", "Xperia_tipo_dual",
+  ],
+  "vivo-phones-98": [
+    "G2", "IQOO_Pad5", "IQOO_Pad5_Pro", "IQOO_Pad5c", "NEX_3", "NEX_3S_5G", "NEX_3_5G", "NEX_A",
+    "NEX_Dual_Display", "NEX_S", "Pad", "Pad2", "Pad3", "Pad3_Pro", "Pad5", "Pad5_Pro",
+    "Pad5e", "Pad6_Pro", "Pad_Air", "Pad_SE", "S1", "S10", "S10_Pro", "S10e",
+    "S12", "S12_Pro", "S15", "S15_Pro", "S15e", "S16", "S16_Pro", "S16e",
+    "S17", "S17_Pro", "S17e", "S17t", "S18", "S18_Pro", "S18e", "S19",
+    "S19_Pro", "S1_(China)", "S1_Prime", "S1_Pro", "S1_Pro_(China)", "S20", "S20_Pro", "S21_Pro",
+    "S30", "S30_Pro_mini", "S5", "S50", "S50_Pro_mini", "S60", "S60e", "S6_5G",
+    "S7", "S7e", "S7t", "S9", "S9e", "T1", "T1_(Snapdragon_680)", "T1_(Snapdragon_778G)",
+    "T1_5G", "T1_Pro", "T1x", "T1x_(India)", "T1x_4G", "T2", "T2_(China)", "T2_(India)",
+    "T2_Pro", "T2x", "T2x_(India)", "T3", "T3_Lite", "T3_Pro", "T3_Ultra", "T3x",
+    "T4", "T4R", "T4_Lite", "T4_Pro", "T4_Ultra", "T4x", "T5", "T5_Lite",
+    "T5_Pro", "T5x", "U10", "U20", "U3", "V1", "V11_(V11_Pro)", "V11i",
+    "V15", "V15_Pro", "V17", "V17_(Russia)", "V17_Neo", "V17_Pro", "V19", "V19_(Indonesia)",
+    "V19_Neo", "V1_Max", "V20", "V20_2021", "V20_Pro", "V20_SE", "V21", "V21_5G",
+    "V21e", "V21e_5G", "V21s", "V23_5G", "V23_Pro", "V23e", "V23e_5G", "V25",
+    "V25_Pro", "V25e", "V27", "V27_Pro", "V27e", "V29", "V29_Lite", "V29_Pro",
+    "V29e", "V29e_(India)", "V3", "V30", "V30_Lite", "V30_Lite_(ME)", "V30_Lite_4G", "V30_Pro",
+    "V30_SE", "V30e", "V3Max", "V40", "V40_Lite", "V40_Lite_(IDN)", "V40_Lite_4G_(IDN)", "V40_Pro",
+    "V40_SE", "V40e", "V5", "V50", "V50_Lite", "V50_Lite_4G", "V50e", "V5_Lite_(vivo_1609)",
+    "V5_Plus", "V5s", "V60", "V60_Lite", "V60_Lite_4G", "V60e", "V7+", "V7",
+    "V70", "V70_Elite", "V70_FE", "V70_Lite", "V9", "V9_6GB", "V9_Youth", "Watch",
+    "Watch_2", "Watch_3", "Watch_5", "Watch_GT", "Watch_GT_2", "X100", "X100_Pro", "X100_Ultra",
+    "X100s", "X100s_Pro", "X20", "X200", "X200T", "X200_FE", "X200_Pro", "X200_Pro_mini",
+    "X200_Ultra", "X200s", "X20_Plus", "X20_Plus_UD", "X21", "X21_UD", "X21i", "X23",
+    "X27", "X27_Pro", "X30", "X300", "X300_FE", "X300_FE_(Russia)", "X300_Pro", "X300_Ultra",
+    "X300s", "X30_Pro", "X3S", "X5", "X50", "X50_5G", "X50_Lite", "X50_Pro+",
+    "X50_Pro", "X50e", "X51_5G", "X5Max+", "X5Max", "X5Max_Platinum_Edition", "X5Pro", "X6",
+    "X60", "X60_(China)", "X60_Pro+", "X60_Pro", "X60_Pro_(China)", "X60s", "X60t", "X60t_Pro+",
+    "X6Plus", "X6S", "X6S_Plus", "X7", "X70", "X70_Pro+", "X70_Pro", "X7_Plus",
+    "X80", "X80_Lite", "X80_Pro+", "X80_Pro", "X9", "X90", "X90_Pro+", "X90_Pro",
+    "X90s", "X9_Plus", "X9s", "X9s_Plus", "X_Flip", "X_Fold+", "X_Fold", "X_Fold2",
+    "X_Fold3", "X_Fold3_Pro", "X_Fold5", "X_Fold6", "X_Note", "Xplay3S", "Xplay5", "Xplay5_Elite",
+    "Xplay6", "Xplay7", "Xshot", "Y01", "Y02", "Y02A", "Y02s", "Y02t",
+    "Y03", "Y03t", "Y04", "Y05", "Y100", "Y100_(China)", "Y100_(IDN)", "Y100_4G",
+    "Y100i", "Y100t", "Y11", "Y11_(2019)", "Y11_(2023)", "Y11s", "Y12", "Y12a",
+    "Y12i", "Y12s", "Y12s_2021", "Y15", "Y15S_(2015)", "Y15_(2013)", "Y15a", "Y15s",
+    "Y16", "Y17", "Y17s", "Y18", "Y18_(India)", "Y18e", "Y18i", "Y18t",
+    "Y19", "Y19_(2019)", "Y19s", "Y19s_4G", "Y19s_GT", "Y19s_Pro", "Y1s", "Y20",
+    "Y200+", "Y200", "Y200_(Asia)", "Y200_(China)", "Y200_(India)", "Y200_4G", "Y200_GT", "Y200_Pro",
+    "Y200e", "Y200i", "Y200t", "Y20_2021", "Y20a", "Y20g", "Y20i", "Y20s",
+    "Y20s_[G]", "Y20t", "Y21", "Y21G", "Y21_(2021)", "Y21a", "Y21d", "Y21e",
+    "Y21s", "Y21t", "Y21t_(India)", "Y22", "Y22_(2013)", "Y22s", "Y22s_(Europe)", "Y25",
+    "Y27", "Y27_(2014)", "Y27_5G", "Y27s", "Y28", "Y28_(2014)", "Y28_4G", "Y28s",
+    "Y29", "Y29_4G", "Y29s", "Y3", "Y30", "Y300", "Y300_(China)", "Y300_GT",
+    "Y300_Plus", "Y300_Pro+", "Y300_Pro", "Y300i", "Y300t", "Y30_(China)", "Y30_5G", "Y30_Standard",
+    "Y30g", "Y31", "Y31_(2015)", "Y31_(2021)", "Y31_Pro", "Y31d", "Y31s", "Y32",
+    "Y33", "Y33e", "Y33s", "Y33s_5G", "Y33t", "Y35+", "Y35", "Y35_(2015)",
+    "Y35_5G", "Y36", "Y36_(India)", "Y36_5G", "Y36i", "Y37", "Y37_(2015)", "Y37_Pro",
+    "Y38", "Y39", "Y3_(4GB+64GB)", "Y3_Standard", "Y3s", "Y3s_(2021)", "Y400", "Y400_4G",
+    "Y400_Pro", "Y500", "Y500_(China)", "Y500_Pro", "Y500i", "Y500s", "Y50_(2020)", "Y50_(China)",
+    "Y50t", "Y51_(2015)", "Y51_(2020,_December)", "Y51_(2020,_September)", "Y51_Pro", "Y51a", "Y51s", "Y52_5G",
+    "Y52s", "Y52s_t1", "Y52t", "Y53", "Y53i", "Y53s", "Y53s_4G", "Y54s",
+    "Y55", "Y55L_(vivo_1603)", "Y55_5G", "Y55s_(2017)", "Y55s_(2021)", "Y55s_(2023)", "Y56", "Y58",
+    "Y5s", "Y6", "Y60", "Y600_Pro", "Y600_Turbo", "Y65", "Y67", "Y69",
+    "Y6t", "Y70", "Y70s", "Y70t", "Y71", "Y71i", "Y71t", "Y72_5G",
+    "Y72_5G_(India)", "Y72t", "Y73", "Y73s", "Y73t", "Y74s", "Y75", "Y75_5G",
+    "Y75s", "Y76_5G", "Y76s", "Y77", "Y77_(China)", "Y77e", "Y77e_(t1)", "Y77t",
+    "Y78+", "Y78", "Y78_(China)", "Y78t", "Y81", "Y81i", "Y83", "Y83_Pro",
+    "Y89", "Y90", "Y91", "Y91_(Mediatek)", "Y91i", "Y91i_(India)", "Y93", "Y93_(Mediatek)",
+    "Y93s", "Y95", "Y97", "Y9s", "Z1", "Z1Pro", "Z1_Lite", "Z1i",
+    "Z1x", "Z3", "Z3i", "Z3x", "Z5", "Z5i", "Z5x", "Z5x_(2020)",
+    "Z6_5G", "iQOO", "iQOO_10", "iQOO_10_Pro", "iQOO_11", "iQOO_11S", "iQOO_11_Pro", "iQOO_12",
+    "iQOO_12_Pro", "iQOO_13", "iQOO_15", "iQOO_15R", "iQOO_15T", "iQOO_15_Ultra", "iQOO_3_5G", "iQOO_5_5G",
+    "iQOO_5_Pro_5G", "iQOO_7", "iQOO_7_(India)", "iQOO_8", "iQOO_8_Pro", "iQOO_9", "iQOO_9T", "iQOO_9_(China)",
+    "iQOO_9_Pro", "iQOO_9_SE", "iQOO_Neo", "iQOO_Neo10_(China)", "iQOO_Neo10_Pro+_(China)", "iQOO_Neo10_Pro_(China)", "iQOO_Neo11_(China)", "iQOO_Neo3_5G",
+    "iQOO_Neo5", "iQOO_Neo5_Lite", "iQOO_Neo5_S", "iQOO_Neo5_SE", "iQOO_Neo6_(China)", "iQOO_Neo6_SE", "iQOO_Neo7_(China)", "iQOO_Neo7_Racing",
+    "iQOO_Neo7_SE", "iQOO_Neo8", "iQOO_Neo8_Pro", "iQOO_Neo9", "iQOO_Neo9S_Pro+", "iQOO_Neo9S_Pro", "iQOO_Neo9_Pro", "iQOO_Neo9_Pro_(China)",
+    "iQOO_Neo_10", "iQOO_Neo_10R", "iQOO_Neo_6", "iQOO_Neo_7", "iQOO_Neo_7_Pro", "iQOO_Neo_855", "iQOO_Neo_855_Racing", "iQOO_Pad",
+    "iQOO_Pad2", "iQOO_Pad2_Pro", "iQOO_Pad6_Pro", "iQOO_Pro", "iQOO_Pro_5G", "iQOO_U1", "iQOO_U1x", "iQOO_U3",
+    "iQOO_U3x", "iQOO_U3x_Standard", "iQOO_U5", "iQOO_U5e", "iQOO_U5x", "iQOO_U6", "iQOO_Watch", "iQOO_Watch_GT",
+    "iQOO_Z1", "iQOO_Z10", "iQOO_Z10R_(India)", "iQOO_Z10_Lite", "iQOO_Z10_Turbo+", "iQOO_Z10_Turbo", "iQOO_Z10_Turbo_Pro", "iQOO_Z10x",
+    "iQOO_Z11", "iQOO_Z11_(China)", "iQOO_Z11_Turbo", "iQOO_Z11i", "iQOO_Z11x", "iQOO_Z11x_(China)", "iQOO_Z1x", "iQOO_Z3",
+    "iQOO_Z5", "iQOO_Z5_(2022)", "iQOO_Z5x", "iQOO_Z6", "iQOO_Z6_(China)", "iQOO_Z6_44W", "iQOO_Z6_Lite", "iQOO_Z6_Pro",
+    "iQOO_Z6x", "iQOO_Z7", "iQOO_Z7_(China)", "iQOO_Z7_Pro", "iQOO_Z7i", "iQOO_Z7s", "iQOO_Z7x", "iQOO_Z8_(China)",
+    "iQOO_Z8x", "iQOO_Z9", "iQOO_Z9_(China)", "iQOO_Z9_Lite", "iQOO_Z9_Turbo+", "iQOO_Z9_Turbo", "iQOO_Z9_Turbo_Endurance", "iQOO_Z9s",
+    "iQOO_Z9s_Pro", "iQOO_Z9x",
+  ],
+  "xiaomi-phones-80": [
+    "11T", "11T_Pro", "11_Lite_5G_NE", "11i", "11i_HyperCharge_5G", "12", "12S", "12S_Pro",
+    "12S_Ultra", "12T", "12T_Pro", "12X", "12_Lite", "12_Lite_NE", "12_Pro", "12_Pro_(Dimensity)",
+    "13", "13T", "13T_Pro", "13_Lite", "13_Pro", "13_Ultra", "14", "14T",
+    "14T_Pro", "14_Civi", "14_Pro", "14_Ultra", "15", "15S_Pro", "15T", "15T_Pro",
+    "15_Pro", "15_Ultra", "17", "17T", "17T_Pro", "17_Max", "17_Pro", "17_Pro_Max",
+    "17_Ultra", "17_Ultra_(China)", "Black_Shark", "Black_Shark_2", "Black_Shark_2_Pro", "Black_Shark_3", "Black_Shark_3S", "Black_Shark_3_Pro",
+    "Black_Shark_4", "Black_Shark_4S", "Black_Shark_4S_Pro", "Black_Shark_4_Pro", "Black_Shark_5", "Black_Shark_5_Pro", "Black_Shark_5_RS", "Black_Shark_GS3",
+    "Black_Shark_GS3_Ultra", "Black_Shark_Gaming_Tablet", "Black_Shark_Helo", "Black_Shark_Pad_6", "Black_Shark_Pad_7", "Black_Shark_Pad_7_Pro", "Black_Shark_Pad_SE", "Civi",
+    "Civi_1S", "Civi_2", "Civi_3", "Civi_4_Pro", "Civi_5_Pro", "Mi_10S", "Mi_10T_5G", "Mi_10T_Lite_5G",
+    "Mi_10T_Pro_5G", "Mi_10_5G", "Mi_10_Lite_5G", "Mi_10_Lite_Zoom", "Mi_10_Pro_5G", "Mi_10_Ultra", "Mi_10_Youth_5G", "Mi_10i_5G",
+    "Mi_11", "Mi_11X", "Mi_11X_Pro", "Mi_11_Lite", "Mi_11_Lite_5G", "Mi_11_Pro", "Mi_11_Ultra", "Mi_11i",
+    "Mi_1S", "Mi_2", "Mi_2A", "Mi_2S", "Mi_3", "Mi_4", "Mi_4_LTE", "Mi_4c",
+    "Mi_4i", "Mi_4s", "Mi_5", "Mi_5c", "Mi_5s", "Mi_5s_Plus", "Mi_6", "Mi_6_Plus",
+    "Mi_6c", "Mi_8", "Mi_8_Explorer", "Mi_8_Lite", "Mi_8_Pro", "Mi_8_SE", "Mi_9", "Mi_9T",
+    "Mi_9T_Pro", "Mi_9X", "Mi_9_Explorer", "Mi_9_Lite", "Mi_9_Pro", "Mi_9_Pro_5G", "Mi_9_SE", "Mi_A1_(Mi_5X)",
+    "Mi_A2_(Mi_6X)", "Mi_A2_Lite_(Redmi_6_Pro)", "Mi_A3", "Mi_CC9", "Mi_CC9_Pro", "Mi_CC9e", "Mi_Max", "Mi_Max_2",
+    "Mi_Max_3", "Mi_Max_4", "Mi_Max_4_Pro", "Mi_Mix", "Mi_Mix_2", "Mi_Mix_2S", "Mi_Mix_3", "Mi_Mix_3_5G",
+    "Mi_Mix_Alpha", "Mi_Mix_Fold", "Mi_Note", "Mi_Note_10", "Mi_Note_10_Lite", "Mi_Note_10_Pro", "Mi_Note_2", "Mi_Note_3",
+    "Mi_Note_Plus", "Mi_Note_Pro", "Mi_Pad_2", "Mi_Pad_3", "Mi_Pad_4", "Mi_Pad_4_Plus", "Mi_Pad_7.9", "Mi_Play",
+    "Mi_Watch", "Mi_Watch_(China)", "Mi_Watch_Color_Sports", "Mi_Watch_Lite", "Mi_Watch_Revolve", "Mi_Watch_Revolve_Active", "Mix_4", "Mix_Flip",
+    "Mix_Flip_2", "Mix_Fold_2", "Mix_Fold_3", "Mix_Fold_4", "Pad_5", "Pad_5_Pro", "Pad_5_Pro_12.4", "Pad_6",
+    "Pad_6S_Pro_12.4", "Pad_6_Max_14", "Pad_6_Pro", "Pad_7", "Pad_7S_Pro_12.5", "Pad_7_Pro", "Pad_7_Ultra", "Pad_8",
+    "Pad_8_Pro", "Pad_Mini", "Poco_C3", "Poco_C31", "Poco_C40", "Poco_C50", "Poco_C51", "Poco_C55",
+    "Poco_C61", "Poco_C65", "Poco_C71", "Poco_C75", "Poco_C75_5G", "Poco_C81", "Poco_C81_Pro", "Poco_C81x",
+    "Poco_C85", "Poco_C85_4G", "Poco_C85x", "Poco_F2_Pro", "Poco_F3", "Poco_F3_GT", "Poco_F4", "Poco_F4_GT",
+    "Poco_F5", "Poco_F5_Pro", "Poco_F6", "Poco_F6_Pro", "Poco_F7", "Poco_F7_Pro", "Poco_F7_Ultra", "Poco_F8_Pro",
+    "Poco_F8_Ultra", "Poco_M2", "Poco_M2_Pro", "Poco_M2_Reloaded", "Poco_M3", "Poco_M3_Pro", "Poco_M3_Pro_5G", "Poco_M4_5G",
+    "Poco_M4_5G_(India)", "Poco_M4_Pro", "Poco_M4_Pro_5G", "Poco_M5", "Poco_M5_(India)", "Poco_M5s", "Poco_M6", "Poco_M6_4G",
+    "Poco_M6_Plus", "Poco_M6_Pro", "Poco_M6_Pro_4G", "Poco_M7", "Poco_M7_4G", "Poco_M7_Plus", "Poco_M7_Pro_5G", "Poco_M8",
+    "Poco_M8_Pro", "Poco_M8s", "Poco_Pad", "Poco_Pad_5G", "Poco_Pad_C1", "Poco_Pad_M1", "Poco_Pad_X1", "Poco_Watch",
+    "Poco_X2", "Poco_X3", "Poco_X3_GT", "Poco_X3_NFC", "Poco_X3_Pro", "Poco_X4_GT", "Poco_X4_NFC", "Poco_X4_Pro_5G",
+    "Poco_X5", "Poco_X5_Pro", "Poco_X6", "Poco_X6_Neo", "Poco_X6_Pro", "Poco_X7", "Poco_X7_Pro", "Poco_X8_Pro",
+    "Poco_X8_Pro_Max", "Pocophone_F1", "Redmi", "Redmi_10", "Redmi_10A", "Redmi_10C", "Redmi_10X_4G", "Redmi_10X_5G",
+    "Redmi_10X_Pro_5G", "Redmi_10_(India)", "Redmi_10_2022", "Redmi_10_5G", "Redmi_10_Power", "Redmi_10_Prime+_5G", "Redmi_10_Prime", "Redmi_10_Prime_2022",
+    "Redmi_11", "Redmi_11A", "Redmi_11_Prime", "Redmi_11_Prime_5G", "Redmi_12", "Redmi_12C", "Redmi_12_5G", "Redmi_13",
+    "Redmi_13C", "Redmi_13C_5G", "Redmi_13R", "Redmi_13_5G", "Redmi_13x", "Redmi_14C", "Redmi_14C_(China)", "Redmi_14C_5G",
+    "Redmi_14R", "Redmi_15", "Redmi_15C", "Redmi_15C_4G", "Redmi_15_4G", "Redmi_15a", "Redmi_17C", "Redmi_1S",
+    "Redmi_2", "Redmi_20X", "Redmi_2A", "Redmi_2_Prime", "Redmi_2_Pro", "Redmi_3", "Redmi_3_Pro", "Redmi_3s",
+    "Redmi_3s_Prime", "Redmi_3x", "Redmi_4A", "Redmi_4_(4X)", "Redmi_4_(China)", "Redmi_4_Prime", "Redmi_5", "Redmi_5A",
+    "Redmi_5_Plus_(Redmi_Note_5)", "Redmi_6", "Redmi_6A", "Redmi_7", "Redmi_7A", "Redmi_8", "Redmi_8A", "Redmi_8A_Dual",
+    "Redmi_8A_Pro", "Redmi_9", "Redmi_9A", "Redmi_9AT", "Redmi_9A_Sport", "Redmi_9C", "Redmi_9C_NFC", "Redmi_9T",
+    "Redmi_9_(India)", "Redmi_9_Activ", "Redmi_9_Power", "Redmi_9_Prime", "Redmi_9i", "Redmi_9i_Sport", "Redmi_A1+", "Redmi_A1",
+    "Redmi_A2+", "Redmi_A2", "Redmi_A3", "Redmi_A3_Pro", "Redmi_A3x", "Redmi_A4", "Redmi_A5", "Redmi_A7",
+    "Redmi_A7_Pro", "Redmi_A7_Pro_4G", "Redmi_Go", "Redmi_K20", "Redmi_K20_Pro", "Redmi_K20_Pro_Premium", "Redmi_K30", "Redmi_K30S",
+    "Redmi_K30_5G", "Redmi_K30_5G_Racing", "Redmi_K30_Pro", "Redmi_K30_Pro_Zoom", "Redmi_K30_Ultra", "Redmi_K30i_5G", "Redmi_K40", "Redmi_K40S",
+    "Redmi_K40_Gaming", "Redmi_K40_Pro+", "Redmi_K40_Pro", "Redmi_K50", "Redmi_K50_Gaming", "Redmi_K50_Pro", "Redmi_K50_Ultra", "Redmi_K50i",
+    "Redmi_K60", "Redmi_K60E", "Redmi_K60_Pro", "Redmi_K60_Ultra", "Redmi_K70", "Redmi_K70E", "Redmi_K70_Pro", "Redmi_K70_Ultra",
+    "Redmi_K80", "Redmi_K80_Pro", "Redmi_K80_Ultra", "Redmi_K90", "Redmi_K90_Max", "Redmi_K90_Pro_Max", "Redmi_K90_Ultra", "Redmi_K_Pad",
+    "Redmi_K_Pad_2", "Redmi_Note", "Redmi_Note_10", "Redmi_Note_10S", "Redmi_Note_10T_5G", "Redmi_Note_10_5G", "Redmi_Note_10_Lite", "Redmi_Note_10_Pro",
+    "Redmi_Note_10_Pro_(China)", "Redmi_Note_10_Pro_(India)", "Redmi_Note_10_Pro_Max", "Redmi_Note_11", "Redmi_Note_11E", "Redmi_Note_11E_Pro", "Redmi_Note_11R", "Redmi_Note_11S",
+    "Redmi_Note_11SE", "Redmi_Note_11S_5G", "Redmi_Note_11T_5G", "Redmi_Note_11T_Pro+", "Redmi_Note_11T_Pro", "Redmi_Note_11_(China)", "Redmi_Note_11_4G", "Redmi_Note_11_Pro+_5G",
+    "Redmi_Note_11_Pro+_5G_(India)", "Redmi_Note_11_Pro", "Redmi_Note_11_Pro_(China)", "Redmi_Note_11_Pro_5G", "Redmi_Note_11_SE_(India)", "Redmi_Note_12", "Redmi_Note_12R", "Redmi_Note_12R_Pro",
+    "Redmi_Note_12S", "Redmi_Note_12T_Pro", "Redmi_Note_12_(China)", "Redmi_Note_12_4G", "Redmi_Note_12_Discovery", "Redmi_Note_12_Pro+", "Redmi_Note_12_Pro", "Redmi_Note_12_Pro_4G",
+    "Redmi_Note_12_Pro_Speed", "Redmi_Note_12_Turbo", "Redmi_Note_13", "Redmi_Note_13R", "Redmi_Note_13R_Pro", "Redmi_Note_13_(China)", "Redmi_Note_13_4G", "Redmi_Note_13_Pro+",
+    "Redmi_Note_13_Pro", "Redmi_Note_13_Pro_4G", "Redmi_Note_14S", "Redmi_Note_14_4G", "Redmi_Note_14_5G", "Redmi_Note_14_5G_(China)", "Redmi_Note_14_5G_(India)", "Redmi_Note_14_Pro+_5G",
+    "Redmi_Note_14_Pro+_5G_(India)", "Redmi_Note_14_Pro_4G", "Redmi_Note_14_Pro_5G", "Redmi_Note_14_Pro_5G_(India)", "Redmi_Note_15", "Redmi_Note_15_(China)", "Redmi_Note_15_4G", "Redmi_Note_15_Pro+",
+    "Redmi_Note_15_Pro+_(China)", "Redmi_Note_15_Pro", "Redmi_Note_15_Pro_(China)", "Redmi_Note_15_Pro_4G", "Redmi_Note_15_Special", "Redmi_Note_17_(China)", "Redmi_Note_17_Pro_(China)", "Redmi_Note_2",
+    "Redmi_Note_3", "Redmi_Note_3_(MediaTek)", "Redmi_Note_4", "Redmi_Note_4G", "Redmi_Note_4X", "Redmi_Note_4_(MediaTek)", "Redmi_Note_5_AI_Dual_Camera", "Redmi_Note_5_Pro",
+    "Redmi_Note_6_Pro", "Redmi_Note_7", "Redmi_Note_7S", "Redmi_Note_7_Pro", "Redmi_Note_8", "Redmi_Note_8T", "Redmi_Note_8_2021", "Redmi_Note_8_Pro",
+    "Redmi_Note_9", "Redmi_Note_9S", "Redmi_Note_9T", "Redmi_Note_9_4G", "Redmi_Note_9_5G", "Redmi_Note_9_Pro", "Redmi_Note_9_Pro_(India)", "Redmi_Note_9_Pro_5G",
+    "Redmi_Note_9_Pro_Max", "Redmi_Note_Prime", "Redmi_Pad", "Redmi_Pad_2", "Redmi_Pad_2_9.7", "Redmi_Pad_2_Pro", "Redmi_Pad_Pro", "Redmi_Pad_Pro_5G",
+    "Redmi_Pad_SE", "Redmi_Pad_SE_8.7", "Redmi_Pro", "Redmi_Pro_2", "Redmi_R70", "Redmi_R70m", "Redmi_S2_(Redmi_Y2)", "Redmi_Turbo_3",
+    "Redmi_Turbo_4", "Redmi_Turbo_4_Pro", "Redmi_Turbo_5", "Redmi_Turbo_5_Max", "Redmi_Watch", "Redmi_Watch_2", "Redmi_Watch_2_Lite", "Redmi_Watch_3",
+    "Redmi_Watch_3_Active", "Redmi_Watch_4", "Redmi_Watch_5", "Redmi_Watch_5_Active", "Redmi_Watch_5_Lite", "Redmi_Watch_6", "Redmi_Watch_Move", "Redmi_Y1_(Note_5A)",
+    "Redmi_Y1_Lite", "Redmi_Y3", "Watch_2", "Watch_2_Pro", "Watch_5", "Watch_Color", "Watch_Color_2", "Watch_S1",
+    "Watch_S1_Active", "Watch_S1_Pro", "Watch_S2", "Watch_S3", "Watch_S4", "Watch_S4_41mm", "Watch_S4_Sport", "Watch_S5_46mm",
+  ],
+} };
+if (typeof module !== "undefined") module.exports = ModelIndex;
+
+</script>
+<script>
+/* 资料入口。外部请求只在用户主动读取时发出，不携带表单、登录信息或来源页。 */
+(function(root, factory) {
+  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'));
+  else root.ProductSources=factory(ModelIndex, PasteParser);
+})(typeof self!=='undefined' ? self : this, function(index, parser) {
+  'use strict';
+  const normalize = name => name.normalize('NFKC').toLowerCase()
+    .replace(/红米/g,'redmi').replace(/小米/g,'xiaomi').replace(/一加/g,'oneplus')
+    .replace(/(至尊版|至尊|超级大杯)/g,'ultra').replace(/三星/g,'samsung')
+    .replace(/苹果/g,'apple').replace(/谷歌/g,'google').replace(/诺基亚/g,'nokia')
+    .replace(/摩托罗拉/g,'motorola').replace(/索尼/g,'sony').replace(/[\s_.-]/g,'');
+  const names = {apple:'Apple',google:'Google',samsung:'Samsung',xiaomi:'Xiaomi',oppo:'OPPO',
+    oneplus:'OnePlus',motorola:'Motorola',nokia:'Nokia',sony:'Sony',vivo:'vivo'};
+  const models=[];
+  for(const [brand, list] of Object.entries(index.paths)){
+    for(const model of list){
+      const name=names[brand.split('-')[0]]+' '+model.replaceAll('_',' ');
+      models.push({name,key:normalize(name),path:brand+'/'+encodeURIComponent(model)+'/details.json'});
+    }
+  }
+  function search(query){
+    const q=normalize(query);
+    if(q.length<2) return [];
+    function rank(m){return (m.key.endsWith(q)?0:100)+m.key.length;}
+    return models.filter(m=>m.key.includes(q)).sort((a,b)=>rank(a)-rank(b)).slice(0,10);
+  }
+  function publicUrl(value){
+    let u;
+    try{u=new URL(value);}catch{return null;}
+    if(u.protocol!=='https:' || u.port || u.username || u.password ||
+       !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) ||
+       /\.(?:local|localhost|internal|lan|home|arpa|test|invalid|onion)$/i.test(u.hostname)) return null;
+    u.hash='';
+    return u;
+  }
+  function citation(value){
+    const u=publicUrl(value);
+    if(!u) return '';
+    u.search='';
+    return u.href;
+  }
+  // 用匿名 CORS 读取公开页面。禁止重定向、认证和代理回退，限制解码前的响应体积。
+  async function read(url, timeout=15000) {
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),timeout);
+    try{
+      const r=await fetch(url,{signal:ctrl.signal,credentials:'omit',redirect:'error',
+        referrerPolicy:'no-referrer',mode:'cors'});
+      if(!r.ok || !r.body) throw Error('页面不可读');
+      const reader=r.body.getReader(), decoder=new TextDecoder();
+      let size=0, text='';
+      while(true){
+        const {done,value}=await reader.read();
+        if(done) break;
+        size+=value.length;
+        if(size>3*1024*1024){ ctrl.abort(); throw Error('页面超过 3 MB'); }
+        text+=decoder.decode(value,{stream:true});
+      }
+      return text+decoder.decode();
+    } finally{clearTimeout(timer);}
+  }
+  const plain = s => String(s ?? '').slice(0,2000).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  function deviceRow(json, model){
+    const d=json?.data, s=d?.specifications;
+    if(!s || !d.model) throw Error('缺少型号或规格');
+    const w=plain(s.Body?.Weight), size=plain(s.Display?.Size), screen=plain(s.Display?.Type),
+      battery=plain(s.Battery?.Type), charge=plain(s.Battery?.Charging), memory=plain(s.Memory?.Internal),
+      chip=plain(s.Platform?.Chipset);
+    const data=parser.extract([w,size,screen,battery,charge].join(' \n '));
+    // 容量经常有地区或版本差异，不选取其中某个版本。电池容量不折成使用时长。
+    if(chip && !/[,/]|\sor\s/.test(chip)) data.specs.chipset=chip;
+    if(!/\d\s*W\s*(?:wired|charging)\b/i.test(charge)) delete data.specs.charge_w;
+    const variants=[];
+    for(const m of memory.matchAll(/(\d+)\s*(TB|GB)\s+(\d+)\s*GB\s+RAM/gi)){
+      const storage=Number(m[1])*(m[2].toUpperCase()==='TB'?1024:1);
+      const ram=Number(m[3]);
+      if(!variants.some(v=>v.ram===ram && v.storage===storage)) variants.push({ram,storage});
+    }
+    const evidence=[['机型',d.model],['芯片',chip],['重量',w],['屏幕',size],['面板',screen],
+      ['电池',battery],['充电',charge],['内存及存储版本',memory]]
+      .filter(([,v])=>v).map(([k,v])=>k+' · '+plain(v)).join('\n');
+    return {...data, variants, name:plain(d.model), price:null, evidence, source:'GSMArena 资料快照 · bytecharts',
+      url:'https://github.com/'+index.repo+'/blob/'+index.rev+'/'+model.path,
+      warnings:[...data.warnings,'第三方资料可能与国行有差异。按实际版本补充价格和容量。']};
+  }
+  async function lookup(model){
+    if(!models.includes(model)) throw Error('请选择型号');
+    const cdn='https://cdn.jsdelivr.net/gh/'+index.repo+'@'+index.rev+'/'+model.path;
+    const raw='https://raw.githubusercontent.com/'+index.repo+'/'+index.rev+'/'+model.path;
+    try{return deviceRow(JSON.parse(await read(cdn,9000)), model);}
+    catch{return deviceRow(JSON.parse(await read(raw,9000)), model);}
+  }
+
+  const list=x=>Array.isArray(x)? x : (x?[x]:[]);
+  function productRow(p){
+    if(typeof p?.name!=='string' || !p.name.trim()) return null;
+    const offers=list(p.offers);
+    const priceSet=new Set(offers.map(o=>o?.priceCurrency==='CNY' &&
+      /^\d+(?:\.\d{1,2})?$/.test(String(o.price)) && +o.price>0 && +o.price<=1e12 ? +o.price : null));
+    const price=priceSet.size===1 ? [...priceSet][0] : null;
+    const details=list(p.additionalProperty).slice(0,60)
+      .filter(f=>f?.name && f.value!=null)
+      .map(f=>plain(f.name)+': '+plain(f.value)+' '+plain(f.unitText));
+    if(p.weight?.value && /^(?:GRM|KGM)$/.test(p.weight.unitCode)){
+      details.push('重量 '+p.weight.value+(p.weight.unitCode==='GRM'?'g':'kg'));
+    }
+    const evidence=[plain(p.name),...details,plain(p.description)].filter(Boolean).join('\n');
+    const data=parser.extract(evidence);
+    if(!price) data.warnings.push('没有唯一的人民币报价，请补到手价');
+    else data.warnings.push('页面标价可能与结算价不同');
+    return {name:plain(p.name),price,evidence,...data};
+  }
+  // 不把外部页面插进当前文档。template 的内容保持惰性，忽略脚本和图片等资源。
+  function fromPage(html, url=''){
+    if(html.length>3*1024*1024) throw Error('页面过大');
+    const rows=[];
+    const visit=(obj,depth=0)=>{
+      if(!obj || typeof obj!=='object' || depth>8 || rows.length>=20) return;
+      if(Array.isArray(obj)){obj.forEach(x=>visit(x,depth+1));return;}
+      if(list(obj['@type']).some(t=>/(?:^|\/)Product$/i.test(t))){
+        const row=productRow(obj);
+        if(row) rows.push(row);
+      }
+      for(const k of ['@graph','mainEntity','itemListElement','item','hasVariant']) visit(obj[k],depth+1);
+    };
+    if(/^[\s\uFEFF]*[\[{]/.test(html)) visit(JSON.parse(html));
+    else {
+      const temp=document.createElement('template');
+      temp.innerHTML=html;
+      const dom=temp.content;
+      for(const tag of dom.querySelectorAll('script[type="application/ld+json" i]')){
+        try{visit(JSON.parse(tag.textContent));}catch{/* 一条数据损坏不影响同页其他商品 */}
+      }
+      if(!rows.length){
+        const meta=k=>dom.querySelector('meta[property="'+k+'"]')?.content;
+        if(meta('og:type')?.includes('product') || meta('product:price:amount')){
+          const row=productRow({name:meta('og:title'),description:meta('og:description'),
+            offers:{price:meta('product:price:amount'), priceCurrency:meta('product:price:currency')}});
+          if(row) rows.push(row);
+        }
+      }
+      // 普通参数页只接收单一标题和成对的表格字段，页面中的零散数字不当作报价。
+      if(!rows.length && dom.querySelectorAll('h1').length===1){
+        const name=plain(dom.querySelector('h1').textContent);
+        const props=[], offers=[];
+        for(const tr of Array.from(dom.querySelectorAll('tr')).slice(0,200)){
+          if(tr.cells.length!==2) continue;
+          const [key,value]=Array.from(tr.cells,c=>plain(c.textContent));
+          if(!key || !value) continue;
+          if(/^(?:价格|售价|到手价)[：:]?$/.test(key)){
+            const quote=value.normalize('NFKC').match(/^(?:¥\s*)?(\d+(?:\.\d+)?)\s*元?$/);
+            offers.push(quote && /[元¥￥]/.test(value)?{priceCurrency:'CNY',price:quote[1]}:{});
+          } else if(/屏幕|刷新率|重量|充电|快充|电池|内存|存储|芯片|处理器|显存|续航|硬盘/.test(key)){
+            props.push({name:key,value});
+          }
+        }
+        const row=productRow({name,additionalProperty:props,offers});
+        if(row && props.length>=2 && Object.keys(row.specs).length) rows.push(row);
+      }
+    }
+    if(!rows.length) throw Error('没有可读的商品结构化资料');
+    return rows.map(r=>({...r,url:citation(url),source:url?'商品页资料':'本地商品页文件'}));
+  }
+  async function fromLink(value){
+    const u=publicUrl(value);
+    if(!u) throw Error('请使用公开 HTTPS 商品页');
+    return fromPage(await read(u.href),u.href);
+  }
+  return {search,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+});
+
+</script>
+<script>
+/* Tesseract 只读取本机位图。普通版按需下载并校验程序和字库，增强包直接读取内嵌资源。 */
+const LocalOCR = (function(){
+  const files = {
+    main: ['tesseract.js@6.0.1/dist/tesseract.min.js','10fff78484067759c43028a02a72d76d0b90eb17302bb23b58a9ec5410bc928b'],
+    worker: ['tesseract.js@6.0.1/dist/worker.min.js','38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842'],
+    core: ['tesseract.js-core@6.0.0/tesseract-core-lstm.wasm.js','775a35df6f2ae100e02609443e6bd5cafcd07983dd6175454ca4a432a7730687'],
+    chi_sim: ['@tesseract.js-data/chi_sim@1.0.0/4.0.0_best_int/chi_sim.traineddata.gz','b8a23f10c7de500891eb458a8adc9cc58ab7f242f08b7d149f5e9aea4ad5db7c'],
+    eng: ['@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz','45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91']
+  };
+  const packed=!!document.getElementById('ocrAssets');
+  async function file(key, assets, signal){
+    const [path,hash]=files[key];
+    let data;
+    if(assets) data=Uint8Array.from(atob(assets[key]),c=>c.charCodeAt(0));
+    else {
+      const r=await fetch('https://cdn.jsdelivr.net/npm/'+path,{credentials:'omit',referrerPolicy:'no-referrer',signal});
+      if(!r.ok) throw Error('下载失败');
+      data=new Uint8Array(await r.arrayBuffer());
+    }
+    const sum=await crypto.subtle.digest('SHA-256',data);
+    const hex=Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
+    if(hex!==hash) throw Error('识别组件校验失败');
+    return data;
+  }
+  let engine;
+  async function deadline(promise,ms){
+    let timer;
+    try{
+      return await Promise.race([promise,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('识别超时')),ms);
+      })]);
+    } finally {clearTimeout(timer);}
+  }
+  async function prepare(progress){
+    const assets=packed ? JSON.parse(document.getElementById('ocrAssets').textContent) : null;
+    const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),45000);
+    const urls=[];
+    function blob(data){
+      const u=URL.createObjectURL(new Blob(Array.isArray(data)?data:[data],{type:'text/javascript'}));
+      urls.push(u);
+      return u;
+    }
+    try {
+      progress(packed?'正在加载内置字库…':'正在下载并校验字库和识别组件…');
+      const [main,worker,core,chi,eng]=await Promise.all(Object.keys(files).map(k=>file(k,assets,ctrl.signal)));
+      await new Promise((resolve,reject)=>{
+        const tag=document.createElement('script');
+        tag.src=blob(main); tag.onload=resolve; tag.onerror=reject;
+        document.head.appendChild(tag);
+      });
+      // 让识别线程只能从已校验的本机字库加载数据。文件名遵循 Tesseract 的 langPath 约定。
+      const languages={'chi_sim.traineddata.gz':blob(chi),'eng.traineddata.gz':blob(eng)};
+      const loader=`const localFiles=${JSON.stringify(languages)};
+const loadBlob=self.fetch.bind(self);
+self.fetch=path=>{
+  const key=String(path).split('/').pop();
+  if (!Object.hasOwn(localFiles,key)) return Promise.reject(Error('Unknown OCR resource'));
+  return loadBlob(localFiles[key]);
+};
+`;
+      const api=await Tesseract.createWorker('chi_sim+eng',1,{workerPath:blob([loader,worker]),workerBlobURL:false,
+        corePath:blob(core)+'#core.js',langPath:'./',cacheMethod:'none',errorHandler:()=>{}});
+      await api.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+      return api;
+    }finally{
+      clearTimeout(timer);
+      urls.forEach(u=>URL.revokeObjectURL(u));
+    }
+  }
+  async function recognize(file,progress){
+    if(!engine) engine=prepare(progress);
+    try{
+      const api=await deadline(engine,60000);
+      progress('正在本机读图…');
+      const img=await createImageBitmap(file);
+      const scale=Math.min(2,2600/Math.max(img.width,img.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.width*scale));
+      canvas.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close();
+      const result=await deadline(api.recognize(canvas),45000);
+      return result.data.text.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,'$1').trim();
+    }catch(e){ engine.then(api=>api.terminate()).catch(()=>{}); engine=null; throw e; }
+  }
+  return {packed,recognize};
+})();
+
+</script>
+<script>
+'use strict';
+/* 四种输入共用临时核对表。确认前不写入对比，刷新后不保留原图和原文。 */
+function setupIntake({$, esc, readPrice, current, apply, today}) {
+  const all = q => Array.from(document.querySelectorAll(q));
+  const note = (msg, warn=false)=>{
+    $('#pasteNote').textContent=msg;
+    $('#pasteNote').classList.toggle('warn',warn);
+  };
+  function panel(name) {
+    all('[data-panel]').forEach(b=>{
+      const on=b.dataset.panel===name;
+      b.setAttribute('aria-pressed',String(on));
+      $('#'+b.dataset.panel+'Panel').hidden=!on;
+    });
+    note('');
+  }
+  all('[data-panel]').forEach(b=>b.onclick=()=>panel(b.dataset.panel));
+  let rows=[], fields=[], extraFields=[], selectedMode='', base='';
+  const newMode=()=>$('#importMode').value==='new';
+  const message=m=>$('#draftError').textContent=m;
+  function collect(){
+    all('.draft-item').forEach((card,i)=>{
+      const row=rows[i];
+      row.checked=card.querySelector('input[type=checkbox]').checked;
+      card.querySelectorAll('input[data-k]').forEach(input=>{
+        const key=input.dataset.k;
+        if(key==='name' || key==='price') row[key]=input.value.trim();
+        else row.edits[selectedMode][key]=input.value.trim();
+      });
+    });
+  }
+  function autoFields(){
+    const list=PasteParser.fieldsFor(rows);
+    for(const f of extraFields){
+      if(!list.some(g=>g.key===f.key)) list.push(f);
+    }
+    return list;
+  }
+  function draw(){
+    message('');
+    $('#draft').hidden=!rows.length;
+    $('#draftRows').replaceChildren();
+    if(!rows.length) return;
+    selectedMode=$('#importMode').value;
+    const state=current();
+    fields=newMode()?autoFields():state.fields;
+    if(newMode() && !fields.length) fields=[{key:'m1',label:'综合评分（1-5）',type:'number',weight:3,direction:'higher'}];
+    base=JSON.stringify([state.caseId,state.priceUnit,state.fields]);
+    $('#draftBudgetLabel').hidden=!newMode();
+    $('#modeHint').textContent=newMode()?'新建会替换当前对比，保留回访。缺价商品暂不参加推荐。':
+      '保留已有商品和条件，只写入表中显示的指标。请核对单位。';
+    $('#draftCount').textContent='待核对 · '+rows.length+' 件';
+    const unit=(!newMode() && state.priceUnit==='vp')?'点券':'¥';
+    $('#draftRows').innerHTML=rows.map((r,i)=>{
+      const match=fields.some(f=>PasteParser.project(r,f)!=null);
+      const mismatch=!newMode() && !match && Object.keys(r.specs).length
+        ? '当前比较项与识别到的规格不匹配。可改为新建对比，或按现有指标补填。' : '';
+      const controls=fields.map(f=>{
+        const value=r.edits[selectedMode][f.key] ?? PasteParser.project(r,f) ?? '';
+        return '<label>'+esc(f.label)+'<input data-k="'+esc(f.key)+'" value="'+esc(value)+'" placeholder="待补"></label>';
+      }).join('');
+      const versions=(r.variants||[]).map((v,j)=>'<button type="button" class="mini" data-variant="'+j+'">'+v.ram+' + '+v.storage+' GB</button>').join('');
+      const choose=versions && fields.some(f=>f.key==='storage_gb') && fields.some(f=>f.key==='ram_gb');
+      const source = r.url ? '<a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">'+esc(r.source)+' ↗</a>' : esc(r.source);
+      return '<div class="draft-item"><div class="name-price">'+
+        '<input type="checkbox" aria-label="选择第 '+(i+1)+' 件" '+(r.checked?'checked':'')+'>'+
+        '<input data-k="name" aria-label="名称 '+(i+1)+'" value="'+esc(r.name)+'">'+
+        '<input data-k="price" inputmode="decimal" aria-label="价格 '+(i+1)+' '+unit+'" placeholder="'+unit+' 到手价" value="'+esc(r.price)+'"></div>'+
+        (choose?'<div class="capture-line"><span class="small">按版本填写</span>'+versions+'<button class="mini" type="button" data-copy>再比一个版本</button></div>':'')+
+        '<div class="spec-grid">'+controls+'</div><div class="small review-warn">'+esc([...r.warnings,mismatch].filter(Boolean).join(' · '))+'</div>'+
+        '<details><summary>查看原文与来源</summary><div class="origin">'+source+' · '+today()+'</div><pre>'+esc(r.evidence)+'</pre></details></div>';
+    }).join('');
+  }
+  $('#draftRows').onclick=e=>{
+    const b=e.target.closest('[data-variant],[data-copy]');
+    if(!b) return;
+    const card=b.closest('.draft-item');
+    const row=rows[all('.draft-item').indexOf(card)];
+    if(b.hasAttribute('data-copy')){
+      if(rows.length>=20) return message('一次最多核对 20 件。');
+      collect();
+      rows.push({...row,checked:true,price:'',edits:{new:Object.create(null),append:Object.create(null)}});
+      draw();note('请为新行选择版本，填写对应的到手价。');return;
+    }
+    const variant=row.variants[Number(b.dataset.variant)];
+    card.querySelector('[data-k="ram_gb"]').value=variant.ram;
+    card.querySelector('[data-k="storage_gb"]').value=variant.storage;
+  };
+  $('#importMode').onchange=()=>{collect();draw();};
+  function clear(){
+    rows=[];extraFields=[];$('#draftBudget').value='';draw();
+  }
+  $('#clearRows').onclick=()=>{ clear();note('已清除预览，当前对比没有变化。'); };
+  function stage(input, source, suggested=[]){
+    collect();
+    const state=current();
+    if(!rows.length){
+      $('#importMode').value=state.pristine?'new':'append';
+      if(!state.pristine) $('#draftBudget').value=state.budget;
+    }
+    const n=rows.length;
+    for(const r of input){
+      if(!r.name || rows.length>=20) continue;
+      const key=JSON.stringify([r.name,r.price,r.specs,r.values,r.url]);
+      if(rows.some(x=>x.origKey===key)) continue;
+      rows.push({...r,price:r.weakPrice?null:r.price,origKey:key,checked:true,source:r.source||source,
+        edits:{new:Object.create(null),append:Object.create(null)}});
+    }
+    if(rows.length===n) return note(n>=20?'一次最多核对 20 件，请先确认或清除。':'没有新增商品，请检查是否重复或缺少名称。',true);
+    extraFields.push(...suggested);
+    draw();
+    note('新增 '+(rows.length-n)+' 件待核对。'+(input.length>rows.length-n?'已跳过重复、无效或超出 20 件的条目。':''));
+    if($('#draft').getBoundingClientRect().top>window.innerHeight-130) $('#draft').scrollIntoView({block:'start'});
+  }
+
+  $('#acceptRows').onclick=()=>{
+    collect();
+    const state=current();
+    if(base!==JSON.stringify([state.caseId,state.priceUnit,state.fields])){
+      draw();message('对比项或单位刚刚改变，请重新核对后确认。');return;
+    }
+    const budget=newMode()?readPrice($('#draftBudget').value):state.budget;
+    if(newMode() && (budget==null || budget<0)){
+      message('请填写实际预算，新建对比不会沿用示例预算。');$('#draftBudget').focus();return;
+    }
+    if(!newMode() && state.priceUnit==='vp' && !confirm('当前以点券计价。请确认核对表中的金额也都是点券。')) return;
+    const items=[];
+    const used=newMode()?[]:state.items;
+    const same=(a,b)=>a.name.replace(/\s/g,'')===b.name.replace(/\s/g,'') && a.price===b.price &&
+      fields.every(f=>String(a[f.key]??'')===String(b[f.key]??''));
+    for(const r of rows.filter(row=>row.checked)){
+      const price=readPrice(r.price);
+      if(!r.name) return message('勾选的商品需要有名称。');
+      if(r.price!=='' && (price==null || price<0)) return message('请检查「'+r.name+'」的价格，未知可以留空。');
+      const it={name:r.name,price,_origin:{label:r.source,url:r.url||'',date:today()}};
+      for(const f of fields) it[f.key]=r.edits[selectedMode][f.key]??'';
+      if(r.variants?.length && it.ram_gb && it.storage_gb) it.name+=' ('+it.ram_gb+'+'+it.storage_gb+' GB)';
+      if(!used.some(b=>same(it,b)) && !items.some(b=>same(it,b))) items.push(it);
+    }
+    if(!items.length) return message('请勾选至少一件未重复的商品。');
+    if(newMode() && !state.pristine && !confirm('新建会替换当前对比的商品、预算和条件。确定新建吗？')) return;
+    const skipped=rows.filter(row=>row.checked).length-items.length;
+    apply({fresh:newMode(),budget,fields,items});
+    clear();
+    note('已加入 '+items.length+' 件商品。'+(skipped?'已跳过 '+skipped+' 件重复商品。':'')+(items.some(i=>i.price==null)?'请补齐价格后再比较。':''));
+  };
+
+  let busy=false;
+  async function read(work, fallback) {
+    if(busy) return note('正在读取上一条资料，请稍候。');
+    busy=true;
+    note('正在读取资料…');
+    try {stage(await work());}
+    catch {note(fallback,true);}
+    finally {busy=false;}
+  }
+  function search(){
+    const matches=ProductSources.search($('#modelQuery').value);
+    $('#matches').replaceChildren();
+    if(!matches.length) return note('本机索引中没有匹配的型号。可尝试缩短型号，或改用商品链接、截图和文字。',true);
+    note('选择具体型号读取参数。资料可能包含不同地区的版本。');
+    for(const m of matches){
+      const b=document.createElement('button');
+      b.className='mini';b.textContent=m.name+' →';
+      b.onclick=()=>read(async()=>[await ProductSources.lookup(m)],'暂时读不到 GitHub 上的规格。可改用商品页、截图或粘贴文字。');
+      $('#matches').appendChild(b);
+    }
+  }
+  $('#searchForm').onsubmit=e=>{e.preventDefault();search();};
+  $('#modelQuery').oninput=()=>{$('#matches').replaceChildren();note('');};
+  all('[data-q]').forEach(b=>b.onclick=()=>{$('#modelQuery').value=b.dataset.q;search();});
+  $('#linkForm').onsubmit=e=>{
+    e.preventDefault();
+    const url=$('#productLink').value.trim();
+    if(!ProductSources.publicUrl(url)) return note('仅支持公开 HTTPS 页面，不接受含账号密码、IP 地址或非标准端口的链接。',true);
+    read(()=>ProductSources.fromLink(url),'无法直接读取。网站可能限制跨域、需要登录或没有结构化商品资料。可粘贴文字或读取保存的网页文件。');
+  };
+  $('#pageFile').onchange=function(){
+    const file=this.files[0]; this.value='';
+    if(!file) return;
+    if(file.size>3*1024*1024) return note('文件超过 3 MB，请改用粘贴商品文字。',true);
+    read(async()=>ProductSources.fromPage(await file.text()),'文件里没有可读的商品资料，请改用粘贴商品文字。');
+  };
+
+  function paste(source='本机粘贴'){
+    const txt=$('#pasteText').value.trim();
+    if(!txt || txt.length>30000 || txt.split(/\r?\n/).some(l=>l.length>2000)) return note('请粘贴商品文字，每行不超过 2000 字，每次不超过 3 万字。',true);
+    if(/^https?:\/\/\S+$/i.test(txt)){
+      panel('page');$('#productLink').value=txt;note('请核对地址，点击「读取商品页」才会访问。');return;
+    }
+    const result=PasteParser.parse(txt);
+    if(!result.rows.length) return note('没有认出商品名称，请把名称放在每件商品的第一行。',true);
+    stage(result.rows,source);
+  }
+  $('#btnPasteGo').onclick=()=>paste();
+  $('#btnPasteClear').onclick=()=>{$('#pasteText').value='';note('');};
+  $('#btnPasteSample').onclick=()=>{
+    $('#pasteText').value='示例手机 轻享版 12+256\n重量 186g 120Hz 5000mAh 67W 快充\n到手价 ¥2,199\n\n示例手机 长续航版 16+512\n重量 211g 144Hz 6200mAh 90W 快充\n到手价 ¥2,599';
+    paste('虚构示例');
+  };
+  $('#ocrInfo').textContent='可以拖入截图或按 Ctrl+V 粘贴。图片只在本机处理。'+
+    (LocalOCR.packed?'已内置中英文字库，可断网识别。':'点击识别会从 jsDelivr 加载约 9 MB 的程序和字库，需联网。');
+  let shot=null, imageUrl='', reading=false;
+  function pick(file){
+    panel('image');$('#top').scrollIntoView({block:'start'});
+    if(reading) return note('正在读取上一张图，请稍候。');
+    if(imageUrl) URL.revokeObjectURL(imageUrl);
+    shot=null;$('#shotPreview').hidden=true;$('#readShot').disabled=true;
+    if(!file || !/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size>12*1024*1024)
+      return note('请选择 12 MB 以内的 PNG、JPEG 或 WebP 截图。',true);
+    shot=file;imageUrl=URL.createObjectURL(file);
+    $('#shotPreview').src=imageUrl;$('#shotPreview').hidden=false;$('#readShot').disabled=false;
+    note('截图已就绪。请点击「在本机识别」。');
+  }
+  $('#localShot').onchange=function(){if(this.files[0]) pick(this.files[0]);this.value='';};
+  $('#readShot').onclick=async()=>{
+    if(!shot || reading) return;
+    reading=true;$('#readShot').disabled=true;
+    try{
+      const text=await LocalOCR.recognize(shot,note);
+      if(!text) return note('没有读到文字，试试裁出单件商品或粘贴原文。',true);
+      panel('paste');$('#pasteText').value=text;
+      paste('本机截图识别');
+    }catch{
+      note('识别失败，请检查组件下载或图片格式，也可以复制图片中的文字再粘贴。',true);
+    }finally{reading=false;$('#readShot').disabled=false;}
+  };
+  document.addEventListener('paste',e=>{
+    const data=e.clipboardData;
+    if(!data) return;
+    const image=Array.from(data.files).find(f=>f.type.startsWith('image/'));
+    if(image){e.preventDefault();pick(image);return;}
+    if(e.target.matches('input,textarea,[contenteditable]')){
+      if(e.target.id==='pasteText') setTimeout(()=>paste(),0);
+      return;
+    }
+    const text=data.getData('text/plain');
+    if(!text.trim()) return;
+    e.preventDefault();panel('paste');$('#pasteText').value=text;paste();
+    $('#top').scrollIntoView({block:'start'});
+  });
+  document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')) e.preventDefault();});
+  document.addEventListener('drop',e=>{
+    if(!e.dataTransfer.files.length) return;
+    e.preventDefault();pick(e.dataTransfer.files[0]);
+  });
+  return {stage};
+}
 
 </script>
 <script>
@@ -2786,11 +3948,14 @@ function readPrice(value){
   if(typeof value !== 'string') return null;
   var s = value.normalize('NFKC').trim();
   if(!/^(?:¥\s*)?[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?(?:[eE][+-]?\d+)?\s*(?:元|点券)?$/.test(s)) return null;
-  return Specpick.toNum(s);
+  var n=Specpick.toNum(s);
+  if(n===0 && /[1-9]/.test(s.split(/[eE]/)[0])) return null;
+  return n;
 }
 
 function normalize(s){
   s.fields = (s.fields||[]).map(function(f){
+    if(['name','price','id','_origin','__proto__','prototype','constructor'].includes(String(f.key))) throw Error('比较项不能占用系统字段');
     var type = (f.type==='text'||f.type==='rank') ? f.type : 'number';
     var shape = (f.shape==='log'||f.shape==='ordinal'||f.shape==='target') ? f.shape : 'span';
     if(type !== 'number') shape = 'span';
@@ -2814,6 +3979,10 @@ function normalize(s){
   });
   s.items = (s.items||[]).map(function(it,idx){
     var o = {id:String(it.id||String.fromCharCode(65+idx)),name:String(it.name||''),price:readPrice(it.price)};
+    if(it._origin && typeof it._origin.label==='string'){
+      o._origin={label:it._origin.label.slice(0,80),date:String(it._origin.date||'').slice(0,10),
+        url:ProductSources.citation(it._origin.url)};
+    }
     s.fields.forEach(function(f){
       var v = it[f.key];
       if(v === undefined || v === null || v === ''){ o[f.key] = (f.type==='number' ? null : ''); return; }
@@ -2980,6 +4149,13 @@ function renderHards(){
       '</div></div>';
   }).join('');
 }
+function originLine(it){
+  var ref=it._origin;
+  if(!ref) return '';
+  var url=ProductSources.citation(ref.url);
+  var label=esc(ref.label);
+  return '<div class="origin">'+esc(it.id)+' · '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label)+' · '+esc(ref.date)+'</div>';
+}
 function renderItems(){
   if(!state.items.length){
     $('#items').innerHTML = '<div class="tip empty" style="margin:0 0 10px">还没有候选。点下面「+ 添加一个候选」，'+
@@ -3017,7 +4193,7 @@ function renderItems(){
         '<input class="i-price" data-i="'+i+'" aria-label="候选 '+it.id+' 的价格" type="text" inputmode="decimal" '+
           'placeholder="待补价格" value="'+esc(it.price)+'">'+
       '</div>'+
-      '<div class="fields">'+fs+'</div></div>';
+      originLine(it)+'<div class="fields">'+fs+'</div></div>';
   }).join('');
 }
 /* 预算旁那行小字：选了点券就把「≈ 多少元」算给用户看，别让 3180 看着像三千块 */
@@ -3697,6 +4873,8 @@ function renderReport(res){
     }
     html += '</div>';
   }
+  var refs=state.items.map(originLine).join('');
+  if(refs) html+='<details><summary>录入来源与日期</summary>'+refs+'</details>';
   html += '<details><summary>看这份报告的文字版（可复制进笔记或 git）</summary><pre id="mdBox"></pre>'+
     '<button class="mini" id="btnCopyMd2" style="margin-top:8px">复制文字版</button></details>';
   el.innerHTML = html;
@@ -3798,6 +4976,12 @@ function markdown(r){
     L = L.concat(['## 权重敏感性','',
       '对每个权重做 ±25% 扰动，共 '+s.trials+' 次重算，第一名变化 '+s.flips.length+
       ' 次 → **'+s.verdict+'**。','']);
+  }
+  var sources=state.items.filter(function(it){return it._origin;});
+  if(sources.length){
+    L.push('## 录入来源与日期','');
+    sources.forEach(function(it){L.push('- '+it.id+' · '+it._origin.label+' · '+it._origin.date+' '+ProductSources.citation(it._origin.url));});
+    L.push('');
   }
   L = L.concat(['---','','本报告由 specpick 生成：同样的输入永远得到同样的输出。','']);
   return L.join('\n');
@@ -3973,7 +5157,8 @@ function run(silent){
   $('#tomlNeeds').value = t.needs; $('#tomlItems').value = t.items;
   if(!silent) toast(state.items.length ? '报告已生成' : '还没有候选：先加两件要对比的东西');
   // 只有用户自己点「生成裁决报告」时才跳过去；后台重算（比如校准权重）不要把人拽走
-  if(!silent && window.innerWidth < 920) $('#reportCard').scrollIntoView({behavior:'smooth',block:'start'});
+  if(!silent && window.innerWidth>1000) $('#reportCard').parentElement.scrollTop=0;
+  if(!silent && window.innerWidth <= 1000) $('#reportCard').scrollIntoView({behavior:'smooth',block:'start'});
   // 记下这份结论对应的输入；之后任何改动都会让「已过期」提示浮出来
   lastRunKey = stateKey();
   refreshStale();
@@ -3987,7 +5172,9 @@ function nextKey(){
 function nextId(){
   var used = {}; state.items.forEach(function(it){ used[it.id]=1; });
   for(var c=65;c<=90;c++){ var s=String.fromCharCode(c); if(!used[s]) return s; }
-  return 'N'+(state.items.length+1);
+  var index=state.items.length+1;
+  while(used['N'+index]) index++;
+  return 'N'+index;
 }
 function setCase(id){
   // 换例子会整块覆盖表单：先留快照，误点一下还能撤回
@@ -4249,7 +5436,7 @@ async function visionRecognize(dataUrl){
   var modelId = picked ? picked.id : 'deepseek-v4.1-flash';
 
   // 空白起步时还没有比较项：让模型顺手从图里归纳几项，否则读出来只有名字和价格，报告算不出东西
-  var autoFields = fieldsArePlaceholder();
+  var autoFields = fieldsArePlaceholder() || isPristine();
   var fieldSpec = state.fields.map(function(f){
     if(f.type === 'number') return f.label + '（键 ' + f.key + '，数字或带单位的原文，照抄）';
     if(f.type === 'rank') return f.label + '（键 ' + f.key + '，只能填这几个词之一：' + rankList(f).join(' / ') + '）';
@@ -4268,7 +5455,7 @@ async function visionRecognize(dataUrl){
           + '铁律：归纳的每一项，至少要有一件商品真能读到值；一件都读不到的就别列进去。'
           + CATALOG_RULES + '\n'
         : '比较项：' + fieldSpec + '\n')
-    + '规则：1) price 必须是卡片上明示的价格数字，广告图价与列表价不一致时取列表中正在售卖的那个，并在 notes 说明；'
+    + '规则：1) price 必须是卡片上明示的价格数字，读不到或多个版本价格不明确时填 null，保留名称和规格，在 notes 说明；'
     + '价格单位不是人民币时（游戏点券、哈夫币、积分、钻石等），在 notes 里写清是什么单位，别当成人民币；'
     + '2) name 保留品牌型号原文，不要改写；3) 图里没有的商品不要编；'
     + '4) 数字项照抄卡面上的写法，保留单位（如 "8GB GDDR7"、"28000 分"），不要自己换算或四舍五入；'
@@ -4308,49 +5495,15 @@ async function visionRecognize(dataUrl){
   return answer;
 }
 
-/* 当前这批候选是不是还等于案例自带的示例：是的话，第一张图直接顶替示例；
-   只要用户动过（改过值、加过图、手动加过候选），后面每张图就只往后加，绝不覆盖。 */
-function caseBaselineItems(){
-  var id = state && state.caseId;
-  var data = (CASES && CASES[id]) ? CASES[id].data : blank();
-  try { return normalize(JSON.parse(JSON.stringify(data))).items; } catch(e){ return null; }
-}
-function itemsUntouched(){
-  var base = caseBaselineItems();
-  if(!base) return false;
-  return JSON.stringify(state.items) === JSON.stringify(base);
-}
-function visionBtnLabel(){
-  if(state && state.items && state.items.length && !itemsUntouched()) return '＋ 再加一张图（加进列表）';
-  return '拍照 / 从相册选图';
-}
-
-/* ---------- 判重：价格相同 + 名称高度相似，就算同一件 ----------
-   ＊ 同一张图两次识别的名称经常差一个空格、括号或「DLSS 5 / DLSS 4」，
-     严格字符串比对拦不住，会越传越多。 */
-function nameCore(s){
-  return String(s || '')
-    .replace(/[\s\u3000]+/g, '')
-    .replace(/[（）()\[\]【】<>《》「」『』|/\\·,，。.、:：;；'"“”‘’!！?？~—\-_+*@#&]+/g, '')
-    .toLowerCase();
-}
-function bigramsOf(s){
-  var o = {}, i;
-  for(i = 0; i < s.length - 1; i++) o[s.substr(i, 2)] = 1;
-  return o;
-}
-function sameItem(a, b){
-  var pa = Math.round(Number(a && a.price) || 0), pb = Math.round(Number(b && b.price) || 0);
-  if(pa !== pb) return false;
-  var ca = nameCore(a.name), cb = nameCore(b.name);
-  if(!ca || !cb) return false;
-  if(ca === cb) return true;
-  if(Math.abs(ca.length - cb.length) > Math.max(6, ca.length * 0.4)) return false;
-  var A = bigramsOf(ca), B = bigramsOf(cb), inter = 0;
-  var ka = Object.keys(A).length, kb = Object.keys(B).length;
-  if(!ka || !kb) return false;
-  for(var k in A){ if(B[k]) inter++; }
-  return (inter / Math.min(ka, kb)) >= 0.85;
+function isPristine(){
+  var reference=CASES[state.caseId] ? CASES[state.caseId].data : blank();
+  var base=normalize(JSON.parse(JSON.stringify(reference)));
+  return ['title','scene','budget','priceUnit','priceWeight','fields','hard'].every(function(k){
+    return JSON.stringify(state[k])===JSON.stringify(base[k]);
+  }) && state.items.length===base.items.length && state.items.every(function(it,i){
+    var b=base.items[i];
+    return Object.keys(b).every(function(k){return String(it[k]??'')===String(b[k]??'');});
+  });
 }
 
 /* 还是「空白起步」自带的那一条占位项？这时候其实没有可比的规格，报告算不出东西 */
@@ -4381,101 +5534,6 @@ function remapItemKeys(it, keyMap){
     o[keyMap[k] || k] = it[k];
   });
   return o;
-}
-
-function applyVision(payload, opts){
-  opts = opts || {};
-  var noteEl = opts.note ? $(opts.note) : $('#visionNote');
-  var scrollEl = opts.scroll ? $(opts.scroll) : $('#visionCard');
-  var raw = (payload && payload.items ? payload.items : []).filter(function(it){
-    return it && it.name && Number(it.price) > 0;
-  });
-  if(!raw.length) return 0;
-
-  // 长截图里同一张卡片会被读两遍：同批内先按「价格 + 名称相似」去重
-  var list = [];
-  raw.forEach(function(it){
-    for(var i = 0; i < list.length; i++) if(sameItem(it, list[i])) return;
-    list.push(it);
-  });
-  var total = list.length;
-  if(list.length > 20) list = list.slice(0, 20);
-
-  var replace = itemsUntouched();
-  var backup = JSON.stringify(state.items);
-  var keep = replace ? [] : JSON.parse(JSON.stringify(state.items));
-  var pool = keep.slice();
-
-  // 续号：A、B…Z、A2、B2…，避开已在用的编号
-  var usedIds = {};
-  keep.forEach(function(it){ usedIds[it.id] = 1; });
-  function newId(){
-    for(var n = 0; n < 1000; n++){
-      var s = String.fromCharCode(65 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26) + 1) : '');
-      if(!usedIds[s]){ usedIds[s] = 1; return s; }
-    }
-    var alt = 'X' + Object.keys(usedIds).length;
-    usedIds[alt] = 1;
-    return alt;
-  }
-
-  var added = [], dup = 0;
-  list.forEach(function(it){
-    for(var i = 0; i < pool.length; i++){ if(sameItem(it, pool[i])){ dup++; return; } }
-    var o = { id: newId(), name: String(it.name).slice(0, 80), price: Number(it.price) || 0 };
-    state.fields.forEach(function(f){
-      var v = it[f.key];
-      // 模型给的常是「8GB」「28000 分」这种原文：原样留着，抽数字交给引擎
-      if(v === null || v === undefined || v === ''){ o[f.key] = (f.type === 'number' ? null : ''); return; }
-      o[f.key] = String(v);
-    });
-    added.push(o); pool.push(o);
-  });
-
-  if(!added.length){
-    noteEl.innerHTML = '这张图和列表里已有的 ' + dup + ' 件是同一批（名称和价格都一样），没有重复添加。';
-    return state.items.length;
-  }
-
-  state.items = keep.concat(added);
-  renderForm(); save(); run(true);
-
-  var blanks = 0, newFilled = 0;
-  added.forEach(function(it){
-    state.fields.forEach(function(f){
-      if(f.type === 'number' && !it[f.key]) blanks++;
-      if(it[f.key]) newFilled++;
-    });
-  });
-  var msg;
-  if(replace){
-    msg = (caseBaselineItems() || []).length
-      ? '识别到 ' + state.items.length + ' 件，已经<b>替换掉案例里的示例候选</b>。'
-      : '识别到 <b>' + state.items.length + ' 件</b>，已经填进这个空列表。';
-  }else{
-    msg = '这张图加入 <b>' + added.length + ' 件</b>，列表现在共 ' + state.items.length + ' 件'
-      + (dup ? '（跳过 ' + dup + ' 件重复）' : '')
-      + '；前面几张的候选都还在，可以继续传下一张。';
-  }
-  if(opts.fieldsAdded) msg += '同时按图里的规格设了 <b>' + opts.fieldsAdded + ' 个比较项</b>，权重可以再拖。';
-  if(opts.budgetHint) msg += opts.budgetHint;
-  if(blanks) msg += '有 ' + blanks + ' 个数字是 0（图里没读到），请补上再采信报告。';
-  if(state.items.length < 2) msg += '<b>只读到 1 件，比不出胜负</b>：再传一张图，或用「+ 添加一个候选」手动再加一件。';
-  if(state.items.length > 24) msg += '<b>列表已经 ' + state.items.length + ' 件，太多反而看不出结论</b>：只留真正在比的 4–6 件，其余删掉。';
-  if(!newFilled && state.fields.length){
-    msg += '<b>当前比较项和图里的参数对不上</b>——现在比的是「'
-      + state.fields.slice(0, 4).map(function(f){ return f.label; }).join('、')
-      + '」。先到「0 先选一个例子」里挑一个同类案例（看显卡就选显卡、看笔记本就选笔记本），再传这张图，参数才装得进去。';
-  }
-  if(blanks || state.items.length < 2 || !newFilled) msg += '识别结果可能混进整机、套装，删掉不要的即可。';
-  noteEl.innerHTML = msg + ' <button class="mini" id="btnUndoVision">撤销</button>';
-  $('#btnUndoVision').onclick = function(){
-    state.items = JSON.parse(backup);
-    renderForm(); save(); run(true);
-    noteEl.textContent = '已撤销，回到传这张之前的状态。';
-  };
-  if(window.innerWidth < 920) scrollEl.scrollIntoView({behavior:'smooth', block:'start'});
-  return state.items.length;
 }
 
 /* 同一张图被重复传：靠内容指纹直接拦掉，别让模型再读一遍、也别多出重复候选。
@@ -4536,58 +5594,27 @@ async function runVision(source){
     }
     if(fp) visionSeen[fp] = 1;   // 读成功才记指纹，失败后允许重传同一张
 
-    // 空白起步：先用图里归纳出的规格换掉占位项，候选的值才装得进去、报告才算得出来
-    var applied = 0, budgetHint = '', appliedPlan = null, droppedHint = '';
-    if(fieldsArePlaceholder() && Array.isArray(payload.fields) && payload.fields.length){
-      var plan = sanitizePlan({ fields: payload.fields }, []);
-      if(plan.fields.length >= 2){
-        payload.items = payload.items.map(function(it){ return remapItemKeys(it, plan.keyMap); });
-        // 图里一件都没读到的项不要占位置。模型会凭品类印象补「品质」「成色」，
-        // 可这几个格子四件候选全是空——用户得手填四遍，还未必填得出来。
-        var split = keepFilledFields(plan, payload.items);
-        var keep = split.keep, gone = split.gone;
-        if(keep.length){
-          var keepMap = {};
-          keep.forEach(function(f){ keepMap[f.key] = 1; });
-          snapshot('按图里的规格换比较项');
-          state.fields = keep.map(function(f){ return JSON.parse(JSON.stringify(f)); });
-          state.hard = plan.hards.filter(function(h){ return keepMap[h.field]; })
-            .map(function(h){ return { field:h.field, op:h.op, value:h.value, label:h.label }; });
-          applied = keep.length;
-          plan.fields = keep;
-          plan.hards = state.hard;
-          appliedPlan = plan;
-          if(gone.length){
-            droppedHint = '图里读不到「' + gone.map(function(f){ return f.label; }).join('、')
-              + '」的值，这几项没给你加；要的话到第 2 步手动补。';
-          }
-        }
-      }
+    var data=payload.items.filter(function(it){return it && typeof it.name==='string' && it.name.trim();});
+    var proposed=[];
+    if((fieldsArePlaceholder() || isPristine()) && Array.isArray(payload.fields)){
+      var plan=sanitizePlan({fields:payload.fields},[]);
+      data=data.map(function(it){return remapItemKeys(it,plan.keyMap);});
+      proposed=keepFilledFields(plan,data).keep;
     }
-    // 空白起步的 ¥1000 只是占位：图里全是四千的显卡还按 1000 卡，报告会把每件都判成超预算
-    if(state.budget === 1000 && payload.items.length){
-      var maxP = 0;
-      payload.items.forEach(function(it){ maxP = Math.max(maxP, Number(it.price) || 0); });
-      if(maxP > state.budget){
-        state.budget = Math.ceil(maxP / 100) * 100;
-        budgetHint = '预算原来留着默认的 ¥1000，已按图里的价格暂设为 ¥' + state.budget + '，记得改成你的实际预算。';
-      }
-    }
-    // 图上标的是点券/游戏币时提一句。不擅自改用户的设置，但十倍的差必须说出来
-    var unitHint = '';
-    if(priceUnit().k === 1 && /点券|哈夫币|三角券|钻石|积分/.test(String(payload.notes || ''))){
-      unitHint = '图上标的像是点券或游戏币，记得把「预算」下面那个单位改成点券——'
-        + '不然 3180 点券（318 元）会被当成 3180 元。';
-    }
-    var n = applyVision(payload, { fieldsAdded: applied, budgetHint: unitHint + droppedHint + budgetHint });
-    if(!n) vNote('图里没认出带价格的商品。试试把商品列表截得更完整，或改用「粘文字」。');
-    else toast('已识别 ' + n + ' 件');
-    offerPlanEdit(appliedPlan);
+    var rows=data.map(function(it){
+      var parsed=PasteParser.extract(it.name);
+      var price=readPrice(it.price);
+      if(price==null || price<=0){price=null;parsed.warnings.push('请核对实际到手价');}
+      return {...parsed,name:it.name,price:price,values:it,
+        evidence:JSON.stringify(it,null,2)+'\n'+String(payload.notes||'')};
+    });
+    intake.stage(rows,'云端截图识别',proposed);
+    vNote(rows.length?'已生成核对表，请确认型号、价格和单位。':'没有读到商品名，请尝试更清晰的截图。');
   } catch(e){
     vNote(visionErrText(e));
   } finally {
     visionBusy = false;
-    pickBtn.textContent = visionBtnLabel();
+    pickBtn.textContent = '云端 AI 识图';
     $('#visionFile').disabled = false;
     $('#btnVisionDemo').disabled = false;
   }
@@ -4597,9 +5624,9 @@ async function runVision(source){
    否则卡片被隐藏、按钮消失，用户只会看到「点了没反应」。 */
 var ON_APP_ORIGIN = /(^|\.)app\.workbuddy\.host$/i.test(location.hostname);
 if(!ON_APP_ORIGIN){
-  // 镜像（GitHub Pages / 本地打开）：确认告诉用户识图不可用、去哪用，别让人以为按钮丢了
+  // 云端识图仅在正式域名提供。本机模式独立工作。
   $('#mirrorBar').style.display = '';
-  $('#btnJumpVision').style.display = 'none';
+
 }
 if(ON_APP_ORIGIN){
   $('#visionCard').style.display = '';
@@ -5326,40 +6353,6 @@ function usePlanPreset(name){
   b.onclick = function(){ usePlanPreset(b.getAttribute('data-tpl')); };
 });
 
-/* 识图按图归纳的比较项已经自动套上了，但用户可能不认同其中几项——
-   在识图卡里留个入口，点开就是同一套勾选界面，不用自己手动删。 */
-function offerPlanEdit(plan){
-  var note = $('#visionNote');
-  if(!note || !note.parentNode) return;
-  var box = $('#visionPlanHint');
-  if(!box){
-    box = document.createElement('div');
-    box.id = 'visionPlanHint';
-    box.style.marginTop = '8px';
-    note.parentNode.insertBefore(box, note.nextSibling);
-  }
-  box.innerHTML = '';
-  if(!plan || !plan.fields.length) return;
-  var names = plan.fields.map(function(f){ return f.label; }).join('、');
-  var head = document.createElement('div');
-  head.className = 'small';
-  head.style.color = 'var(--muted)';
-  head.style.marginBottom = '6px';
-  head.textContent = '这次按图归纳了 ' + plan.fields.length + ' 项：' + names;
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'mini';
-  b.textContent = '改成我勾的';
-  b.onclick = function(){
-    renderPlan(plan);
-    var s2 = $('#step2');
-    if(s2 && s2.scrollIntoView) s2.scrollIntoView({ behavior:'smooth', block:'start' });
-    toast('勾你要的项、改权重，再点「用勾选的替换」');
-  };
-  box.appendChild(head);
-  box.appendChild(b);
-}
-
 /* AI 只是列菜单：每一项都能取消、权重能改，由用户决定这套比法。
    之前只能「全盘接受」或「只补没有的」，用户没法删掉不认同的项。 */
 function renderPlan(p){
@@ -5460,6 +6453,7 @@ function applyPlan(p, merge){
   var lostItems = 0;
   state.items = state.items.map(function(it){
     var o = { id:it.id, name:it.name, price:it.price };
+    if(it._origin) o._origin=it._origin;
     state.fields.forEach(function(f){
       var v = it[f.key];
       if(v === undefined || v === null || v === ''){
@@ -5732,165 +6726,31 @@ $('#aiWhyAsk').addEventListener('keydown', function(e){
   if(e.key === 'Enter'){ e.preventDefault(); aiAsk(); }
 });
 
-/* ---------- 截图文字 → 自动填表 ---------- */
-$('#btnPasteClear').onclick = function(){
-  $('#pasteText').value = ''; $('#pasteNote').textContent = '';
-};
-$('#btnPasteGo').onclick = function(){
-  var note = $('#pasteNote');
-  if(typeof PasteParser !== 'undefined'){ pasteFill(); return; }
-
-  // 组件没加载（镜像漏拷 paste.js、临时断网、缓存不全）：先自动补一次，别只丢一句话给用户
-  note.textContent = '正在补加载解析组件……';
-  var s = document.createElement('script');
-  s.src = 'paste.js';
-  s.onload = function(){
-    if(typeof PasteParser === 'undefined'){
-      note.textContent = '解析组件加载了但没生效，刷新一次页面；还不行就用表格手填。';
-      return;
+/* ---------- 资料预览与提交 ---------- */
+const intake=setupIntake({
+  $,esc,readPrice,today:todayStr,
+  current:function(){sync();return {...state,pristine:isPristine()};},
+  apply:function({fresh,budget,fields,items}){
+    snapshot(fresh?'新建商品对比':'追加商品');
+    if(fresh){
+      state=normalize({...blank(),title:'我的商品对比',budget,fields,records:state.records});
+      $('#caseSel').value='blank';$('#caseDesc').textContent='从资料新建的对比，可调整各项权重和硬要求。';
     }
-    pasteFill();
-  };
-  s.onerror = function(){
-    note.textContent = '这个地址缺少 paste.js，粘文字用不了。请用官方链接（能识图），或在下面表格里手填。';
-  };
-  document.head.appendChild(s);
-};
-
-function pasteFill(){
-  var txt = $('#pasteText').value;
-  var note = $('#pasteNote');
-  if(!txt || !txt.trim()){ note.textContent = '先把截图里的文字粘进来。'; return; }
-  if(typeof PasteParser === 'undefined'){ note.textContent = '解析组件没就绪，刷新一下页面。'; return; }
-
-  var res = PasteParser.parse(txt, state.fields);
-  if(!res.items.length){
-    note.textContent = '没认出商品名和价格。要保证截图里能看见商品名和价格，并整段一起复制。';
-    return;
+    items.forEach(function(it){it.id=nextId();state.items.push(it);});
+    renderForm();saveNow();run(true);
+    $('#reportCard').parentElement.scrollTop=0;
+    $('#step4').scrollIntoView({block:'start'});
+    toast('已加入 '+items.length+' 件，核对价格和权重后再决定。');
   }
-
-  // 走同一条合并逻辑：示例候选 → 顶替；已有候选 → 往后加，不覆盖
-  var payload = { items: res.items.map(function(it){
-    var o = { name: it.name, price: it.price };
-    state.fields.forEach(function(f){
-      o[f.key] = it.guessed ? it.guessed[f.key] : null;
-    });
-    return o;
-  }) };
-  applyVision(payload, { note:'#pasteNote', scroll:'#pasteCard' });
-  toast('已加入候选');
-  if(window.innerWidth < 920) $('#pasteCard').scrollIntoView({behavior:'smooth', block:'start'});
-};
-
-/* ---------- 粘贴：图片→识图，文字→自动识别填表 ----------
- * 之前的实现只认「点按钮」，用户截图后按 Ctrl+V 完全没反应。
- * 这里统一在文档层接管粘贴：剪贴板里是图片就走识图，是文字就塞进粘贴框并自动解析。
- */
-function pasteCardFlash(msg){
-  var card = $('#pasteCard');
-  if(!card) return;
-  if(msg){ $('#pasteNote').textContent = msg; }
-  card.classList.remove('flash');
-  void card.offsetWidth;
-  card.classList.add('flash');
-  if(window.innerWidth < 920) card.scrollIntoView({behavior:'smooth', block:'start'});
-}
-
-function clipboardImage(cd){
-  if(!cd) return null;
-  var files = cd.files ? Array.prototype.slice.call(cd.files) : [];
-  for(var i = 0; i < files.length; i++){
-    if(/^image\//i.test(files[i].type || '')) return files[i];
-  }
-  var items = cd.items ? Array.prototype.slice.call(cd.items) : [];
-  for(var j = 0; j < items.length; j++){
-    var it = items[j];
-    if(it.kind === 'file' && /^image\//i.test(it.type || '')){
-      var f = it.getAsFile && it.getAsFile();
-      if(f) return f;
-    }
-  }
-  return null;
-}
-
-/* 收到一张图（粘贴或拖拽都走这里）：能读就送去读，不能读就说清原因 */
-function intakeImage(img){
-  if(!ON_APP_ORIGIN){
-    var why = location.protocol === 'file:'
-      ? '这个离线单文件没有识图能力'
-      : '这个地址（GitHub Pages 静态版）没有识图能力';
-    pasteCardFlash(why + '。用带分享码的官方地址打开就能直接粘图，或把图里的文字复制出来粘到这里。');
-    return;
-  }
-  if(img.size > 12 * 1024 * 1024){
-    vNote('这张图太大了（超过 12MB）。先裁掉无关部分，或改用「粘文字」。');
-    $('#visionCard').scrollIntoView({behavior:'smooth', block:'start'});
-    return;
-  }
-  if(!cloudReady()){
-    loadSdk();
-    vNote('识图服务还在连接中。等两秒再试一次；或把图里的文字复制出来粘到下面的粘贴框。');
-    $('#visionCard').scrollIntoView({behavior:'smooth', block:'start'});
-    return;
-  }
-  if(window.innerWidth < 920) $('#visionCard').scrollIntoView({behavior:'smooth', block:'start'});
-  var url = URL.createObjectURL(img);
-  runVision(imgToDataUrl(url, 2000).then(function(d){ URL.revokeObjectURL(url); return d; }));
-}
-
-document.addEventListener('paste', function(e){
-  var cd = e.clipboardData || window.clipboardData;
-  if(!cd) return;
-
-  var img = clipboardImage(cd);
-  if(img){
+});
+$('#btnDeskRun').onclick=function(){run();};
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey) && e.key==='Enter' && !e.isComposing){
     e.preventDefault();
-    intakeImage(img);
-    return;
+    if(e.target.id==='pasteText') $('#btnPasteGo').click();
+    else run();
   }
-
-  var text = '';
-  try { text = cd.getData('text/plain') || ''; } catch(err) { text = ''; }
-  if(!text.trim()) return;
-
-  var t = e.target;
-  var typing = t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable);
-  if(typing){
-    // 粘在粘贴框里：让浏览器原生插入，稍后自动点「识别并填入」
-    if(t.id === 'pasteText'){
-      setTimeout(function(){
-        if($('#pasteText').value.trim()) $('#btnPasteGo').click();
-      }, 120);
-    }
-    return;
-  }
-
-  // 焦点不在输入框：直接接住，塞进粘贴框并自动识别
-  e.preventDefault();
-  var box = $('#pasteText');
-  box.value = (box.value.trim() ? box.value.replace(/\s+$/, '') + '\n' : '') + text;
-  pasteCardFlash('已粘住 ' + text.trim().split(/\n+/).length + ' 行文字，正在识别……');
-  setTimeout(function(){ $('#btnPasteGo').click(); }, 60);
 });
-
-/* ---------- 拖拽：把截图直接拖到页面上，也能读 ---------- */
-function droppedImage(dt){
-  if(!dt || !dt.files) return null;
-  for(var i = 0; i < dt.files.length; i++){
-    if(/^image\//i.test(dt.files[i].type || '')) return dt.files[i];
-  }
-  return null;
-}
-document.addEventListener('dragover', function(e){
-  if(droppedImage(e.dataTransfer)) e.preventDefault();
-});
-document.addEventListener('drop', function(e){
-  var f = droppedImage(e.dataTransfer);
-  if(!f) return;
-  e.preventDefault();
-  intakeImage(f);
-});
-
 $('#btnRun').onclick = function(){ run(); };
 $('#btnToml').onclick = function(){ sync(); var t=toToml(); $('#tomlNeeds').value=t.needs;
   $('#tomlItems').value=t.items; $('#tomlBox').classList.toggle('hidden'); };
@@ -5907,19 +6767,24 @@ $('#btnUndoClose').onclick = dropUndo;
 // 按 Ctrl+P 直接打印时也重算一次，保证纸上和屏幕一致
 window.addEventListener('beforeprint', function(){ if(state && state.items && state.items.length) run(true); });
 // 关页面/切到后台：把还没落盘的那一次写下去
-window.addEventListener('pagehide', function(){ if(saveTimer) saveNow(); });
-document.addEventListener('visibilitychange', function(){ if(document.hidden && saveTimer) saveNow(); });
+function flushEdits(){
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;sync();}
+  if(saveTimer) saveNow();
+}
+window.addEventListener('pagehide',flushEdits);
+document.addEventListener('visibilitychange', function(){ if(document.hidden) flushEdits(); });
 
 /* ---------- 新手引导 ---------- */
-var GUIDE_KEY = 'specpick.guide.hidden.v1';
-function guideHidden(){ try{ return localStorage.getItem(GUIDE_KEY)==='1'; }catch(e){ return false; } }
+
 function setGuide(hide){
   if(hide) $('#guide').classList.add('hidden'); else $('#guide').classList.remove('hidden');
-  try{ if(hide) localStorage.setItem(GUIDE_KEY,'1'); else localStorage.removeItem(GUIDE_KEY); }catch(e){}
 }
-if(guideHidden()) $('#guide').classList.add('hidden');
+$('#btnHelp').onclick=function(){
+  setGuide(!$('#guide').classList.contains('hidden'));
+  if(!$('#guide').classList.contains('hidden')) $('#guide').scrollIntoView({block:'start'});
+};
 $('#btnGuideHide').onclick = function(){ setGuide(true); };
-$('#btnGuideOpen').onclick = function(){ setGuide(false); window.scrollTo(0,0); };
+$('#btnGuideOpen').onclick = function(){ setGuide(false); $('#guide').scrollIntoView({block:'start'}); };
 
 /* 分步指引：每一步都指到页面上具体的位置 */
 var COACH_STEPS = [
@@ -6025,7 +6890,7 @@ window.addEventListener('resize', function(){ if(coachIdx >= 0) coachSync(); });
   }else{
     setCase('kitchen');
   }
-  $('#btnVisionPick').textContent = visionBtnLabel();
+  $('#btnVisionPick').textContent = '云端 AI 识图';
   initAuth();
 })();
 })();

@@ -32,7 +32,9 @@ jobs:
         run: python web/verify.py
 
       - name: 截图文字解析（手机端自动填表）
-        run: node web/paste_test.js
+        run: |
+          node web/paste_test.js
+          node web/sources_test.js
 
       - name: AI 比较项清洗（模型输出转标准形）
         run: node web/plan_test.js

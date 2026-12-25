@@ -1,0 +1,170 @@
+/* 资料入口。外部请求只在用户主动读取时发出，不携带表单、登录信息或来源页。 */
+(function(root, factory) {
+  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'));
+  else root.ProductSources=factory(ModelIndex, PasteParser);
+})(typeof self!=='undefined' ? self : this, function(index, parser) {
+  'use strict';
+  const normalize = name => name.normalize('NFKC').toLowerCase()
+    .replace(/红米/g,'redmi').replace(/小米/g,'xiaomi').replace(/一加/g,'oneplus')
+    .replace(/(至尊版|至尊|超级大杯)/g,'ultra').replace(/三星/g,'samsung')
+    .replace(/苹果/g,'apple').replace(/谷歌/g,'google').replace(/诺基亚/g,'nokia')
+    .replace(/摩托罗拉/g,'motorola').replace(/索尼/g,'sony').replace(/[\s_.-]/g,'');
+  const names = {apple:'Apple',google:'Google',samsung:'Samsung',xiaomi:'Xiaomi',oppo:'OPPO',
+    oneplus:'OnePlus',motorola:'Motorola',nokia:'Nokia',sony:'Sony',vivo:'vivo'};
+  const models=[];
+  for(const [brand, list] of Object.entries(index.paths)){
+    for(const model of list){
+      const name=names[brand.split('-')[0]]+' '+model.replaceAll('_',' ');
+      models.push({name,key:normalize(name),path:brand+'/'+encodeURIComponent(model)+'/details.json'});
+    }
+  }
+  function search(query){
+    const q=normalize(query);
+    if(q.length<2) return [];
+    function rank(m){return (m.key.endsWith(q)?0:100)+m.key.length;}
+    return models.filter(m=>m.key.includes(q)).sort((a,b)=>rank(a)-rank(b)).slice(0,10);
+  }
+  function publicUrl(value){
+    let u;
+    try{u=new URL(value);}catch{return null;}
+    if(u.protocol!=='https:' || u.port || u.username || u.password ||
+       !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(u.hostname) ||
+       /\.(?:local|localhost|internal|lan|home|arpa|test|invalid|onion)$/i.test(u.hostname)) return null;
+    u.hash='';
+    return u;
+  }
+  function citation(value){
+    const u=publicUrl(value);
+    if(!u) return '';
+    u.search='';
+    return u.href;
+  }
+  // 用匿名 CORS 读取公开页面。禁止重定向、认证和代理回退，限制解码前的响应体积。
+  async function read(url, timeout=15000) {
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),timeout);
+    try{
+      const r=await fetch(url,{signal:ctrl.signal,credentials:'omit',redirect:'error',
+        referrerPolicy:'no-referrer',mode:'cors'});
+      if(!r.ok || !r.body) throw Error('页面不可读');
+      const reader=r.body.getReader(), decoder=new TextDecoder();
+      let size=0, text='';
+      while(true){
+        const {done,value}=await reader.read();
+        if(done) break;
+        size+=value.length;
+        if(size>3*1024*1024){ ctrl.abort(); throw Error('页面超过 3 MB'); }
+        text+=decoder.decode(value,{stream:true});
+      }
+      return text+decoder.decode();
+    } finally{clearTimeout(timer);}
+  }
+  const plain = s => String(s ?? '').slice(0,2000).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  function deviceRow(json, model){
+    const d=json?.data, s=d?.specifications;
+    if(!s || !d.model) throw Error('缺少型号或规格');
+    const w=plain(s.Body?.Weight), size=plain(s.Display?.Size), screen=plain(s.Display?.Type),
+      battery=plain(s.Battery?.Type), charge=plain(s.Battery?.Charging), memory=plain(s.Memory?.Internal),
+      chip=plain(s.Platform?.Chipset);
+    const data=parser.extract([w,size,screen,battery,charge].join(' \n '));
+    // 容量经常有地区或版本差异，不选取其中某个版本。电池容量不折成使用时长。
+    if(chip && !/[,/]|\sor\s/.test(chip)) data.specs.chipset=chip;
+    if(!/\d\s*W\s*(?:wired|charging)\b/i.test(charge)) delete data.specs.charge_w;
+    const variants=[];
+    for(const m of memory.matchAll(/(\d+)\s*(TB|GB)\s+(\d+)\s*GB\s+RAM/gi)){
+      const storage=Number(m[1])*(m[2].toUpperCase()==='TB'?1024:1);
+      const ram=Number(m[3]);
+      if(!variants.some(v=>v.ram===ram && v.storage===storage)) variants.push({ram,storage});
+    }
+    const evidence=[['机型',d.model],['芯片',chip],['重量',w],['屏幕',size],['面板',screen],
+      ['电池',battery],['充电',charge],['内存及存储版本',memory]]
+      .filter(([,v])=>v).map(([k,v])=>k+' · '+plain(v)).join('\n');
+    return {...data, variants, name:plain(d.model), price:null, evidence, source:'GSMArena 资料快照 · bytecharts',
+      url:'https://github.com/'+index.repo+'/blob/'+index.rev+'/'+model.path,
+      warnings:[...data.warnings,'第三方资料可能与国行有差异。按实际版本补充价格和容量。']};
+  }
+  async function lookup(model){
+    if(!models.includes(model)) throw Error('请选择型号');
+    const cdn='https://cdn.jsdelivr.net/gh/'+index.repo+'@'+index.rev+'/'+model.path;
+    const raw='https://raw.githubusercontent.com/'+index.repo+'/'+index.rev+'/'+model.path;
+    try{return deviceRow(JSON.parse(await read(cdn,9000)), model);}
+    catch{return deviceRow(JSON.parse(await read(raw,9000)), model);}
+  }
+
+  const list=x=>Array.isArray(x)? x : (x?[x]:[]);
+  function productRow(p){
+    if(typeof p?.name!=='string' || !p.name.trim()) return null;
+    const offers=list(p.offers);
+    const priceSet=new Set(offers.map(o=>o?.priceCurrency==='CNY' &&
+      /^\d+(?:\.\d{1,2})?$/.test(String(o.price)) && +o.price>0 && +o.price<=1e12 ? +o.price : null));
+    const price=priceSet.size===1 ? [...priceSet][0] : null;
+    const details=list(p.additionalProperty).slice(0,60)
+      .filter(f=>f?.name && f.value!=null)
+      .map(f=>plain(f.name)+': '+plain(f.value)+' '+plain(f.unitText));
+    if(p.weight?.value && /^(?:GRM|KGM)$/.test(p.weight.unitCode)){
+      details.push('重量 '+p.weight.value+(p.weight.unitCode==='GRM'?'g':'kg'));
+    }
+    const evidence=[plain(p.name),...details,plain(p.description)].filter(Boolean).join('\n');
+    const data=parser.extract(evidence);
+    if(!price) data.warnings.push('没有唯一的人民币报价，请补到手价');
+    else data.warnings.push('页面标价可能与结算价不同');
+    return {name:plain(p.name),price,evidence,...data};
+  }
+  // 不把外部页面插进当前文档。template 的内容保持惰性，忽略脚本和图片等资源。
+  function fromPage(html, url=''){
+    if(html.length>3*1024*1024) throw Error('页面过大');
+    const rows=[];
+    const visit=(obj,depth=0)=>{
+      if(!obj || typeof obj!=='object' || depth>8 || rows.length>=20) return;
+      if(Array.isArray(obj)){obj.forEach(x=>visit(x,depth+1));return;}
+      if(list(obj['@type']).some(t=>/(?:^|\/)Product$/i.test(t))){
+        const row=productRow(obj);
+        if(row) rows.push(row);
+      }
+      for(const k of ['@graph','mainEntity','itemListElement','item','hasVariant']) visit(obj[k],depth+1);
+    };
+    if(/^[\s\uFEFF]*[\[{]/.test(html)) visit(JSON.parse(html));
+    else {
+      const temp=document.createElement('template');
+      temp.innerHTML=html;
+      const dom=temp.content;
+      for(const tag of dom.querySelectorAll('script[type="application/ld+json" i]')){
+        try{visit(JSON.parse(tag.textContent));}catch{/* 一条数据损坏不影响同页其他商品 */}
+      }
+      if(!rows.length){
+        const meta=k=>dom.querySelector('meta[property="'+k+'"]')?.content;
+        if(meta('og:type')?.includes('product') || meta('product:price:amount')){
+          const row=productRow({name:meta('og:title'),description:meta('og:description'),
+            offers:{price:meta('product:price:amount'), priceCurrency:meta('product:price:currency')}});
+          if(row) rows.push(row);
+        }
+      }
+      // 普通参数页只接收单一标题和成对的表格字段，页面中的零散数字不当作报价。
+      if(!rows.length && dom.querySelectorAll('h1').length===1){
+        const name=plain(dom.querySelector('h1').textContent);
+        const props=[], offers=[];
+        for(const tr of Array.from(dom.querySelectorAll('tr')).slice(0,200)){
+          if(tr.cells.length!==2) continue;
+          const [key,value]=Array.from(tr.cells,c=>plain(c.textContent));
+          if(!key || !value) continue;
+          if(/^(?:价格|售价|到手价)[：:]?$/.test(key)){
+            const quote=value.normalize('NFKC').match(/^(?:¥\s*)?(\d+(?:\.\d+)?)\s*元?$/);
+            offers.push(quote && /[元¥￥]/.test(value)?{priceCurrency:'CNY',price:quote[1]}:{});
+          } else if(/屏幕|刷新率|重量|充电|快充|电池|内存|存储|芯片|处理器|显存|续航|硬盘/.test(key)){
+            props.push({name:key,value});
+          }
+        }
+        const row=productRow({name,additionalProperty:props,offers});
+        if(row && props.length>=2 && Object.keys(row.specs).length) rows.push(row);
+      }
+    }
+    if(!rows.length) throw Error('没有可读的商品结构化资料');
+    return rows.map(r=>({...r,url:citation(url),source:url?'商品页资料':'本地商品页文件'}));
+  }
+  async function fromLink(value){
+    const u=publicUrl(value);
+    if(!u) throw Error('请使用公开 HTTPS 商品页');
+    return fromPage(await read(u.href),u.href);
+  }
+  return {search,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+});

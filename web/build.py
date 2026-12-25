@@ -14,7 +14,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 INDEX = HERE / "index.html"
-SCRIPTS = [("paste.js", HERE / "paste.js"), ("engine.js", HERE / "engine.js")]
+SCRIPTS = [(name, HERE / name) for name in (
+    "paste.js", "models.js", "sources.js", "local_ocr.js", "intake.js", "engine.js"
+)]
 OUTPUT = HERE / "specpick.html"
 
 

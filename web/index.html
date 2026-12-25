@@ -366,57 +366,6 @@ header .authbar .who{font-size:12px;color:var(--muted);white-space:nowrap;
 .savebar{margin:0!important;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .savebar b{font-weight:600}
 
-/* ---------- 主视觉 banner ---------- */
-.hero-sec{max-width:1280px;margin:20px auto 0;padding:0 20px}
-.hero-inner{position:relative;overflow:hidden;border-radius:22px;padding:34px 36px;
-  display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:36px;align-items:center;
-  background:linear-gradient(135deg,#14664c 0%,#0c4a34 52%,#0a3d2c 100%);
-  box-shadow:var(--shadow-lg)}
-.hero-inner::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:
-    radial-gradient(620px 300px at 88% -10%,rgba(120,220,175,.28),transparent 68%),
-    radial-gradient(420px 260px at 4% 108%,rgba(255,255,255,.10),transparent 70%)}
-.hero-inner::after{content:"";position:absolute;right:-70px;top:-70px;width:300px;height:300px;
-  border-radius:50%;border:1px solid rgba(255,255,255,.11);pointer-events:none;
-  box-shadow:0 0 0 60px rgba(255,255,255,.035),0 0 0 120px rgba(255,255,255,.02)}
-.hero-copy{position:relative;z-index:1;min-width:0}
-.hero-kicker{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;
-  letter-spacing:.06em;color:#a9e2c4;background:rgba(255,255,255,.10);
-  border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:5px 12px;margin-bottom:16px}
-.hero-copy h1{font-size:33px;line-height:1.28;font-weight:700;letter-spacing:-.6px;
-  color:#fff;margin:0 0 14px}
-.hero-copy h1 em{font-style:normal;color:#8fe6b8;position:relative;white-space:nowrap}
-.hero-copy h1 em::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:8px;
-  background:rgba(143,230,184,.22);border-radius:4px;z-index:-1}
-.hero-sub{font-size:14px;line-height:1.72;color:rgba(255,255,255,.78);
-  margin:0 0 22px;max-width:52ch}
-.hero-acts{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
-.hero-acts .primary{width:auto;min-height:46px;padding:0 24px;font-size:14.5px;font-weight:700;
-  background:#fff;color:#0d4b35;border:1px solid #fff;border-radius:11px;
-  box-shadow:0 8px 22px -10px rgba(0,0,0,.5)}
-.hero-acts .primary:hover{filter:brightness(.97)}
-.hero-acts .jump.ghost{background:rgba(255,255,255,.08);color:#fff;
-  border:1px solid rgba(255,255,255,.28);font-weight:600;font-size:13.5px;
-  padding:0 18px;min-height:46px;border-radius:11px}
-.hero-acts .jump.ghost:hover{background:rgba(255,255,255,.15)}
-.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:20px;
-  font-size:12px;color:rgba(255,255,255,.68)}
-.hero-meta i{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.6}
-
-/* banner 右侧：四格说明 */
-.hero-side{position:relative;z-index:1;background:rgba(255,255,255,.075);
-  border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:18px 18px 8px;
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.hs-h{font-size:11.5px;font-weight:700;letter-spacing:.1em;color:#8fe6b8;
-  text-transform:uppercase;margin-bottom:12px}
-.hero-side ul{list-style:none;margin:0;padding:0}
-.hero-side li{display:flex;gap:11px;padding:9px 0;border-top:1px solid rgba(255,255,255,.09)}
-.hero-side li:first-child{border-top:0;padding-top:0}
-.hero-side li::before{content:"";flex:0 0 6px;width:6px;height:6px;border-radius:50%;
-  background:#8fe6b8;margin-top:8px}
-.hero-side li b{display:block;font-size:13.5px;color:#fff;font-weight:600;line-height:1.4}
-.hero-side li span{display:block;font-size:12px;color:rgba(255,255,255,.6);line-height:1.55;margin-top:2px}
-
 /* ---------- 新手引导条（降权） ---------- */
 .guide{max-width:1280px;margin:16px auto 0;padding:16px 20px;background:var(--card);
   border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
@@ -697,9 +646,6 @@ footer .mini{margin-top:4px}
 
 /* ---------- 响应式 ---------- */
 @media(max-width:1000px){
-  .hero-inner{grid-template-columns:1fr;gap:22px;padding:26px 24px}
-  .hero-copy h1{font-size:27px}
-  .hero-side{display:none}
   .tn-tabs{display:none}
   .wrap{grid-template-columns:1fr}
 }
@@ -711,13 +657,6 @@ footer .mini{margin-top:4px}
   header .authbar{width:100%}
   header .authbar .who{max-width:none;font-size:11.5px;flex:1 1 auto}
   .savebar{font-size:11px;opacity:.85}
-  .hero-sec{margin-top:12px;padding:0 14px}
-  .hero-inner{padding:22px 18px;border-radius:18px}
-  .hero-copy h1{font-size:23px;letter-spacing:-.4px}
-  .hero-sub{font-size:13px;margin-bottom:18px}
-  .hero-acts{gap:9px}
-  .hero-acts .primary,.hero-acts .jump.ghost{width:100%;justify-content:center}
-  .hero-meta{margin-top:16px;font-size:11.5px}
   .guide{margin:12px 14px 0;padding:14px}
   .wrap{padding:14px 14px 0}
   .card{padding:16px;border-radius:14px}
@@ -753,6 +692,96 @@ footer .mini{margin-top:4px}
   .rank .bar i{background:#555!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 
+/* 商品采集与桌面工作区 */
+html,body{overflow-x:clip}
+html{scroll-padding-top:80px}
+[hidden]{display:none!important}
+.desk{max-width:1280px;margin:20px auto 0;padding:0 20px}
+.capture{border-radius:18px;border:1px solid var(--line);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
+.capture-top{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:20px 26px;
+  background:radial-gradient(ellipse at 82% -100%,#327e64 0%,transparent 72%),linear-gradient(100deg,#104d3d,#0a382f);color:white}
+.capture-top h1{font-size:23px;letter-spacing:.02em;margin:0;line-height:1.35;color:#fff}
+.capture-top p{font-size:13px;margin:4px 0 0;color:#c4e2d4}
+.actions,.modes,.capture-line,.quick-models,.draft-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.actions button{background:#ffffff12;color:white;border:1px solid #ffffff47;padding:6px 12px;min-height:34px;font-size:13px}
+.actions button:hover{background:#ffffff26}
+.sources{padding:0 26px 18px}
+.modes{gap:24px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.modes button,.quick-models button{background:transparent;color:var(--muted);border:none;border-radius:0;box-shadow:none;padding:0}
+.modes button{position:relative;font-size:14px;min-height:48px;padding:0 4px;font-weight:600}
+.modes button[aria-pressed=true],.modes button:hover{color:var(--accent)}
+.modes button[aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:2px;background:var(--accent)}
+.capture-line input:not([type=file]){flex:1 1 160px;min-width:0;width:auto}
+.capture-line select{width:auto;max-width:100%}
+.capture-line{margin-top:10px}
+.capture-line label{font-size:14px}
+.capture-line button.primary,.desk-btn{width:auto;font-size:14px;min-height:42px;padding:9px 20px;border-radius:10px}
+.capture-line button:disabled{opacity:.55;cursor:wait}
+.capture-line+ .small,#ocrInfo,#mirrorBar{margin:8px 0}
+.file-label{position:relative;overflow:hidden;display:inline-flex;align-items:center;cursor:pointer;padding:8px 14px;color:var(--accent);background:var(--accent-bg);border-radius:9px;font-size:14px}
+.file-label:focus-within{outline:2px solid var(--accent)}
+.file-label input{position:absolute;inset:0;opacity:0;cursor:pointer;height:100%}
+.quick-models{margin-top:11px;font-size:12px;color:var(--muted)}
+.quick-models button{font-size:12px;color:var(--accent);min-height:26px;border-radius:7px;background:var(--accent-bg);padding:4px 10px}
+.quick-models span{margin-left:auto}
+.quick-models button:hover,.desk-btn:hover{filter:brightness(.94)}
+#matches{display:flex;flex-wrap:wrap;gap:8px}
+#matches:not(:empty),#pasteNote:not(:empty),#draftError:not(:empty){margin-top:12px}
+#pasteNote,#draftError{font-size:13px;overflow-wrap:anywhere;color:var(--accent)}
+#draftError,#pasteNote.warn,.capture .review-warn{color:var(--warn)}
+#shotPreview{width:100%;max-height:250px;object-fit:contain;display:block;background:var(--bg);border-radius:10px}
+#draft{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+#draftBudget{width:156px}
+#draftRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));gap:12px;margin:14px 0;align-items:start}
+.draft-item{min-width:0;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.draft-item .name-price{display:grid;grid-template-columns:auto 1fr minmax(96px,26%);gap:8px;align-items:center}
+.draft-item input[type=checkbox]{accent-color:var(--accent);height:18px;width:18px;min-height:0}
+.draft-item .spec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}
+.draft-item label{font-size:12px;color:var(--muted);display:block;overflow-wrap:anywhere}
+.draft-item input{font-size:14px;min-width:0;padding:7px 9px;min-height:36px}
+.draft-item [data-k="price"]:placeholder-shown,.item .i-price[aria-invalid=true]{border:1px solid var(--warn);background:var(--warn-bg)}
+.draft-item details{margin:7px 0 0}
+.draft-item pre{max-height:170px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.origin,.origin a,.sources a{color:var(--accent);font-size:12px;overflow-wrap:anywhere}
+.origin{margin:7px 0 2px}
+.desk-btn{background:var(--accent);color:var(--card);border:0;flex-shrink:0;min-height:36px;padding:6px 13px}
+.desk-btn kbd{font:12px inherit;opacity:.8;margin-left:6px}
+#reportCard .report-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.report-head h2{margin:0}
+@media screen and (min-width:1001px){
+  .wrap>.col:last-child{position:sticky;top:80px;max-height:calc(100dvh - 96px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  #reportCard .report-head{position:sticky;top:-20px;background:var(--card);padding:10px 0;z-index:8;margin-top:-10px}
+  .wrap>.col:last-child #reportCard{overflow:visible}
+  .wrap>.col:last-child{scroll-padding-block:12px}
+}
+@media screen and (max-width:1000px){
+  .desk-btn kbd{display:none}
+  .tn-tabs{display:none}
+}
+@media screen and (max-width:640px){
+  html{scroll-padding-top:8px}
+  .desk{margin-top:4px;padding:0 12px}
+  .capture-top{padding:15px;gap:8px;align-items:start}
+  .capture-top p{font-size:12px;max-width:24em}
+  .capture-top h1{font-size:19px}
+  .actions{gap:5px;flex:0 0 auto;flex-direction:column}
+  .actions button{font-size:11px;min-height:28px;padding:4px 7px}
+  .sources{padding:0 13px 14px}
+  .modes{justify-content:space-between;gap:4px;margin-bottom:12px}
+  .modes button{min-height:43px;font-size:13px;padding:0}
+  .capture-line{gap:7px}
+  .capture-line button.primary{padding:7px 10px}
+  .capture-line input:not([type=file]){flex-basis:110px}
+  .quick-models{gap:6px}
+  .quick-models span{width:100%}
+  .quick-models button{padding:4px 7px}
+  .draft-item{padding:10px}
+  .draft-item .name-price{grid-template-columns:auto minmax(0,1fr)}
+  .draft-item [data-k=price]{grid-column:2}
+  .draft-item .spec-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tn-acct:has(.authbar.hidden){width:auto;align-items:end;margin-left:auto}
+}
+@media print{.desk,.desk-btn,.report-head button{display:none!important}}
 </style>
 </head>
 <body>
@@ -763,6 +792,7 @@ footer .mini{margin-top:4px}
       <span class="logo-txt"><b>拾物</b><i>specpick</i></span>
     </a>
     <nav class="tn-tabs" aria-label="跳到表单各步">
+      <a href="#top">添加商品</a>
       <a href="#step1">① 买什么</a>
       <a href="#step2">② 在意什么</a>
       <a href="#step3">③ 硬要求</a>
@@ -781,45 +811,91 @@ footer .mini{margin-top:4px}
   </div>
 </header>
 
-<div id="mirrorBar" class="mirror" style="display:none">
-  <b>你打开的是只读镜像（GitHub Pages），这张页面不能识图。</b><br>
-  想用「粘截图 → 自动填表」，请换这个地址：
-  <a href="https://specpick.app.workbuddy.host/?sharecode=W66PR2KXCD">specpick.app.workbuddy.host/?sharecode=W66PR2KXCD</a><br>
-  如果你只是想手动填表做对比，这个页面也能正常用。
-</div>
-
-<section class="hero-sec" id="top">
-  <div class="hero-inner">
-    <div class="hero-copy">
-      <span class="hero-kicker">同一套算法 · 网页版与命令行版可交叉校验</span>
-      <h1>别在两百个商品里翻。<br>说清你在意什么，<em>算给你看</em>。</h1>
-      <p class="hero-sub">把正在看的几件填进来，写清预算和你在意的条件 —— 直接给你三件事：<b>谁该买</b>、<b>别人为什么输</b>、<b>第二名差多少能翻盘</b>。不知道比什么，可以让 AI 先起一套比较项。所有分数由规则算出，模型不参与打分。</p>
-      <div class="hero-acts">
-        <button class="primary" id="btnDemo">开始一步步指引</button>
-        <label class="jump ghost" for="visionFile" id="btnJumpVision">有截图？传图自动填表</label>
-      </div>
-      <div class="hero-meta">
-        <span>手机 / 电脑都能用</span><i></i><span>不用装软件</span><i></i><span>手填数据默认存本机</span><i></i><span>AI 功能需联网登录</span>
+<section class="desk" id="top" aria-label="采集商品资料">
+  <div class="capture" id="pasteCard">
+    <div class="capture-top">
+      <div><h1>添加对比商品</h1><p>核对参数和到手价，再按你的预算和偏好比较。</p></div>
+      <div class="actions">
+        <button type="button" id="btnHelp">使用说明</button>
+        <button type="button" id="btnDemo">分步指引 ↗</button>
       </div>
     </div>
-    <aside class="hero-side">
-      <div class="hs-h">它到底会告诉你什么</div>
-      <ul>
-        <li><div><b>谁该赢</b><span>按你给的权重算表现得分，不打感情分</span></div></li>
-        <li><div><b>别人输在哪</b><span>逐条列出被硬要求淘汰的理由</span></div></li>
-        <li><div><b>差多少能翻盘</b><span>只改一个条件的最小路径</span></div></li>
-        <li><div><b>结论稳不稳</b><span>权重上下浮动 25% 重算，看是否翻转</span></div></li>
-      </ul>
-    </aside>
+    <div class="sources">
+      <div class="modes" role="group" aria-label="选择资料来源">
+        <button type="button" data-panel="model" aria-pressed="true">查型号</button>
+        <button type="button" data-panel="page" aria-pressed="false">商品链接</button>
+        <button type="button" data-panel="paste" aria-pressed="false">粘贴文字</button>
+        <button type="button" data-panel="image" aria-pressed="false">读截图</button>
+      </div>
+      <div id="modelPanel">
+        <form class="capture-line" id="searchForm">
+          <input id="modelQuery" aria-label="搜索手机型号" type="search" maxlength="100" placeholder="输入型号，如 红米 K70 至尊版" autocomplete="off">
+          <button class="primary" type="submit">查找型号</button>
+        </form>
+        <div class="quick-models">试试 <button data-q="红米 K70">红米 K70</button>
+          <button data-q="iPhone 16">iPhone 16</button><button data-q="小米 15">小米 15</button>
+          <span>本机搜索 · 选中型号后从 jsDelivr 或 GitHub 读取第三方规格</span></div>
+        <div id="matches" aria-live="polite"></div>
+      </div>
+      <div id="pagePanel" hidden>
+        <form class="capture-line" id="linkForm">
+          <input id="productLink" type="url" placeholder="粘贴公开的 https:// 商品页链接" aria-label="商品页地址" required>
+          <button class="primary" type="submit">读取商品页</button>
+        </form>
+        <div class="small">会直接访问该网址，不带账号信息。请勿粘贴带登录凭据的链接。若站点禁止跨域读取，可粘贴商品文字，或载入保存的 HTML / JSON 文件。</div>
+        <label class="file-label">读取本地商品页<input id="pageFile" type="file" accept=".html,.htm,.json"></label>
+      </div>
+      <div id="imagePanel" hidden>
+        <div class="capture-line">
+          <label class="file-label">选择本机截图<input type="file" id="localShot" accept="image/png,image/jpeg,image/webp"></label>
+          <button id="readShot" class="primary" disabled>在本机识别</button>
+        </div>
+        <p id="ocrInfo" class="small"></p>
+        <img id="shotPreview" alt="待识别的截图" hidden>
+        <div id="mirrorBar" style="display:none" class="small">当前版本使用本机识别。需要云端 AI 识图时可前往
+          <a href="https://specpick.app.workbuddy.host/?sharecode=W66PR2KXCD" target="_blank" rel="noopener noreferrer">正式应用</a>，需联网及手机号登录。</div>
+        <div id="visionCard" style="display:none">
+          <div class="small">也可以选择云端 AI 识图。需登录，选择的图片会发送给云端模型。</div>
+          <div class="pickwrap">
+            <button class="mini" id="btnVisionPick">云端 AI 识图</button>
+            <input type="file" id="visionFile" accept="image/*" class="filegrab" aria-label="选择图片发送至云端识别">
+          </div>
+          <button class="mini" id="btnVisionDemo">云端示例图</button>
+          <div class="small" id="visionNote" role="status"></div>
+        </div>
+      </div>
+      <div id="pastePanel" hidden>
+        <textarea id="pasteText" rows="4" aria-label="商品文字" placeholder="粘贴商品列表，或从截图中复制文字。每件商品从名称开始，参数可分行。&#10;例如 轻享手机 12+256 5500mAh 120Hz 价格 2399 元"></textarea>
+        <div class="capture-line"><button class="primary" id="btnPasteGo">提取参数</button>
+          <button class="mini" id="btnPasteSample">试用两件示例</button>
+          <button class="mini" id="btnPasteClear">清空文字</button>
+          <span class="small">文字在本机解析，粘贴后自动预览</span></div>
+      </div>
+      <div id="pasteNote" role="status" aria-live="polite"></div>
+      <div id="draft" hidden>
+        <div class="draft-title"><b id="draftCount"></b><span class="small">勾选要比较的商品，可直接修改数值。未确认的内容只保留在当前页面。</span></div>
+        <div class="capture-line">
+          <select id="importMode" aria-label="导入方式">
+            <option value="new">新建对比，使用识别到的指标</option>
+            <option value="append">追加到当前对比，沿用现有指标</option>
+          </select>
+          <label id="draftBudgetLabel">预算 ¥ <input id="draftBudget" inputmode="decimal" placeholder="填写实际预算"></label>
+        </div>
+        <div id="draftRows"></div>
+        <div class="capture-line"><button class="primary" id="acceptRows">确认加入</button>
+          <button class="mini" id="clearRows">清除预览</button><span class="small" id="modeHint"></span></div>
+        <div id="draftError" role="alert"></div>
+      </div>
+    </div>
   </div>
 </section>
 
-<div id="guide" class="guide">
+<div id="guide" class="guide hidden">
   <div class="guide-head">
     <div>
       <span class="guide-kicker">第一次用</span>
       <div class="guide-title">跟着走一遍，1 分钟就能出第一份报告</div>
-      <div class="guide-sub">点上面的「开始一步步指引」，页面会跳到该点的地方，用<b>绿框</b>圈出来、标上序号，底部一行一行告诉你该干什么。</div>
+      <div class="guide-sub">点上面的「分步指引」，页面会跳到该点的地方，用<b>绿框</b>圈出来、标上序号，底部一行一行告诉你该干什么。</div>
     </div>
     <button class="mini" id="btnGuideHide">收起</button>
   </div>
@@ -833,10 +909,10 @@ footer .mini{margin-top:4px}
     <ul class="plain">
       <li><strong>在哪里填我要对比的物品？</strong>往下找到「4 正在看的几个候选」，一个白框 = 一件商品，点「+ 添加一个候选」加更多。</li>
       <li><strong>能对比电脑吗？</strong>能。最上面的下拉框里就有「笔记本电脑 · 通勤办公」这个现成案例。</li>
-      <li><strong>能丢张截图让 AI 自动对比吗？</strong>能识别，但只识别「名称 + 参数 + 价格」：点「拍照 / 从相册选图」，或在电脑上直接 <b>Ctrl+V</b> 粘贴截图。模型不打分、不排序、不推荐，数字仍要你核对，结论由纯规则算。</li>
+      <li><strong>能丢张截图让 AI 自动对比吗？</strong>能识别，但只识别「名称 + 参数 + 价格」：选「读截图」或按 <b>Ctrl+V</b>，再点「在本机识别」。也可在正式应用选择云端 AI 识图。模型不打分、不排序、不推荐，数字仍要你核对，结论由纯规则算。</li>
       <li><strong>不知道该比什么？</strong>在「1 你要买什么」里写一句要买的东西（比如「27 寸显示器」），点「✦ AI 定比较项」。它会给你 3–6 个能算的比较项、各自的权重和比法，以及该卡死的条件；你可以整套用、只补缺的，或者换一套。它只给方法，不写型号和价格，也不替你选。</li>
       <li><strong>「让 AI 说说」会不会改结论？</strong>不会。谁赢、分数、价格都是规则算好的，AI 只把它们改写成一段人话，不允许换冠军或补事实。数字以报告为准；报告一重算，旧解释就收起。写完还能接着追问一句（「B 差在哪」「要是我更在意续航呢」），回答同样只许引用这份报告里的数字。要联网，本地文件和 GitHub Pages 那份没有这个按钮。</li>
-      <li><strong>填的东西会上传吗？</strong>你手填的表单只存在这台设备的浏览器里，刷新自动恢复，不上传。只有你用 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
+      <li><strong>填的东西会上传吗？</strong>手动表单默认保存在本机。本机识图不上传图片，普通版需下载识别组件。点击读取型号或链接会访问 jsDelivr、GitHub 或商品网站。使用云端 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
       <li><strong>换手机怎么办？</strong>点「导出备份」存一个 .json，新设备点「导入备份」。</li>
       <li><strong>买完以后，能回头看当时判断准不准吗？</strong>能。报告下面那张「5 买后回访」记三条：会不会再买、每周真用几次、一句教训。攒几条会自动算出「重来还会买」的比例，并把基本没用的东西点出来；命令行版用 <code>python -m specpick review</code> 得到同一份复盘。</li>
       <li><strong>手机上报告在哪？</strong>在表单下方，往下划就能看到；回访卡就在报告下面。</li>
@@ -954,45 +1030,12 @@ footer .mini{margin-top:4px}
       </div>
         </div>
     </div>
-    <div class="card optional" id="visionCard" style="display:none">
-      <h2><span class="n">📷</span> 有截图？直接粘进来，我来读</h2>
-      <div class="tip">
-        <b>电脑</b>：截图后按 <b>Ctrl+V</b>（Mac ⌘V）粘在本页面任意位置，或把图片拖进来。<br>
-        <b>手机</b>：点下面的按钮，拍照或从相册选一张。<br>
-        <b>可以连着传好几张</b>：第一张进来后按钮会变成「再加一张图」，每张都<b>往后加、不覆盖</b>前面的，名称和价格重复的自动跳过。<br>
-        读完自动填表，<b>你不用申请任何 Key</b>。只读名称和参数，<b>不打分、不排序、不推荐</b>；图片只用于这次识别，不会被存成商品库。
-      </div>
-      <div class="pickwrap">
-        <button type="button" class="primary" id="btnVisionPick">拍照 / 从相册选图</button>
-        <input type="file" id="visionFile" accept="image/*" class="filegrab" aria-label="拍照或从相册选图">
-      </div>
-      <div class="tip" style="margin:8px 0 10px">选完大约 10–30 秒出结果，能一次读出整屏商品；多张图可以一张张接着传。<br>
-        还没设比较项时，它会顺手从图里归纳几项规格并按它们填好，省得你从空白开始想。</div>
-      <div class="toolbar">
-        <button class="mini" id="btnVisionDemo">没有截图？用示例图试一下</button>
-      </div>
-      <div class="tip" id="visionNote" style="margin:10px 0 0"></div>
-    </div>
-
-    <div class="card optional" id="pasteCard">
-      <h2><span class="n">＋</span> 只有文字？粘文字也能填（备用）</h2>
-      <div class="tip">
-        手机相册打开截图 → 长按「提取文字」→ 全选复制 → 粘到下面，<b>一粘就自动填</b>。<br>
-        这条路<b>不需要联网</b>，识图连不上时用它；名称和价格我来配对，认不出的留空让你核对，不瞎猜。
-      </div>
-      <textarea id="pasteText" rows="4" aria-label="把截图里复制出来的文字粘到这里" style="min-height:104px" placeholder="把从截图里复制出来的文字整段粘进来（Ctrl+V），例如：&#10;七彩虹 5060 Ultra W OC 8G&#10;¥4799"></textarea>
-      <div class="toolbar">
-        <button class="mini" id="btnPasteGo">识别并填入</button>
-        <button class="mini" id="btnPasteClear">清空</button>
-      </div>
-      <div class="tip" id="pasteNote" style="margin:10px 0 0"></div>
-    </div>
 
   </div>
 
   <div class="col">
     <div class="card" id="reportCard">
-      <h2 style="margin-bottom:6px">裁决报告</h2>
+      <div class="report-head"><h2>裁决报告</h2><button class="desk-btn" id="btnDeskRun">重新计算 <kbd>Ctrl ↵</kbd></button></div>
       <div class="stale hidden" id="staleBar" role="status" aria-live="polite">
         <span class="st-txt">表单改过了，下面还是上一次的结论</span>
         <button class="mini" id="btnRestale">按新数据重算</button>
@@ -1122,9 +1165,9 @@ footer .mini{margin-top:4px}
 <footer>
   specpick 网页版 · 与命令行版是同一套算法的两个实现，结果可交叉校验。
   手动填写的对比数据默认只存在这台浏览器、不上传；使用 AI 功能（识图 / 起手 / 拆规则 / 解读）时，当次所需内容会发送到云端，且需联网和手机号验证码登录。
-  不用自备模型 API Key、不抓商品；换设备时用「导出备份 / 导入备份」搬走。
+  无需自备模型 API Key。读取型号和商品链接会访问外部站点，本机识图不上传截图。换设备时用「导出备份 / 导入备份」搬走。
   <div style="margin-top:10px"><button class="mini" id="btnGuideOpen">显示 3 步新手引导</button></div>
-  <p class="sub" id="buildTag">v2026.11.27 11:30 · 价格可以按点券填（1 元 = 10 点券，自动折算）；识图不会再把读不到的项塞进比较表</p>
+  <p class="sub" id="buildTag">型号索引来自 <a href="https://github.com/bytecharts/device_specs_gsmarena" target="_blank" rel="noopener noreferrer">bytecharts / GSMArena 资料快照</a>，请核对地区、版本和实际到手价。</p>
 </footer>
 
 <div id="coach" class="coach hidden" role="dialog" aria-live="polite" aria-label="分步指引">
@@ -1162,6 +1205,10 @@ footer .mini{margin-top:4px}
 <!-- 云端识图（免密钥）。SDK 改成运行时异步加载：外链一旦卡住，
      同步脚本会把整页 JS 堵死（连生成报告都点不动），这是必须避免的 -->
 <script src="paste.js"></script>
+<script src="models.js"></script>
+<script src="sources.js"></script>
+<script src="local_ocr.js"></script>
+<script src="intake.js"></script>
 <script src="engine.js"></script>
 <script>
 (function(){
@@ -1373,11 +1420,14 @@ function readPrice(value){
   if(typeof value !== 'string') return null;
   var s = value.normalize('NFKC').trim();
   if(!/^(?:¥\s*)?[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?(?:[eE][+-]?\d+)?\s*(?:元|点券)?$/.test(s)) return null;
-  return Specpick.toNum(s);
+  var n=Specpick.toNum(s);
+  if(n===0 && /[1-9]/.test(s.split(/[eE]/)[0])) return null;
+  return n;
 }
 
 function normalize(s){
   s.fields = (s.fields||[]).map(function(f){
+    if(['name','price','id','_origin','__proto__','prototype','constructor'].includes(String(f.key))) throw Error('比较项不能占用系统字段');
     var type = (f.type==='text'||f.type==='rank') ? f.type : 'number';
     var shape = (f.shape==='log'||f.shape==='ordinal'||f.shape==='target') ? f.shape : 'span';
     if(type !== 'number') shape = 'span';
@@ -1401,6 +1451,10 @@ function normalize(s){
   });
   s.items = (s.items||[]).map(function(it,idx){
     var o = {id:String(it.id||String.fromCharCode(65+idx)),name:String(it.name||''),price:readPrice(it.price)};
+    if(it._origin && typeof it._origin.label==='string'){
+      o._origin={label:it._origin.label.slice(0,80),date:String(it._origin.date||'').slice(0,10),
+        url:ProductSources.citation(it._origin.url)};
+    }
     s.fields.forEach(function(f){
       var v = it[f.key];
       if(v === undefined || v === null || v === ''){ o[f.key] = (f.type==='number' ? null : ''); return; }
@@ -1567,6 +1621,13 @@ function renderHards(){
       '</div></div>';
   }).join('');
 }
+function originLine(it){
+  var ref=it._origin;
+  if(!ref) return '';
+  var url=ProductSources.citation(ref.url);
+  var label=esc(ref.label);
+  return '<div class="origin">'+esc(it.id)+' · '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label)+' · '+esc(ref.date)+'</div>';
+}
 function renderItems(){
   if(!state.items.length){
     $('#items').innerHTML = '<div class="tip empty" style="margin:0 0 10px">还没有候选。点下面「+ 添加一个候选」，'+
@@ -1604,7 +1665,7 @@ function renderItems(){
         '<input class="i-price" data-i="'+i+'" aria-label="候选 '+it.id+' 的价格" type="text" inputmode="decimal" '+
           'placeholder="待补价格" value="'+esc(it.price)+'">'+
       '</div>'+
-      '<div class="fields">'+fs+'</div></div>';
+      originLine(it)+'<div class="fields">'+fs+'</div></div>';
   }).join('');
 }
 /* 预算旁那行小字：选了点券就把「≈ 多少元」算给用户看，别让 3180 看着像三千块 */
@@ -2284,6 +2345,8 @@ function renderReport(res){
     }
     html += '</div>';
   }
+  var refs=state.items.map(originLine).join('');
+  if(refs) html+='<details><summary>录入来源与日期</summary>'+refs+'</details>';
   html += '<details><summary>看这份报告的文字版（可复制进笔记或 git）</summary><pre id="mdBox"></pre>'+
     '<button class="mini" id="btnCopyMd2" style="margin-top:8px">复制文字版</button></details>';
   el.innerHTML = html;
@@ -2385,6 +2448,12 @@ function markdown(r){
     L = L.concat(['## 权重敏感性','',
       '对每个权重做 ±25% 扰动，共 '+s.trials+' 次重算，第一名变化 '+s.flips.length+
       ' 次 → **'+s.verdict+'**。','']);
+  }
+  var sources=state.items.filter(function(it){return it._origin;});
+  if(sources.length){
+    L.push('## 录入来源与日期','');
+    sources.forEach(function(it){L.push('- '+it.id+' · '+it._origin.label+' · '+it._origin.date+' '+ProductSources.citation(it._origin.url));});
+    L.push('');
   }
   L = L.concat(['---','','本报告由 specpick 生成：同样的输入永远得到同样的输出。','']);
   return L.join('\n');
@@ -2560,7 +2629,8 @@ function run(silent){
   $('#tomlNeeds').value = t.needs; $('#tomlItems').value = t.items;
   if(!silent) toast(state.items.length ? '报告已生成' : '还没有候选：先加两件要对比的东西');
   // 只有用户自己点「生成裁决报告」时才跳过去；后台重算（比如校准权重）不要把人拽走
-  if(!silent && window.innerWidth < 920) $('#reportCard').scrollIntoView({behavior:'smooth',block:'start'});
+  if(!silent && window.innerWidth>1000) $('#reportCard').parentElement.scrollTop=0;
+  if(!silent && window.innerWidth <= 1000) $('#reportCard').scrollIntoView({behavior:'smooth',block:'start'});
   // 记下这份结论对应的输入；之后任何改动都会让「已过期」提示浮出来
   lastRunKey = stateKey();
   refreshStale();
@@ -2574,7 +2644,9 @@ function nextKey(){
 function nextId(){
   var used = {}; state.items.forEach(function(it){ used[it.id]=1; });
   for(var c=65;c<=90;c++){ var s=String.fromCharCode(c); if(!used[s]) return s; }
-  return 'N'+(state.items.length+1);
+  var index=state.items.length+1;
+  while(used['N'+index]) index++;
+  return 'N'+index;
 }
 function setCase(id){
   // 换例子会整块覆盖表单：先留快照，误点一下还能撤回
@@ -2836,7 +2908,7 @@ async function visionRecognize(dataUrl){
   var modelId = picked ? picked.id : 'deepseek-v4.1-flash';
 
   // 空白起步时还没有比较项：让模型顺手从图里归纳几项，否则读出来只有名字和价格，报告算不出东西
-  var autoFields = fieldsArePlaceholder();
+  var autoFields = fieldsArePlaceholder() || isPristine();
   var fieldSpec = state.fields.map(function(f){
     if(f.type === 'number') return f.label + '（键 ' + f.key + '，数字或带单位的原文，照抄）';
     if(f.type === 'rank') return f.label + '（键 ' + f.key + '，只能填这几个词之一：' + rankList(f).join(' / ') + '）';
@@ -2855,7 +2927,7 @@ async function visionRecognize(dataUrl){
           + '铁律：归纳的每一项，至少要有一件商品真能读到值；一件都读不到的就别列进去。'
           + CATALOG_RULES + '\n'
         : '比较项：' + fieldSpec + '\n')
-    + '规则：1) price 必须是卡片上明示的价格数字，广告图价与列表价不一致时取列表中正在售卖的那个，并在 notes 说明；'
+    + '规则：1) price 必须是卡片上明示的价格数字，读不到或多个版本价格不明确时填 null，保留名称和规格，在 notes 说明；'
     + '价格单位不是人民币时（游戏点券、哈夫币、积分、钻石等），在 notes 里写清是什么单位，别当成人民币；'
     + '2) name 保留品牌型号原文，不要改写；3) 图里没有的商品不要编；'
     + '4) 数字项照抄卡面上的写法，保留单位（如 "8GB GDDR7"、"28000 分"），不要自己换算或四舍五入；'
@@ -2895,49 +2967,15 @@ async function visionRecognize(dataUrl){
   return answer;
 }
 
-/* 当前这批候选是不是还等于案例自带的示例：是的话，第一张图直接顶替示例；
-   只要用户动过（改过值、加过图、手动加过候选），后面每张图就只往后加，绝不覆盖。 */
-function caseBaselineItems(){
-  var id = state && state.caseId;
-  var data = (CASES && CASES[id]) ? CASES[id].data : blank();
-  try { return normalize(JSON.parse(JSON.stringify(data))).items; } catch(e){ return null; }
-}
-function itemsUntouched(){
-  var base = caseBaselineItems();
-  if(!base) return false;
-  return JSON.stringify(state.items) === JSON.stringify(base);
-}
-function visionBtnLabel(){
-  if(state && state.items && state.items.length && !itemsUntouched()) return '＋ 再加一张图（加进列表）';
-  return '拍照 / 从相册选图';
-}
-
-/* ---------- 判重：价格相同 + 名称高度相似，就算同一件 ----------
-   ＊ 同一张图两次识别的名称经常差一个空格、括号或「DLSS 5 / DLSS 4」，
-     严格字符串比对拦不住，会越传越多。 */
-function nameCore(s){
-  return String(s || '')
-    .replace(/[\s\u3000]+/g, '')
-    .replace(/[（）()\[\]【】<>《》「」『』|/\\·,，。.、:：;；'"“”‘’!！?？~—\-_+*@#&]+/g, '')
-    .toLowerCase();
-}
-function bigramsOf(s){
-  var o = {}, i;
-  for(i = 0; i < s.length - 1; i++) o[s.substr(i, 2)] = 1;
-  return o;
-}
-function sameItem(a, b){
-  var pa = Math.round(Number(a && a.price) || 0), pb = Math.round(Number(b && b.price) || 0);
-  if(pa !== pb) return false;
-  var ca = nameCore(a.name), cb = nameCore(b.name);
-  if(!ca || !cb) return false;
-  if(ca === cb) return true;
-  if(Math.abs(ca.length - cb.length) > Math.max(6, ca.length * 0.4)) return false;
-  var A = bigramsOf(ca), B = bigramsOf(cb), inter = 0;
-  var ka = Object.keys(A).length, kb = Object.keys(B).length;
-  if(!ka || !kb) return false;
-  for(var k in A){ if(B[k]) inter++; }
-  return (inter / Math.min(ka, kb)) >= 0.85;
+function isPristine(){
+  var reference=CASES[state.caseId] ? CASES[state.caseId].data : blank();
+  var base=normalize(JSON.parse(JSON.stringify(reference)));
+  return ['title','scene','budget','priceUnit','priceWeight','fields','hard'].every(function(k){
+    return JSON.stringify(state[k])===JSON.stringify(base[k]);
+  }) && state.items.length===base.items.length && state.items.every(function(it,i){
+    var b=base.items[i];
+    return Object.keys(b).every(function(k){return String(it[k]??'')===String(b[k]??'');});
+  });
 }
 
 /* 还是「空白起步」自带的那一条占位项？这时候其实没有可比的规格，报告算不出东西 */
@@ -2968,101 +3006,6 @@ function remapItemKeys(it, keyMap){
     o[keyMap[k] || k] = it[k];
   });
   return o;
-}
-
-function applyVision(payload, opts){
-  opts = opts || {};
-  var noteEl = opts.note ? $(opts.note) : $('#visionNote');
-  var scrollEl = opts.scroll ? $(opts.scroll) : $('#visionCard');
-  var raw = (payload && payload.items ? payload.items : []).filter(function(it){
-    return it && it.name && Number(it.price) > 0;
-  });
-  if(!raw.length) return 0;
-
-  // 长截图里同一张卡片会被读两遍：同批内先按「价格 + 名称相似」去重
-  var list = [];
-  raw.forEach(function(it){
-    for(var i = 0; i < list.length; i++) if(sameItem(it, list[i])) return;
-    list.push(it);
-  });
-  var total = list.length;
-  if(list.length > 20) list = list.slice(0, 20);
-
-  var replace = itemsUntouched();
-  var backup = JSON.stringify(state.items);
-  var keep = replace ? [] : JSON.parse(JSON.stringify(state.items));
-  var pool = keep.slice();
-
-  // 续号：A、B…Z、A2、B2…，避开已在用的编号
-  var usedIds = {};
-  keep.forEach(function(it){ usedIds[it.id] = 1; });
-  function newId(){
-    for(var n = 0; n < 1000; n++){
-      var s = String.fromCharCode(65 + (n % 26)) + (n >= 26 ? String(Math.floor(n / 26) + 1) : '');
-      if(!usedIds[s]){ usedIds[s] = 1; return s; }
-    }
-    var alt = 'X' + Object.keys(usedIds).length;
-    usedIds[alt] = 1;
-    return alt;
-  }
-
-  var added = [], dup = 0;
-  list.forEach(function(it){
-    for(var i = 0; i < pool.length; i++){ if(sameItem(it, pool[i])){ dup++; return; } }
-    var o = { id: newId(), name: String(it.name).slice(0, 80), price: Number(it.price) || 0 };
-    state.fields.forEach(function(f){
-      var v = it[f.key];
-      // 模型给的常是「8GB」「28000 分」这种原文：原样留着，抽数字交给引擎
-      if(v === null || v === undefined || v === ''){ o[f.key] = (f.type === 'number' ? null : ''); return; }
-      o[f.key] = String(v);
-    });
-    added.push(o); pool.push(o);
-  });
-
-  if(!added.length){
-    noteEl.innerHTML = '这张图和列表里已有的 ' + dup + ' 件是同一批（名称和价格都一样），没有重复添加。';
-    return state.items.length;
-  }
-
-  state.items = keep.concat(added);
-  renderForm(); save(); run(true);
-
-  var blanks = 0, newFilled = 0;
-  added.forEach(function(it){
-    state.fields.forEach(function(f){
-      if(f.type === 'number' && !it[f.key]) blanks++;
-      if(it[f.key]) newFilled++;
-    });
-  });
-  var msg;
-  if(replace){
-    msg = (caseBaselineItems() || []).length
-      ? '识别到 ' + state.items.length + ' 件，已经<b>替换掉案例里的示例候选</b>。'
-      : '识别到 <b>' + state.items.length + ' 件</b>，已经填进这个空列表。';
-  }else{
-    msg = '这张图加入 <b>' + added.length + ' 件</b>，列表现在共 ' + state.items.length + ' 件'
-      + (dup ? '（跳过 ' + dup + ' 件重复）' : '')
-      + '；前面几张的候选都还在，可以继续传下一张。';
-  }
-  if(opts.fieldsAdded) msg += '同时按图里的规格设了 <b>' + opts.fieldsAdded + ' 个比较项</b>，权重可以再拖。';
-  if(opts.budgetHint) msg += opts.budgetHint;
-  if(blanks) msg += '有 ' + blanks + ' 个数字是 0（图里没读到），请补上再采信报告。';
-  if(state.items.length < 2) msg += '<b>只读到 1 件，比不出胜负</b>：再传一张图，或用「+ 添加一个候选」手动再加一件。';
-  if(state.items.length > 24) msg += '<b>列表已经 ' + state.items.length + ' 件，太多反而看不出结论</b>：只留真正在比的 4–6 件，其余删掉。';
-  if(!newFilled && state.fields.length){
-    msg += '<b>当前比较项和图里的参数对不上</b>——现在比的是「'
-      + state.fields.slice(0, 4).map(function(f){ return f.label; }).join('、')
-      + '」。先到「0 先选一个例子」里挑一个同类案例（看显卡就选显卡、看笔记本就选笔记本），再传这张图，参数才装得进去。';
-  }
-  if(blanks || state.items.length < 2 || !newFilled) msg += '识别结果可能混进整机、套装，删掉不要的即可。';
-  noteEl.innerHTML = msg + ' <button class="mini" id="btnUndoVision">撤销</button>';
-  $('#btnUndoVision').onclick = function(){
-    state.items = JSON.parse(backup);
-    renderForm(); save(); run(true);
-    noteEl.textContent = '已撤销，回到传这张之前的状态。';
-  };
-  if(window.innerWidth < 920) scrollEl.scrollIntoView({behavior:'smooth', block:'start'});
-  return state.items.length;
 }
 
 /* 同一张图被重复传：靠内容指纹直接拦掉，别让模型再读一遍、也别多出重复候选。
@@ -3123,58 +3066,27 @@ async function runVision(source){
     }
     if(fp) visionSeen[fp] = 1;   // 读成功才记指纹，失败后允许重传同一张
 
-    // 空白起步：先用图里归纳出的规格换掉占位项，候选的值才装得进去、报告才算得出来
-    var applied = 0, budgetHint = '', appliedPlan = null, droppedHint = '';
-    if(fieldsArePlaceholder() && Array.isArray(payload.fields) && payload.fields.length){
-      var plan = sanitizePlan({ fields: payload.fields }, []);
-      if(plan.fields.length >= 2){
-        payload.items = payload.items.map(function(it){ return remapItemKeys(it, plan.keyMap); });
-        // 图里一件都没读到的项不要占位置。模型会凭品类印象补「品质」「成色」，
-        // 可这几个格子四件候选全是空——用户得手填四遍，还未必填得出来。
-        var split = keepFilledFields(plan, payload.items);
-        var keep = split.keep, gone = split.gone;
-        if(keep.length){
-          var keepMap = {};
-          keep.forEach(function(f){ keepMap[f.key] = 1; });
-          snapshot('按图里的规格换比较项');
-          state.fields = keep.map(function(f){ return JSON.parse(JSON.stringify(f)); });
-          state.hard = plan.hards.filter(function(h){ return keepMap[h.field]; })
-            .map(function(h){ return { field:h.field, op:h.op, value:h.value, label:h.label }; });
-          applied = keep.length;
-          plan.fields = keep;
-          plan.hards = state.hard;
-          appliedPlan = plan;
-          if(gone.length){
-            droppedHint = '图里读不到「' + gone.map(function(f){ return f.label; }).join('、')
-              + '」的值，这几项没给你加；要的话到第 2 步手动补。';
-          }
-        }
-      }
+    var data=payload.items.filter(function(it){return it && typeof it.name==='string' && it.name.trim();});
+    var proposed=[];
+    if((fieldsArePlaceholder() || isPristine()) && Array.isArray(payload.fields)){
+      var plan=sanitizePlan({fields:payload.fields},[]);
+      data=data.map(function(it){return remapItemKeys(it,plan.keyMap);});
+      proposed=keepFilledFields(plan,data).keep;
     }
-    // 空白起步的 ¥1000 只是占位：图里全是四千的显卡还按 1000 卡，报告会把每件都判成超预算
-    if(state.budget === 1000 && payload.items.length){
-      var maxP = 0;
-      payload.items.forEach(function(it){ maxP = Math.max(maxP, Number(it.price) || 0); });
-      if(maxP > state.budget){
-        state.budget = Math.ceil(maxP / 100) * 100;
-        budgetHint = '预算原来留着默认的 ¥1000，已按图里的价格暂设为 ¥' + state.budget + '，记得改成你的实际预算。';
-      }
-    }
-    // 图上标的是点券/游戏币时提一句。不擅自改用户的设置，但十倍的差必须说出来
-    var unitHint = '';
-    if(priceUnit().k === 1 && /点券|哈夫币|三角券|钻石|积分/.test(String(payload.notes || ''))){
-      unitHint = '图上标的像是点券或游戏币，记得把「预算」下面那个单位改成点券——'
-        + '不然 3180 点券（318 元）会被当成 3180 元。';
-    }
-    var n = applyVision(payload, { fieldsAdded: applied, budgetHint: unitHint + droppedHint + budgetHint });
-    if(!n) vNote('图里没认出带价格的商品。试试把商品列表截得更完整，或改用「粘文字」。');
-    else toast('已识别 ' + n + ' 件');
-    offerPlanEdit(appliedPlan);
+    var rows=data.map(function(it){
+      var parsed=PasteParser.extract(it.name);
+      var price=readPrice(it.price);
+      if(price==null || price<=0){price=null;parsed.warnings.push('请核对实际到手价');}
+      return {...parsed,name:it.name,price:price,values:it,
+        evidence:JSON.stringify(it,null,2)+'\n'+String(payload.notes||'')};
+    });
+    intake.stage(rows,'云端截图识别',proposed);
+    vNote(rows.length?'已生成核对表，请确认型号、价格和单位。':'没有读到商品名，请尝试更清晰的截图。');
   } catch(e){
     vNote(visionErrText(e));
   } finally {
     visionBusy = false;
-    pickBtn.textContent = visionBtnLabel();
+    pickBtn.textContent = '云端 AI 识图';
     $('#visionFile').disabled = false;
     $('#btnVisionDemo').disabled = false;
   }
@@ -3184,9 +3096,9 @@ async function runVision(source){
    否则卡片被隐藏、按钮消失，用户只会看到「点了没反应」。 */
 var ON_APP_ORIGIN = /(^|\.)app\.workbuddy\.host$/i.test(location.hostname);
 if(!ON_APP_ORIGIN){
-  // 镜像（GitHub Pages / 本地打开）：确认告诉用户识图不可用、去哪用，别让人以为按钮丢了
+  // 云端识图仅在正式域名提供。本机模式独立工作。
   $('#mirrorBar').style.display = '';
-  $('#btnJumpVision').style.display = 'none';
+
 }
 if(ON_APP_ORIGIN){
   $('#visionCard').style.display = '';
@@ -3913,40 +3825,6 @@ function usePlanPreset(name){
   b.onclick = function(){ usePlanPreset(b.getAttribute('data-tpl')); };
 });
 
-/* 识图按图归纳的比较项已经自动套上了，但用户可能不认同其中几项——
-   在识图卡里留个入口，点开就是同一套勾选界面，不用自己手动删。 */
-function offerPlanEdit(plan){
-  var note = $('#visionNote');
-  if(!note || !note.parentNode) return;
-  var box = $('#visionPlanHint');
-  if(!box){
-    box = document.createElement('div');
-    box.id = 'visionPlanHint';
-    box.style.marginTop = '8px';
-    note.parentNode.insertBefore(box, note.nextSibling);
-  }
-  box.innerHTML = '';
-  if(!plan || !plan.fields.length) return;
-  var names = plan.fields.map(function(f){ return f.label; }).join('、');
-  var head = document.createElement('div');
-  head.className = 'small';
-  head.style.color = 'var(--muted)';
-  head.style.marginBottom = '6px';
-  head.textContent = '这次按图归纳了 ' + plan.fields.length + ' 项：' + names;
-  var b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'mini';
-  b.textContent = '改成我勾的';
-  b.onclick = function(){
-    renderPlan(plan);
-    var s2 = $('#step2');
-    if(s2 && s2.scrollIntoView) s2.scrollIntoView({ behavior:'smooth', block:'start' });
-    toast('勾你要的项、改权重，再点「用勾选的替换」');
-  };
-  box.appendChild(head);
-  box.appendChild(b);
-}
-
 /* AI 只是列菜单：每一项都能取消、权重能改，由用户决定这套比法。
    之前只能「全盘接受」或「只补没有的」，用户没法删掉不认同的项。 */
 function renderPlan(p){
@@ -4047,6 +3925,7 @@ function applyPlan(p, merge){
   var lostItems = 0;
   state.items = state.items.map(function(it){
     var o = { id:it.id, name:it.name, price:it.price };
+    if(it._origin) o._origin=it._origin;
     state.fields.forEach(function(f){
       var v = it[f.key];
       if(v === undefined || v === null || v === ''){
@@ -4319,165 +4198,31 @@ $('#aiWhyAsk').addEventListener('keydown', function(e){
   if(e.key === 'Enter'){ e.preventDefault(); aiAsk(); }
 });
 
-/* ---------- 截图文字 → 自动填表 ---------- */
-$('#btnPasteClear').onclick = function(){
-  $('#pasteText').value = ''; $('#pasteNote').textContent = '';
-};
-$('#btnPasteGo').onclick = function(){
-  var note = $('#pasteNote');
-  if(typeof PasteParser !== 'undefined'){ pasteFill(); return; }
-
-  // 组件没加载（镜像漏拷 paste.js、临时断网、缓存不全）：先自动补一次，别只丢一句话给用户
-  note.textContent = '正在补加载解析组件……';
-  var s = document.createElement('script');
-  s.src = 'paste.js';
-  s.onload = function(){
-    if(typeof PasteParser === 'undefined'){
-      note.textContent = '解析组件加载了但没生效，刷新一次页面；还不行就用表格手填。';
-      return;
+/* ---------- 资料预览与提交 ---------- */
+const intake=setupIntake({
+  $,esc,readPrice,today:todayStr,
+  current:function(){sync();return {...state,pristine:isPristine()};},
+  apply:function({fresh,budget,fields,items}){
+    snapshot(fresh?'新建商品对比':'追加商品');
+    if(fresh){
+      state=normalize({...blank(),title:'我的商品对比',budget,fields,records:state.records});
+      $('#caseSel').value='blank';$('#caseDesc').textContent='从资料新建的对比，可调整各项权重和硬要求。';
     }
-    pasteFill();
-  };
-  s.onerror = function(){
-    note.textContent = '这个地址缺少 paste.js，粘文字用不了。请用官方链接（能识图），或在下面表格里手填。';
-  };
-  document.head.appendChild(s);
-};
-
-function pasteFill(){
-  var txt = $('#pasteText').value;
-  var note = $('#pasteNote');
-  if(!txt || !txt.trim()){ note.textContent = '先把截图里的文字粘进来。'; return; }
-  if(typeof PasteParser === 'undefined'){ note.textContent = '解析组件没就绪，刷新一下页面。'; return; }
-
-  var res = PasteParser.parse(txt, state.fields);
-  if(!res.items.length){
-    note.textContent = '没认出商品名和价格。要保证截图里能看见商品名和价格，并整段一起复制。';
-    return;
+    items.forEach(function(it){it.id=nextId();state.items.push(it);});
+    renderForm();saveNow();run(true);
+    $('#reportCard').parentElement.scrollTop=0;
+    $('#step4').scrollIntoView({block:'start'});
+    toast('已加入 '+items.length+' 件，核对价格和权重后再决定。');
   }
-
-  // 走同一条合并逻辑：示例候选 → 顶替；已有候选 → 往后加，不覆盖
-  var payload = { items: res.items.map(function(it){
-    var o = { name: it.name, price: it.price };
-    state.fields.forEach(function(f){
-      o[f.key] = it.guessed ? it.guessed[f.key] : null;
-    });
-    return o;
-  }) };
-  applyVision(payload, { note:'#pasteNote', scroll:'#pasteCard' });
-  toast('已加入候选');
-  if(window.innerWidth < 920) $('#pasteCard').scrollIntoView({behavior:'smooth', block:'start'});
-};
-
-/* ---------- 粘贴：图片→识图，文字→自动识别填表 ----------
- * 之前的实现只认「点按钮」，用户截图后按 Ctrl+V 完全没反应。
- * 这里统一在文档层接管粘贴：剪贴板里是图片就走识图，是文字就塞进粘贴框并自动解析。
- */
-function pasteCardFlash(msg){
-  var card = $('#pasteCard');
-  if(!card) return;
-  if(msg){ $('#pasteNote').textContent = msg; }
-  card.classList.remove('flash');
-  void card.offsetWidth;
-  card.classList.add('flash');
-  if(window.innerWidth < 920) card.scrollIntoView({behavior:'smooth', block:'start'});
-}
-
-function clipboardImage(cd){
-  if(!cd) return null;
-  var files = cd.files ? Array.prototype.slice.call(cd.files) : [];
-  for(var i = 0; i < files.length; i++){
-    if(/^image\//i.test(files[i].type || '')) return files[i];
-  }
-  var items = cd.items ? Array.prototype.slice.call(cd.items) : [];
-  for(var j = 0; j < items.length; j++){
-    var it = items[j];
-    if(it.kind === 'file' && /^image\//i.test(it.type || '')){
-      var f = it.getAsFile && it.getAsFile();
-      if(f) return f;
-    }
-  }
-  return null;
-}
-
-/* 收到一张图（粘贴或拖拽都走这里）：能读就送去读，不能读就说清原因 */
-function intakeImage(img){
-  if(!ON_APP_ORIGIN){
-    var why = location.protocol === 'file:'
-      ? '这个离线单文件没有识图能力'
-      : '这个地址（GitHub Pages 静态版）没有识图能力';
-    pasteCardFlash(why + '。用带分享码的官方地址打开就能直接粘图，或把图里的文字复制出来粘到这里。');
-    return;
-  }
-  if(img.size > 12 * 1024 * 1024){
-    vNote('这张图太大了（超过 12MB）。先裁掉无关部分，或改用「粘文字」。');
-    $('#visionCard').scrollIntoView({behavior:'smooth', block:'start'});
-    return;
-  }
-  if(!cloudReady()){
-    loadSdk();
-    vNote('识图服务还在连接中。等两秒再试一次；或把图里的文字复制出来粘到下面的粘贴框。');
-    $('#visionCard').scrollIntoView({behavior:'smooth', block:'start'});
-    return;
-  }
-  if(window.innerWidth < 920) $('#visionCard').scrollIntoView({behavior:'smooth', block:'start'});
-  var url = URL.createObjectURL(img);
-  runVision(imgToDataUrl(url, 2000).then(function(d){ URL.revokeObjectURL(url); return d; }));
-}
-
-document.addEventListener('paste', function(e){
-  var cd = e.clipboardData || window.clipboardData;
-  if(!cd) return;
-
-  var img = clipboardImage(cd);
-  if(img){
+});
+$('#btnDeskRun').onclick=function(){run();};
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey) && e.key==='Enter' && !e.isComposing){
     e.preventDefault();
-    intakeImage(img);
-    return;
+    if(e.target.id==='pasteText') $('#btnPasteGo').click();
+    else run();
   }
-
-  var text = '';
-  try { text = cd.getData('text/plain') || ''; } catch(err) { text = ''; }
-  if(!text.trim()) return;
-
-  var t = e.target;
-  var typing = t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable);
-  if(typing){
-    // 粘在粘贴框里：让浏览器原生插入，稍后自动点「识别并填入」
-    if(t.id === 'pasteText'){
-      setTimeout(function(){
-        if($('#pasteText').value.trim()) $('#btnPasteGo').click();
-      }, 120);
-    }
-    return;
-  }
-
-  // 焦点不在输入框：直接接住，塞进粘贴框并自动识别
-  e.preventDefault();
-  var box = $('#pasteText');
-  box.value = (box.value.trim() ? box.value.replace(/\s+$/, '') + '\n' : '') + text;
-  pasteCardFlash('已粘住 ' + text.trim().split(/\n+/).length + ' 行文字，正在识别……');
-  setTimeout(function(){ $('#btnPasteGo').click(); }, 60);
 });
-
-/* ---------- 拖拽：把截图直接拖到页面上，也能读 ---------- */
-function droppedImage(dt){
-  if(!dt || !dt.files) return null;
-  for(var i = 0; i < dt.files.length; i++){
-    if(/^image\//i.test(dt.files[i].type || '')) return dt.files[i];
-  }
-  return null;
-}
-document.addEventListener('dragover', function(e){
-  if(droppedImage(e.dataTransfer)) e.preventDefault();
-});
-document.addEventListener('drop', function(e){
-  var f = droppedImage(e.dataTransfer);
-  if(!f) return;
-  e.preventDefault();
-  intakeImage(f);
-});
-
 $('#btnRun').onclick = function(){ run(); };
 $('#btnToml').onclick = function(){ sync(); var t=toToml(); $('#tomlNeeds').value=t.needs;
   $('#tomlItems').value=t.items; $('#tomlBox').classList.toggle('hidden'); };
@@ -4494,19 +4239,24 @@ $('#btnUndoClose').onclick = dropUndo;
 // 按 Ctrl+P 直接打印时也重算一次，保证纸上和屏幕一致
 window.addEventListener('beforeprint', function(){ if(state && state.items && state.items.length) run(true); });
 // 关页面/切到后台：把还没落盘的那一次写下去
-window.addEventListener('pagehide', function(){ if(saveTimer) saveNow(); });
-document.addEventListener('visibilitychange', function(){ if(document.hidden && saveTimer) saveNow(); });
+function flushEdits(){
+  if(autoTimer){clearTimeout(autoTimer);autoTimer=null;sync();}
+  if(saveTimer) saveNow();
+}
+window.addEventListener('pagehide',flushEdits);
+document.addEventListener('visibilitychange', function(){ if(document.hidden) flushEdits(); });
 
 /* ---------- 新手引导 ---------- */
-var GUIDE_KEY = 'specpick.guide.hidden.v1';
-function guideHidden(){ try{ return localStorage.getItem(GUIDE_KEY)==='1'; }catch(e){ return false; } }
+
 function setGuide(hide){
   if(hide) $('#guide').classList.add('hidden'); else $('#guide').classList.remove('hidden');
-  try{ if(hide) localStorage.setItem(GUIDE_KEY,'1'); else localStorage.removeItem(GUIDE_KEY); }catch(e){}
 }
-if(guideHidden()) $('#guide').classList.add('hidden');
+$('#btnHelp').onclick=function(){
+  setGuide(!$('#guide').classList.contains('hidden'));
+  if(!$('#guide').classList.contains('hidden')) $('#guide').scrollIntoView({block:'start'});
+};
 $('#btnGuideHide').onclick = function(){ setGuide(true); };
-$('#btnGuideOpen').onclick = function(){ setGuide(false); window.scrollTo(0,0); };
+$('#btnGuideOpen').onclick = function(){ setGuide(false); $('#guide').scrollIntoView({block:'start'}); };
 
 /* 分步指引：每一步都指到页面上具体的位置 */
 var COACH_STEPS = [
@@ -4612,7 +4362,7 @@ window.addEventListener('resize', function(){ if(coachIdx >= 0) coachSync(); });
   }else{
     setCase('kitchen');
   }
-  $('#btnVisionPick').textContent = visionBtnLabel();
+  $('#btnVisionPick').textContent = '云端 AI 识图';
   initAuth();
 })();
 })();

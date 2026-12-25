@@ -1,192 +1,169 @@
-/* 从「截图里复制出来的文字」里把候选商品还原成结构化数据。
- *
- * 为什么不做图片识别：手机端装不了任何东西，也不可能要求顾客有 API Key。
- * 所以分工是——手机系统负责「看字」（相册长按 / 微信长按 → 提取文字），
- * 这里负责「把字变成表」：拆出名称、价格，以及能确定归属的数字。
- *
- * 纯函数、不联网、不猜：认不出就留空，宁缺勿错。
- * 浏览器和 Node 都能跑，便于测试与 CI。
- */
+/* 本机解析商品卡文字。保留原文供核对，不用型号或销量补价格。 */
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.PasteParser = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  // 店铺、销量、促销等：对比较没有价值，直接丢掉
-  var NOISE = /(人付款|已付款|人已购|已售|月销|销量|条评价|评价|好评|问大家|包邮|分期|免息|优惠|领券|券后|满减|直降|秒杀|广告|旗舰店|专营店|专卖店|自营|配送|现货|以旧换新|价保|保障|服务|促销|限时|折|加购|对比|关注|收藏|进店|店铺|补贴|百亿|国家补贴|支持|赠|晒图|视频|图集)/;
-  // 页面导航、筛选栏一类的固定文字
-  var HEADER = /^(综合|销量|价格|全部|京东|淘宝|天猫|拼多多|搜索|筛选|排序|结果|商品|店铺|首页|我的|购物车|共\s*\d+\s*件?|下一页|上一页|返回|客服|分享|加入购物车|立即购买|店铺关注|自营|新品|配送至)/;
-
-  function clean(s) {
-    return String(s)
-      .replace(/[\u00a0\u3000]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+  // 单位固定。只把可直接比较的数值作为评分项。屏幕大小、存储版本需用户自行取舍。
+  const METRICS = {
+    ram_gb: ['运行内存 GB', 2], storage_gb: ['存储 GB', 2], battery_mah: ['电池容量 mAh', 3],
+    charge_w: ['有线充电 W', 2], refresh_hz: ['刷新率 Hz', 2], weight_g: ['重量 g', 2, 'lower'],
+    screen_inch: ['屏幕尺寸 英寸', 0], battery_h: ['续航 小时', 3],
+    vram_gb: ['显存 GB', 3], fan_count: ['风扇数量', 0], chipset: ['芯片', 0, 'text']
+  };
+  function fieldsFor(rows) {
+    return Object.entries(METRICS).filter(([k]) => rows.some(r => r.specs[k] != null ||
+      (r.variants?.length && ['ram_gb','storage_gb'].includes(k))))
+      .map(([key,[label,weight,dir]]) => ({key,label,weight,shape:'span',
+        direction: dir === 'lower' ? 'lower' : 'higher', type: dir === 'text' ? 'text' : 'number'}));
   }
 
-  // 只看「这一行是不是一个价格」，避免把型号 5060 当价格
+  const tidy = v => String(v ?? '').normalize('NFKC').replace(/[ \t]+/g,' ').trim();
+  function extract(text) {
+    const s = tidy(text);
+    const specs = {}, warnings = [];
+    function take(key, re, min, max, convert) {
+      const vals = new Set();
+      for (const m of s.matchAll(re)) {
+        const n = convert ? convert(m) : Number(m[1]);
+        if (n >= min && n <= max) vals.add(n);
+      }
+      if (vals.size === 1) specs[key] = [...vals][0];
+      if (vals.size > 1) warnings.push(METRICS[key][0] + ' 有多种数值，请确认版本');
+    }
+    take('battery_mah', /([\d,.]+)\s*(?:mAh\b|毫安时)/gi, 100,100000,m=>Number(m[1].replace(/,(?=\d{3}$)/,'')));
+    take('refresh_hz', /(\d{2,3})\s*(?:Hz\b|赫兹)/gi, 24, 999);
+    take('weight_g', /(?:^|[^\w.+])(\d+(?:\.\d+)?)\s*(kg\b|千克|公斤|克|g\b)(?!\s*(?:\+|内存|显存|存储|硬盘|RAM|DDR|GDDR|版))/g, 1,50000,
+      m=>m[2]==='g' && +m[1]<=5 ? NaN : Math.round(Number(m[1])* (/kg|千克|公斤/.test(m[2]) ? 1000000 : 1000))/1000);
+    take('screen_inch', /(\d+(?:\.\d+)?)\s*(?:英?寸|inch(?:es)?\b)/gi, 1, 150);
+    take('battery_h', /(?:续航|使用时间|电池寿命)\s*[:约]?\s*(\d+(?:\.\d+)?)\s*(?:小时|h\b)/gi, 0.1,500);
+    take('fan_count', /([1-9])\s*(?:个)?风?扇/g, 1, 9);
+    const wired = s.replace(/无线(?:快充|充电)?\s*:?\s*\d+\s*W/gi,' ')
+      .replace(/\d+\s*W\s*(?:磁吸)?(?:无线|wireless)/gi,' ');
+    if (!/电源|整机功耗|TDP|显卡|RTX|GTX/i.test(wired)) {
+      const watts = new Set([...wired.matchAll(/(?:^|[^\w.])(\d{1,3})\s*(?:W\b|瓦)/gi)].map(m=>+m[1]).filter(n=>n>0));
+      if(watts.size===1) specs.charge_w = [...watts][0];
+      if(watts.size>1) warnings.push('充电功率有多种数值，请确认有线功率');
+    }
+    // 12+256、12 GB + 1 TB、16GB RAM。不能把 5G 网络、显存或型号当作机身容量。
+    const pairs = /(?:^|[^\d.])(\d{1,2})\s*(?:GB?)?\s*\+\s*(\d{1,4})\s*(TB?|GB?)?(?![\dA-Za-z])/gi;
+    const video = /显卡|显存|GDDR|RTX\s*\d|GTX\s*\d/i.test(s);
+    if(video) take('vram_gb', /(?:^|\D)(\d{1,2})\s*G(?:B)?\b/gi, 2, 96);
+    const memory = [...s.matchAll(pairs)].map(m => m[1]+'GB RAM '+m[2]+(m[3]||'GB')+' ROM').join(' ');
+    const t = s + ' ' + memory;
+    function memoryValue(key, prefix, suffix, low, high) {
+      const re = new RegExp('(?:'+prefix+')\\s*:?\\s*(\\d{1,4})\\s*([GT])B?|(?:^|[^\\d.])(\\d{1,4})\\s*([GT])B?\\s*(?:'+suffix+')','gi');
+      const vals = new Set([...t.matchAll(re)].map(m=>+(m[1]||m[3])*(/T/i.test(m[2]||m[4])?1024:1))
+        .filter(n=>n>=low && n<=high));
+      if(vals.size===1) specs[key]=[...vals][0];
+      if(vals.size>1) warnings.push(METRICS[key][0]+' 有多个版本');
+    }
+    memoryValue('ram_gb','运行内存|运存|(?<!机身)内存|RAM','RAM|运行内存|运存|内存|LPDDR',1,512);
+    memoryValue('storage_gb','存储(?:容量)?|机身内存|硬盘|ROM|SSD','ROM|存储|SSD|硬盘',16,16384);
+    if(!video && !memory && !/RAM|运存|内存/i.test(s)){
+      take('ram_gb', /(?:^|[^\d.])(\d{1,2})\s*GB\b/gi, 2, 48);
+      take('storage_gb', /(?:^|[^\d.])(\d{1,4})\s*([Gg][Bb]|[Tt][Bb]|G|T)\b/g, 64,16384,m=>+m[1]*(/^[Tt]/.test(m[2])?1024:1));
+    }
+    const chip = s.match(/(?:骁龙|天玑|麒麟|Snapdragon|Dimensity)\s*\d+[a-z]?(?:\s*(?:Gen\s*\d+|至尊版|Elite|\+))?/i);
+    if(chip) specs.chipset = chip[0];
+    return {specs,warnings};
+  }
+
+  function metric(field) {
+    const label = String(field.label || field.key);
+    const aliases = [
+      [/显存|vram/i,'vram_gb'], [/存储|硬盘|机身内存|SSD|ROM/i,'storage_gb'],
+      [/运存|内存|RAM/i,'ram_gb'], [/电池容量|mAh|毫安时/i,'battery_mah'],
+      [/续航|battery_h/i,'battery_h'], [/刷新率|refresh_hz/i,'refresh_hz'],
+      [/有线充电|^快充|^充电功率|charge_w/i,'charge_w'], [/重量|机重|weight/i,'weight_g'],
+      [/屏幕尺寸|屏幕大小|英寸|screen_inch/i,'screen_inch'], [/风扇/,'fan_count'], [/芯片|处理器|chipset/,'chipset']
+    ];
+    const match = aliases.find(([re])=>re.test(label));
+    return match && match[1];
+  }
+
+  function project(row, field) {
+    if (row.values && Object.hasOwn(row.values,field.key)) return row.values[field.key];
+    const key = metric(field);
+    const v = row.specs[key];
+    if(v == null || (field.type==='number' && typeof v!=='number')) return null;
+    if(key==='weight_g' && /千克|公斤|kg/i.test(field.label||field.key)) return v/1000;
+    if(key==='storage_gb' && /TB/i.test(field.label||field.key)) return v/1024;
+    return v;
+  }
+
+  const money = String.raw`(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?`;
+  const priceRE = new RegExp(String.raw`(?:到手价?|券后价?|实付|售价|现价|价格|参考价|原价|划线价|定金|月付|每月|立减|运费)\s*:?\s*¥?\s*${money}(?:\s*元)?|¥\s*${money}(?:\s*元)?|${money}\s*元`,'g');
+  function prices(line) {
+    const list = [];
+    const weak = /^\d{3,6}(?:\.\d{1,2})?$/.test(line);
+    if(weak) return {rest:'',list:[{value:+line,priority:0,raw:line}]};
+    let ambiguous = false;
+    const rest = line.replace(priceRE, (raw,i) => {
+      if (/原价|划线价|定金|月付|每月|立减|运费/.test(raw)) return ' ';
+      if (/^(?:\d|[.,]\d|\s*(?:起|[-~至～]|\/月|每月))/.test(line.slice(i+raw.length)) ||
+          /(?:约|满|减|抵|省|优惠|\d\s*[-~至]|分期|定金|[-$])\s*$/.test(line.slice(0,i))) {
+        ambiguous = true; return ' ';
+      }
+      const value = Number(raw.match(/[\d,.]+/)[0].replaceAll(',',''));
+      if(value > 0 && value <= 1e12) list.push({value,priority:/到手|券后|实付/.test(raw)?2:1,raw});
+      return ' ';
+    }).trim();
+    return {rest,list,ambiguous};
+  }
   function priceOf(line) {
-    var s = line.replace(/[￥]/g, '¥');
-    // ¥ 开头或带「元 / 起」，可信度最高
-    var m = s.match(/^¥\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:元|起)?$/);
-    if (m) return { value: num(m[1]), strong: true };
-    m = s.match(/¥\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/);
-    if (m) return { value: num(m[1]), strong: true, head: s.slice(0, m.index).trim() };
-    m = s.match(/([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*元(?:起)?\s*$/);
-    if (m) return { value: num(m[1]), strong: true, head: s.slice(0, m.index).trim() };
-    // 纯数字行：3~6 位、两位数以上，才敢当价格
-    if (/^[0-9][0-9,]{2,6}(?:\.[0-9]{1,2})?$/.test(s)) {
-      var v = num(s);
-      if (v >= 20) return { value: v, strong: false };
-    }
-    return null;
+    const p = prices(tidy(line));
+    if(p.ambiguous || p.list.length!==1) return null;
+    return {value:p.list[0].value, strong:!!p.list[0].priority,head:p.rest};
   }
-
-  function num(s) { return Number(String(s).replace(/,/g, '')); }
-
-  function isTitleLike(s) {
-    if (s.length < 3) return false;
-    if (!/[\u4e00-\u9fa5A-Za-z]/.test(s)) return false;
-    if (HEADER.test(s)) return false;
-    if (NOISE.test(s) && s.length < 12) return false;
-    return true;
+  function parse(text, fields=[]) {
+    const rows = [], seen = new Set();
+    let card, lead, noiseLines=0, priceFirst=false;
+    function finish(){
+      if(!card) return;
+      const rank=Math.max(-1,...card.offers.map(p=>p.priority));
+      const values=new Set(card.offers.filter(p=>p.priority===rank).map(p=>p.value));
+      const price=values.size===1 && !card.ambiguous && [...values][0]>0 ? [...values][0] : null;
+      const extra=card.extra.join(' ');
+      const row = {name:card.name, price, extra, evidence:card.lines.join('\n'), ...extract(card.name+' '+extra)};
+      if(price==null) row.warnings.push('未找到唯一明确的成交价');
+      if(rank===0){row.weakPrice=true;row.warnings.push('纯数字可能是型号，核对后请手填价格');}
+      if(rank===2) row.warnings.push('含优惠条件，请确认实际到手价');
+      row.guessed={};
+      fields.forEach(f=>{const n=project(row,f); if(n!=null) row.guessed[f.key]=n;});
+      const k=JSON.stringify([row.name.replace(/\s/g,''),price,row.specs]);
+      if(!seen.has(k)){rows.push(row);seen.add(k);}
+      card=null;
+    }
+    for(const raw of String(text??'').split(/\r?\n/)) {
+      const line=tidy(raw.slice(0,2000));
+      if(!line){ if(card && card.offers.length) finish(); lead=null; priceFirst=false; continue; }
+      if(/^(?:综合|销量|已售|月销|京东$|淘宝$|天猫$|拼多多$|搜索$|筛选$|首页$|购物车|包邮|分期|领券立减|加入购物车|立即购买|满\d|[\d.+万]+人(?:付款|购买|已购))|(?:旗舰店|专卖店|专营店)$/.test(line)){noiseLines++;continue;}
+      const p=prices(line);
+      const name=p.rest.replace(/^(?:京东自营|自营|【自营】|商品名称:|型号:|名称:)\s*/,'').trim();
+      const spec = /^(?:参数|规格|尺寸|重量|机重|续航|充电|电池|内存|运存|运行内存|机身|存储|硬盘|屏幕|处理器|芯片|刷新率|快充|显存|风扇|有线|无线|天玑|骁龙|\d+(?:\.\d+)?\s*(?:[GT]B?\b|\+|kg\b|克|W\b|mAh|Hz|英寸|小时))/i.test(name);
+      const title = !spec && name.length>=2 && /[\u4e00-\u9fffA-Za-z]/.test(name)
+        && !/^(?:起|元起|价格|售价|原价|券后|到手|优惠|定金|运费|现货|已售|补贴|广告|评价|支持|以旧换新)/.test(name);
+      if(title){
+        // 显卡商品卡常把型号又写一遍，第二行保留为规格。
+        if(card && !card.offers.length && !p.list.length && /^(?:RTX|GTX)\s*\d/i.test(name)){
+          card.extra.push(name);card.lines.push(line);continue;
+        }
+        finish();
+        card={name,extra:[],lines:lead?[lead.line,line]:[line],offers:lead?lead.list.concat(p.list):p.list,ambiguous:p.ambiguous};
+        lead=null;
+      }else if(p.list.length && (!card || (priceFirst && card.offers.length && !name))){
+        finish(); lead={line,list:p.list};priceFirst=true;
+      }else if(card && (p.list.length || p.ambiguous || spec)){
+        card.lines.push(line);
+        card.offers.push(...p.list);
+        if(p.ambiguous) card.ambiguous=true;
+        if(spec) card.extra.push(name);
+      }else noiseLines++;
+    }
+    finish();
+    return {rows, items:rows.filter(it=>it.price!=null),unpriced:rows.filter(it=>it.price==null).map(it=>it.name),noiseLines};
   }
-
-  // 名称里常混着规格，顺手把能确定的数字认出来（只在对应比较项存在时才用）
-  var GUESS = [
-    { key: '显存', re: /(\d{1,2})\s*G(?:B)?/i, min: 4, max: 48 },
-    { key: '内存', re: /(\d{1,3})\s*G(?:B)?/i, min: 4, max: 256 },
-    { key: '硬盘', re: /(\d{3,4})\s*G(?:B)?/i, min: 64, max: 8192 },
-    { key: '存储', re: /(\d{3,4})\s*G(?:B)?/i, min: 64, max: 8192 },
-    { key: '重量', re: /(\d(?:\.\d{1,2})?)\s*(?:kg|KG|千克)/, min: 0.4, max: 5 },
-    { key: '续航', re: /(\d{1,2}(?:\.\d)?)\s*(?:小时|h|H)/, min: 2, max: 30 },
-    { key: '风扇', re: /([1-4])\s*(?:风扇|扇)/, min: 1, max: 4 },
-    { key: '屏', re: /(\d{2}(?:\.\d)?)\s*(?:英寸|寸)/, min: 10, max: 32 }
-  ];
-
-  function guessFor(label, text) {
-    for (var i = 0; i < GUESS.length; i++) {
-      var g = GUESS[i];
-      if (String(label).indexOf(g.key) < 0) continue;
-      var m = String(text).match(g.re);
-      if (!m) continue;
-      var v = Number(m[1]);
-      if (v >= g.min && v <= g.max) return v;
-    }
-    return null;
-  }
-
-  /** 主函数：把一段粘贴文字解析成候选列表。 */
-  function parse(text, fields) {
-    var lines = String(text == null ? '' : text)
-      .replace(/\r\n?/g, '\n')
-      .split('\n')
-      .map(clean)
-      .filter(function (s) { return s; });
-
-    var items = [];
-    var pending = null;   // 已认出名称、等价格
-    var bucket = [];      // 名称后面那几行，可能含规格
-    var loose = [];       // 没配上名称的价格
-    var absorb = 0;       // 刚用「价格在先」配好一件，紧跟的标题行算它的规格
-    var noise = 0;
-
-    function commit(name, price, extra) {
-      var nm = clean(name).replace(/[¥￥]\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?\s*$/, '').trim();
-      if (nm.length < 2) return;
-      items.push({ name: nm, price: price, extra: extra || '' });
-    }
-
-    function guessNumbers(item) {
-      var out = {};
-      if (!fields || !fields.length) return out;
-      var src = item.name + ' ' + item.extra;
-      fields.forEach(function (f) {
-        if (f.type !== 'number') return;
-        var v = guessFor(f.label || f.key, src);
-        if (v !== null) out[f.key] = v;
-      });
-      return out;
-    }
-
-    for (var i = 0; i < lines.length; i++) {
-      var s = lines[i];
-      var p = priceOf(s);
-
-      if (p) {
-        var name = p.head && isTitleLike(p.head) ? p.head : null;
-        if (name) {                       // 「名称 ¥5999」挤在同一行
-          commit(name, p.value, bucket.join(' '));
-          pending = null; bucket = []; absorb = 1;   // 紧跟的几行多半是这件的规格
-          continue;
-        }
-        if (pending) {                    // 正常情况：名称在上，价格在下
-          commit(pending, p.value, bucket.join(' '));
-          pending = null; bucket = []; absorb = 1;   // 价格后面紧跟的规格行归这一件
-        } else if (items.length && items[items.length - 1].price === 0) {
-          items[items.length - 1].price = p.value;   // 名称已收下但没价格
-          items[items.length - 1].guessed = guessNumbers(items[items.length - 1]);
-        } else {
-          loose.push(p.value);
-          absorb = 0;                     // 出现新价格，上一件的规格区到此结束
-        }
-        continue;
-      }
-
-      if (HEADER.test(s)) continue;
-      if (NOISE.test(s)) { noise++; continue; }
-
-      if (isTitleLike(s)) {
-        if (absorb > 0) {                 // 紧跟的规格行，归上一件
-          var nxt = lines[i + 1];
-          if (nxt && priceOf(nxt)) {      // 下一行就是价格 → 这其实是下一件
-            absorb = 0; pending = s; bucket = [];
-            continue;
-          }
-          var last = items[items.length - 1];
-          if (last) last.extra = clean(last.extra + ' ' + s);
-          absorb--;
-          continue;
-        }
-        if (pending) {                    // 同一张卡的第二行标题 → 当规格
-          bucket.push(s);
-          continue;
-        }
-        if (loose.length) {               // 价格写在名称前面
-          commit(s, loose.shift(), '');
-          absorb = 1;
-          continue;
-        }
-        pending = s;
-        bucket = [];
-        continue;
-      }
-
-      if (pending && bucket.length < 6) bucket.push(s);
-    }
-    if (pending) commit(pending, 0, bucket.join(' '));
-
-    // 去重：同名保留第一个（通常是最完整的那条）
-    var seen = {}, uniq = [];
-    items.forEach(function (it) {
-      var k = it.name.replace(/\s/g, '');
-      if (seen[k]) { if (!seen[k].price && it.price) seen[k].price = it.price; return; }
-      seen[k] = it; uniq.push(it);
-    });
-
-    // 补上没配到名称的零散价格（按顺序填空缺），仍不确定就丢掉
-    uniq.forEach(function (it) {
-      if (!it.price && loose.length) it.price = loose.shift();
-      if (it.price) it.guessed = guessNumbers(it);
-    });
-
-    return {
-      items: uniq.filter(function (it) { return it.name && it.price > 0; }),
-      unpriced: uniq.filter(function (it) { return !it.price; }).map(function (it) { return it.name; }),
-      noiseLines: noise
-    };
-  }
-
-  return { parse: parse, priceOf: priceOf, guessFor: guessFor, GUESS: GUESS };
+  return {parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });

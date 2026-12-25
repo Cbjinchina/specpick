@@ -1,0 +1,105 @@
+/* 真实 Chromium 的入口回归。需本机已安装 Playwright 与 Chromium，不发网络请求。
+   node web/intake_browser_test.js [单文件路径]
+   可用 CHROMIUM_PATH 指定本机浏览器。 */
+'use strict';
+const {chromium}=require('playwright');
+const {pathToFileURL}=require('node:url');
+const {resolve,join}=require('node:path');
+const assert=require('node:assert/strict');
+
+async function test(page, file) {
+  const errors=[], unexpected=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(5500);
+  const fixture={'@type':'Product',name:'测试手机 <img src=x onerror=alert(1)>',
+    offers:{priceCurrency:'CNY',price:'2399.50'},additionalProperty:[{name:'电池容量',value:'5400',unitText:'mAh'}]};
+  const html='<script type="application/ld+json">'+JSON.stringify(fixture)+'</script>'+
+    '<img src="https://img.example.org/tracker"><script>window.stolen=true</script>';
+  await page.route(/^https?:/,route=>{
+    const url=route.request().url();
+    const reply=body=>route.fulfill({body,headers:{'access-control-allow-origin':'*'}});
+    if(url==='https://shop.example.org/product?private=token') return reply(html);
+    if(url.includes('/Redmi_K70_Ultra/')) return reply(JSON.stringify({
+      data:{model:'Redmi K70 Ultra',specifications:{Memory:{Internal:'256GB 12GB RAM, 512GB 16GB RAM'},
+        Battery:{Type:'5500 mAh',Charging:'120W wired'},Body:{Weight:'211 g'}}}}));
+    unexpected.push(url);return route.abort();
+  });
+  await page.goto(pathToFileURL(file).href);
+  await page.addStyleTag({content:'html{scroll-behavior:auto!important}*{transition:none!important;animation:none!important}'});
+  const click=sel=>page.locator(sel).first().click();
+  const val=sel=>page.locator(sel).first().inputValue();
+  const fill=(sel,v)=>page.locator(sel).first().fill(v);
+  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('specpick.web.v1')));
+  const report=()=>page.innerText('#report');
+  const count=sel=>page.locator(sel).count();
+  const wait=(sel,opts)=>page.waitForSelector(sel,opts);
+  const b='.i-price[data-i="1"]';
+  for(const raw of ['', '待确认', '99-129', '-1']){
+    await fill(b,raw);await click('#btnDeskRun');
+    assert.match(await report(),/无法确认是否在预算内/);
+    assert.match((await report()).slice(0,60),/折叠不锈钢窄款/);
+  }
+  await fill(b,'0');await page.keyboard.press('Control+Enter');
+  assert.match((await report()).slice(0,60),/¥0/);
+  await fill(b,'');await click('#btnDeskRun');
+  assert.match(await val('#tomlItems'),/price = ""/);
+  await page.reload();
+  assert.equal(await val(b),'');
+  assert.equal((await state()).items[1].price,null);
+  await fill(b,'129');await click('#btnDeskRun');
+  await fill('#modelQuery','红米K70至尊版');await click('#searchForm button');
+  await click('#matches button');await wait('[data-variant]');
+  assert.equal(await val('[data-k=price]'),'');
+  await click('[data-variant="1"]');
+  assert.equal(await val('[data-k=storage_gb]'),'512');
+  assert.equal(await val('[data-k=ram_gb]'),'16');
+  await fill('[data-k=price]','2550');
+  await click('[data-panel=page]');await fill('#productLink','https://shop.example.org/product?private=token');
+  await click('#linkForm button');await wait('.draft-item:nth-child(2)');
+  assert.equal(await val('[data-k=price]'),'2550');
+  assert.equal(await count('.draft-item img'),0);
+  assert.equal(await count('.item'),5);
+  assert.equal(await val('#importMode'),'new');
+  await click('#acceptRows');assert.match(await page.innerText('#draftError'),/预算/);
+  await fill('#draftBudget','3000');await click('#acceptRows');
+  assert.equal(await count('.item'),2);
+  assert.equal(await val('.i-price'),'2550');
+  assert.match(await val('#tomlItems'),/2399\.5/);
+  assert.equal(await count('#items img'),0);
+  assert.equal(await page.evaluate(()=>window.stolen),undefined);
+  await wait('#report .origin',{state:'attached'});
+  assert.ok(!(await val('#tomlItems')).includes('private=token'));
+  await page.reload();
+  assert.ok(!(JSON.stringify(await state())).includes('private=token'));
+  assert.equal(await count('#report .origin'),2);
+  await click('[data-panel=paste]');await click('#btnPasteSample');
+  assert.equal(await val('#importMode'),'append');
+  await click('#acceptRows');assert.equal(await count('.item'),4);
+  assert.equal(await val('#fBudget'),'3000');
+  await click('#btnUndo');assert.equal(await count('.item'),2);
+  await click('[data-panel=page]');
+  await page.setInputFiles('#pageFile',{name:'test.html',mimeType:'text/html',buffer:Buffer.from(html)});
+  await wait('.draft-item');assert.equal(await val('[data-k=price]'),'2399.5');
+  await click('#clearRows');
+  const table='<h1>某品牌手机</h1><table><tr><th>重量</th><td>198g</td></tr><tr><th>电池容量</th><td>5600mAh</td></tr><tr><th>售价</th><td>￥2299</td></tr></table>';
+  await page.setInputFiles('#pageFile',{name:'data.html',mimeType:'text/html',buffer:Buffer.from(table)});
+  await wait('.draft-item');assert.equal(await val('[data-k=price]'),'2299');
+  assert.equal(await val('[data-k=battery_mah]'),'5600');
+  await click('#clearRows');
+  await page.setViewportSize({width:375,height:820});
+  await click('[data-panel=paste]');
+  await fill('#pasteText','例子手机 12+256\n电池 4800mAh\n无价格');
+  await click('#btnPasteGo');
+  assert.equal(await val('[data-k=price]'),'');
+  assert.equal(await page.evaluate(()=>document.querySelector('#pasteCard').scrollWidth<=document.querySelector('#pasteCard').clientWidth+1),true);
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(unexpected,[]);
+}
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined});
+  try {
+    const page=await browser.newPage({viewport:{width:1366,height:840}});
+    await test(page,process.argv[2]?resolve(process.argv[2]):join(__dirname,'specpick.html'));
+    console.log('OK Chromium · 价格、查型号、网页、预览、来源、追加、撤销、单文件、移动端');
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

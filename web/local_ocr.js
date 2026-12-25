@@ -1,0 +1,88 @@
+/* Tesseract 只读取本机位图。普通版按需下载并校验程序和字库，增强包直接读取内嵌资源。 */
+const LocalOCR = (function(){
+  const files = {
+    main: ['tesseract.js@6.0.1/dist/tesseract.min.js','10fff78484067759c43028a02a72d76d0b90eb17302bb23b58a9ec5410bc928b'],
+    worker: ['tesseract.js@6.0.1/dist/worker.min.js','38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842'],
+    core: ['tesseract.js-core@6.0.0/tesseract-core-lstm.wasm.js','775a35df6f2ae100e02609443e6bd5cafcd07983dd6175454ca4a432a7730687'],
+    chi_sim: ['@tesseract.js-data/chi_sim@1.0.0/4.0.0_best_int/chi_sim.traineddata.gz','b8a23f10c7de500891eb458a8adc9cc58ab7f242f08b7d149f5e9aea4ad5db7c'],
+    eng: ['@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz','45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91']
+  };
+  const packed=!!document.getElementById('ocrAssets');
+  async function file(key, assets, signal){
+    const [path,hash]=files[key];
+    let data;
+    if(assets) data=Uint8Array.from(atob(assets[key]),c=>c.charCodeAt(0));
+    else {
+      const r=await fetch('https://cdn.jsdelivr.net/npm/'+path,{credentials:'omit',referrerPolicy:'no-referrer',signal});
+      if(!r.ok) throw Error('下载失败');
+      data=new Uint8Array(await r.arrayBuffer());
+    }
+    const sum=await crypto.subtle.digest('SHA-256',data);
+    const hex=Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
+    if(hex!==hash) throw Error('识别组件校验失败');
+    return data;
+  }
+  let engine;
+  async function deadline(promise,ms){
+    let timer;
+    try{
+      return await Promise.race([promise,new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('识别超时')),ms);
+      })]);
+    } finally {clearTimeout(timer);}
+  }
+  async function prepare(progress){
+    const assets=packed ? JSON.parse(document.getElementById('ocrAssets').textContent) : null;
+    const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(),45000);
+    const urls=[];
+    function blob(data){
+      const u=URL.createObjectURL(new Blob(Array.isArray(data)?data:[data],{type:'text/javascript'}));
+      urls.push(u);
+      return u;
+    }
+    try {
+      progress(packed?'正在加载内置字库…':'正在下载并校验字库和识别组件…');
+      const [main,worker,core,chi,eng]=await Promise.all(Object.keys(files).map(k=>file(k,assets,ctrl.signal)));
+      await new Promise((resolve,reject)=>{
+        const tag=document.createElement('script');
+        tag.src=blob(main); tag.onload=resolve; tag.onerror=reject;
+        document.head.appendChild(tag);
+      });
+      // 让识别线程只能从已校验的本机字库加载数据。文件名遵循 Tesseract 的 langPath 约定。
+      const languages={'chi_sim.traineddata.gz':blob(chi),'eng.traineddata.gz':blob(eng)};
+      const loader=`const localFiles=${JSON.stringify(languages)};
+const loadBlob=self.fetch.bind(self);
+self.fetch=path=>{
+  const key=String(path).split('/').pop();
+  if (!Object.hasOwn(localFiles,key)) return Promise.reject(Error('Unknown OCR resource'));
+  return loadBlob(localFiles[key]);
+};
+`;
+      const api=await Tesseract.createWorker('chi_sim+eng',1,{workerPath:blob([loader,worker]),workerBlobURL:false,
+        corePath:blob(core)+'#core.js',langPath:'./',cacheMethod:'none',errorHandler:()=>{}});
+      await api.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+      return api;
+    }finally{
+      clearTimeout(timer);
+      urls.forEach(u=>URL.revokeObjectURL(u));
+    }
+  }
+  async function recognize(file,progress){
+    if(!engine) engine=prepare(progress);
+    try{
+      const api=await deadline(engine,60000);
+      progress('正在本机读图…');
+      const img=await createImageBitmap(file);
+      const scale=Math.min(2,2600/Math.max(img.width,img.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.width*scale));
+      canvas.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close();
+      const result=await deadline(api.recognize(canvas),45000);
+      return result.data.text.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,'$1').trim();
+    }catch(e){ engine.then(api=>api.terminate()).catch(()=>{}); engine=null; throw e; }
+  }
+  return {packed,recognize};
+})();
