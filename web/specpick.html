@@ -1740,6 +1740,8 @@ footer .mini{margin-top:4px}
         var price = toNum(rawPrice);
         if (price === null) {
           reasons.push('价格填的是「' + priceText(rawPrice) + '」，读不出数字，无法确认是否在预算内');
+        } else if (price < 0) {
+          reasons.push('价格不能为负数，无法确认是否在预算内');
         } else if (price > rawBudget) {
           reasons.push('价格 ¥' + priceText(rawPrice) + ' 超出预算 ¥' + valText(rawBudget));
         }
@@ -2694,7 +2696,7 @@ var saveTimer = null, autoTimer = null;
 /* 输入指纹：只包含「会影响结论」的东西，回访记录不算 */
 function stateKey(){
   if(!state) return '';
-  return JSON.stringify({t:state.title, s:state.scene, b:state.budget, p:state.priceWeight,
+  return JSON.stringify({t:state.title, s:state.scene, b:state.budget, p:state.priceWeight, u:state.priceUnit,
     f:state.fields, h:state.hard, i:state.items});
 }
 function fmtClock(d){
@@ -2778,6 +2780,15 @@ function doUndo(){
   toast('已撤销：' + u.label);
 }
 
+// 价格必须是一笔明确的金额。缺价、范围、分期文案都不能拿首个数字参与预算。
+function readPrice(value){
+  if(typeof value === 'number') return Specpick.toNum(value);
+  if(typeof value !== 'string') return null;
+  var s = value.normalize('NFKC').trim();
+  if(!/^(?:¥\s*)?[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?(?:[eE][+-]?\d+)?\s*(?:元|点券)?$/.test(s)) return null;
+  return Specpick.toNum(s);
+}
+
 function normalize(s){
   s.fields = (s.fields||[]).map(function(f){
     var type = (f.type==='text'||f.type==='rank') ? f.type : 'number';
@@ -2802,7 +2813,7 @@ function normalize(s){
       value:h.value,label:String(h.label||'')};
   });
   s.items = (s.items||[]).map(function(it,idx){
-    var o = {id:String(it.id||String.fromCharCode(65+idx)),name:String(it.name||''),price:Number(it.price)||0};
+    var o = {id:String(it.id||String.fromCharCode(65+idx)),name:String(it.name||''),price:readPrice(it.price)};
     s.fields.forEach(function(f){
       var v = it[f.key];
       if(v === undefined || v === null || v === ''){ o[f.key] = (f.type==='number' ? null : ''); return; }
@@ -3004,7 +3015,7 @@ function renderItems(){
       '<div class="top">'+
         '<input class="i-name" data-i="'+i+'" aria-label="候选 '+it.id+' 的名称" placeholder="名称" value="'+esc(it.name)+'">'+
         '<input class="i-price" data-i="'+i+'" aria-label="候选 '+it.id+' 的价格" type="text" inputmode="decimal" '+
-          'placeholder="价格" value="'+esc(it.price)+'">'+
+          'placeholder="待补价格" value="'+esc(it.price)+'">'+
       '</div>'+
       '<div class="fields">'+fs+'</div></div>';
   }).join('');
@@ -3347,7 +3358,7 @@ function pushNutToItems(){
     if(state.items.length >= 10) return;
     // 已经在候选里的同名货不重复加，连点两次不会出现「番石榴 ×3」
     if(state.items.some(function(it){ return String(it.name || '').trim() === row.name; })){ skipped++; return; }
-    var it = {id: nextId(), name: row.name, price: 0};
+    var it = {id: nextId(), name: row.name, price: null};
     state.fields.forEach(function(f){ it[f.key] = (f.type === 'number' ? null : ''); });
     state.items.push(it); added++;
   });
@@ -3409,7 +3420,7 @@ function buildCase(){
     var price = it.price;
     if(uk !== 1){
       var pn = Specpick.toNum(price);
-      if(pn != null) price = Math.round(pn * uk * 100) / 100;
+      if(pn != null && pn >= 0) price = Math.round(pn * uk * 100) / 100;
     }
     var o = {id:it.id,name:it.name,price:price};
     state.fields.forEach(function(f){
@@ -3835,7 +3846,7 @@ function toToml(){
   });
   var I = ['# 由 specpick 网页版导出，价格与参数为录入值，非实时报价',''];
   c.items.forEach(function(it){
-    I = I.concat(['[[item]]','id = '+tStr(it.id),'name = '+tStr(it.name),'price = '+it.price]);
+    I = I.concat(['[[item]]','id = '+tStr(it.id),'name = '+tStr(it.name),'price = '+tVal(it.price)]);
     state.fields.forEach(function(f){ I.push(f.key+' = '+tVal(it[f.key])); });
     I.push('');
   });
@@ -3942,8 +3953,9 @@ function sync(){
   Array.prototype.forEach.call(document.querySelectorAll('.h-label'),function(el){ state.hard[+el.dataset.i].label = el.value; });
   Array.prototype.forEach.call(document.querySelectorAll('.i-name'),function(el){ state.items[+el.dataset.i].name = el.value; });
   Array.prototype.forEach.call(document.querySelectorAll('.i-price'),function(el){
-    var n = Specpick.toNum(el.value);
-    state.items[+el.dataset.i].price = (n == null ? 0 : n);
+    var n = readPrice(el.value);
+    state.items[+el.dataset.i].price = n;
+    el.setAttribute('aria-invalid', String(n == null || n < 0));
   });
   Array.prototype.forEach.call(document.querySelectorAll('.i-field'),function(el){
     var it = state.items[+el.dataset.i], key = el.dataset.key;
@@ -4104,7 +4116,7 @@ $('#btnAddHard').onclick = function(){
 };
 $('#btnAddItem').onclick = function(){
   sync();
-  var it = {id:nextId(),name:'新候选',price:0};
+  var it = {id:nextId(),name:'新候选',price:null};
   state.fields.forEach(function(f){ it[f.key] = (f.type==='number' ? null : ''); });
   state.items.push(it);
   renderForm(); save(); run(true);

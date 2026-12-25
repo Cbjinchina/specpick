@@ -226,7 +226,10 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
         [{"id": "A", "name": "暂无报价", "price": "暂无报价", "m": 10},
          {"id": "B", "name": "预算内", "price": "80", "m": 1},
          {"id": "C", "name": "超预算", "price": 150, "m": 10},
-         {"id": "D", "name": "空价格", "price": "", "m": 10}],
+         {"id": "D", "name": "空价格", "price": "", "m": 10},
+         {"id": "E", "name": "负价", "price": -1, "m": 10},
+         {"id": "F", "name": "未填", "price": None, "m": 10},
+         {"id": "G", "name": "明确免费", "price": 0, "m": 1}],
     ))
 
     out.append((

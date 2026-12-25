@@ -486,6 +486,8 @@ def hard_reasons(item: dict[str, Any], needs: dict[str, Any]) -> list[str]:
             price = to_num(raw_price)
             if price is None:
                 reasons.append(f"价格填的是「{_price_text(raw_price)}」，读不出数字，无法确认是否在预算内")
+            elif price < 0:
+                reasons.append("价格不能为负数，无法确认是否在预算内")
             elif price > budget:
                 reasons.append(f"价格 ¥{_price_text(raw_price)} 超出预算 ¥{_val_text(raw_budget)}")
     for rule in needs.get("hard", []):

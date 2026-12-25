@@ -381,6 +381,8 @@
         var price = toNum(rawPrice);
         if (price === null) {
           reasons.push('价格填的是「' + priceText(rawPrice) + '」，读不出数字，无法确认是否在预算内');
+        } else if (price < 0) {
+          reasons.push('价格不能为负数，无法确认是否在预算内');
         } else if (price > rawBudget) {
           reasons.push('价格 ¥' + priceText(rawPrice) + ' 超出预算 ¥' + valText(rawBudget));
         }

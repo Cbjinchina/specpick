@@ -336,6 +336,11 @@ class UnknownPriceBudgetTests(unittest.TestCase):
             self.assertIn("读不出数字", reasons[0], raw)
             self.assertIn("无法确认是否在预算内", reasons[0], raw)
 
+    def test_negative_price_is_not_free(self):
+        for raw in (-1, "-0.01"):
+            self.assertIn("价格不能为负数", hard_reasons({"price": raw}, {"budget": 100})[0])
+        self.assertEqual(hard_reasons({"price": 0}, {"budget": 0}), [])
+
     def test_over_budget_keeps_its_own_reason(self):
         reasons = hard_reasons({"price": 120}, {"budget": 100})
         self.assertEqual(len(reasons), 1)
