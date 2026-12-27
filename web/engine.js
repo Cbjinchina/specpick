@@ -316,6 +316,39 @@
         }
       }
     });
+    var boundsRaw = hasOwn(needs, 'bounds') ? needs.bounds : null;
+    if (boundsRaw !== null && boundsRaw !== undefined && !isTable(boundsRaw)) {
+      errors.push('bounds 必须是一个表');
+      boundsRaw = {};
+    }
+    var boundsTable = boundsRaw || {};
+    Object.keys(boundsTable).forEach(function (metric) {
+      var cfg = boundsTable[metric];
+      if (!hasOwn(weights, metric)) {
+        errors.push('bounds.' + metric + ' 没有对应的权重项');
+        return;
+      }
+      if (!isTable(cfg)) {
+        errors.push('bounds.' + metric + ' 必须是一个表');
+        return;
+      }
+      var hasMin = hasOwn(cfg, 'min'), hasMax = hasOwn(cfg, 'max');
+      if (hasOwn(cfg, 'integer') && typeof cfg.integer !== 'boolean') errors.push('bounds.' + metric + '.integer 必须是布尔值');
+      if (!hasMin && !hasMax && cfg.integer !== true) {
+        errors.push('bounds.' + metric + ' 至少需要 min 或 max');
+        return;
+      }
+      var badNum = false;
+      ['min', 'max'].forEach(function (key) {
+        if (hasOwn(cfg, key) && (typeof cfg[key] !== 'number' || !isFinite(cfg[key]) || Math.abs(cfg[key]) > MAX_ABS)) {
+          errors.push('bounds.' + metric + '.' + key + ' 必须是 -1e12 到 1e12 之间的有限数字');
+          badNum = true;
+        }
+      });
+      if (!badNum && hasMin && hasMax && Number(cfg.min) > Number(cfg.max)) {
+        errors.push('bounds.' + metric + ' 的 min 不能大于 max');
+      }
+    });
     var ranksRaw = hasOwn(needs, 'ranks') ? needs.ranks : null;
     if (ranksRaw !== null && ranksRaw !== undefined && !isTable(ranksRaw)) {
       errors.push('ranks 必须是一个表');
@@ -630,28 +663,78 @@
     return Math.min(9, p);
   }
 
-  function counterfactual(items, winner, runnerUp, weights, directions, ranks, shapes, applicableMetrics) {
-    ranks = ranks || {};
-    shapes = shapes || {};
+  function domainBounds(raw) {
+    // 只认显式声明的 min / max，不拿候选池极值当硬范围；配置非法返回 null 让调用方保守跳过。
+    if (raw === null || raw === undefined) return [null, null];
+    if (!isTable(raw) || (!hasOwn(raw, 'min') && !hasOwn(raw, 'max') && raw.integer !== true)) return null;
+    if (hasOwn(raw, 'min') && (typeof raw.min !== 'number' || !isFinite(raw.min) || Math.abs(raw.min) > MAX_ABS)) return null;
+    if (hasOwn(raw, 'max') && (typeof raw.max !== 'number' || !isFinite(raw.max) || Math.abs(raw.max) > MAX_ABS)) return null;
+    var lo = hasOwn(raw, 'min') ? Number(raw.min) : null;
+    var hi = hasOwn(raw, 'max') ? Number(raw.max) : null;
+    if (lo !== null && hi !== null && lo > hi) return null;
+    return [lo, hi];
+  }
+
+  function counterfactual(items, winner, runnerUp, needs, applicableMetrics) {
+    // P0-2：必须接收完整 needs；出口强制复查预算/硬约束、量表范围、完整度/推荐资格与完整重评分第一。
+    if (!isTable(needs) || !items || !items.length) return [];
+    var weights = needs.weights;
+    if (!isTable(weights) || !Object.keys(weights).length) return [];
+    var directions = isTable(needs.directions) ? needs.directions : {};
+    var ranks = isTable(needs.ranks) ? needs.ranks : {};
+    var shapes = isTable(needs.shapes) ? needs.shapes : {};
+    if (needs.bounds !== null && needs.bounds !== undefined && !isTable(needs.bounds)) return [];
+    var boundsAll = needs.bounds || {};
+    if (!winner || !runnerUp) return [];
     if (winner.performance_score === null || runnerUp.performance_score === null) return [];
+    if (!winner.is_recommendable || !runnerUp.is_recommendable) return [];
     var winnerId = String(winner.item_id);
     var challengerId = String(runnerUp.item_id);
+    if (winnerId === challengerId) return [];
     var challenger = null;
     items.forEach(function (it) { if (String(it.id) === challengerId) challenger = it; });
     if (!challenger) return [];
 
-    function rescoreWith(metric, value) {
+    function buildTrial(metric, value) {
+      var modItem = null;
       var trial = items.map(function (it) {
         var copy = {};
         Object.keys(it).forEach(function (k) { copy[k] = it[k]; });
-        if (String(it.id) === challengerId) copy[metric] = value;
+        if (String(it.id) === challengerId) { copy[metric] = value; modItem = copy; }
         return copy;
       });
+      return [trial, modItem];
+    }
+
+    function rescoreWith(metric, value) {
+      // 评分探针：保持分数单调性，不把非单调硬约束混进二分谓词。
+      var trial = buildTrial(metric, value)[0];
       var rescored = scoreItems(trial, weights, directions, ranks, shapes, applicableMetrics);
-      var top = rescored.length ? rescored[0] : null;
-      // P0-1：挑战者修改后必须真实排序第一 且 具备推荐资格（is_recommendable）。
-      var ok = !!(top && top.is_recommendable && top.item_id === challengerId);
+      var top = rescored.length ? rescored[0] : null, ch = null;
+      rescored.forEach(function (s) { if (s.item_id === challengerId) ch = s; });
+      var ok = !!(top && ch && ch.is_recommendable && top.is_recommendable && top.item_id === challengerId);
       return [ok, rescored];
+    }
+
+    function verifyWith(metric, value, domainLo, domainHi) {
+      // 合法目标门：数值合法 + 显式上下限/非负价格 + hardReasons 为空 + 可推荐且完整重评分第一。
+      if (typeof value !== 'number' || !isFinite(value) || Math.abs(value) > MAX_ABS) return [false, null];
+      var v = Number(value);
+      if (boundsAll[metric] && boundsAll[metric].integer === true && !Number.isInteger(v)) return [false, null];
+      if (domainLo !== null && v < domainLo) return [false, null];
+      if (domainHi !== null && v > domainHi) return [false, null];
+      var built = buildTrial(metric, v), trial = built[0], modItem = built[1];
+      if (!modItem) return [false, null];
+      var priceNum = toNum(modItem.price);
+      if (priceNum === null || priceNum < 0) return [false, null];
+      if (hardReasons(modItem, needs).length) return [false, null];
+      if (toNum(modItem[metric], ranks[metric]) === null) return [false, null];
+      var rescored = scoreItems(trial, weights, directions, ranks, shapes, applicableMetrics);
+      var top = rescored.length ? rescored[0] : null, ch = null;
+      rescored.forEach(function (s) { if (s.item_id === challengerId) ch = s; });
+      var ok = !!(top && ch && ch.is_scorable && ch.is_recommendable &&
+                  top.is_recommendable && top.item_id === challengerId);
+      return ok ? [true, rescored] : [false, null];
     }
 
     function describeOutcome(rescored) {
@@ -666,7 +749,7 @@
       return '追平';
     }
 
-    function quantizeVerified(metric, good, direction, precision) {
+    function quantizeVerified(metric, good, direction, precision, domainLo, domainHi) {
       var bounds = scaledBounds(good, precision);
       var k, limit, step;
       if (direction > 0) {
@@ -676,8 +759,10 @@
       }
       while (direction > 0 ? k <= limit : k >= limit) {
         var candidate = fromScaledInt(k, precision);
-        var r = rescoreWith(metric, candidate);
-        if (r[0]) return [candidate, r[1]];
+        if ((domainLo === null || candidate >= domainLo) && (domainHi === null || candidate <= domainHi)) {
+          var r = verifyWith(metric, candidate, domainLo, domainHi);
+          if (r[0] && r[1]) return [candidate, r[1]];
+        }
         k += step;
       }
       return [null, null];
@@ -685,6 +770,12 @@
 
     var moves = [];
     Object.keys(weights).forEach(function (metric) {
+      var domain = domainBounds(hasOwn(boundsAll, metric) ? boundsAll[metric] : null);
+      if (domain === null) return;
+      var domainLo = domain[0], domainHi = domain[1];
+      if (metric === 'price') domainLo = domainLo === null ? 0.0 : Math.max(0.0, domainLo);
+      var rankWords = ranks[metric];
+      if (Array.isArray(rankWords) && rankWords.length) return; // 档位指标不生成小数档位索引
       var weight = Number(weights[metric]);
       var info = makeScorer(
         items.map(function (it) { return toNum(it[metric], ranks[metric]); }),
@@ -695,10 +786,11 @@
       // 名次型离散跳变，不满足连续单调，不用二分
       if (shape === 'ordinal') return;
       var current = toNum(challenger[metric], ranks[metric]);
-      if (current === null) return; // 保留 P0.5 口径：不处理缺的指标补值
+      if (current === null) return; // 保留 P0.5 口径：缺失指标不补值、不虚构参数
       var allKnown = items.map(function (it) { return toNum(it[metric], ranks[metric]); });
       var known = allKnown.filter(function (v) { return v !== null; });
-      var precision = metricPrecision(allKnown);
+      var integerOnly = boundsAll[metric] && boundsAll[metric].integer === true;
+      var precision = integerOnly ? 0 : metricPrecision(allKnown);
       var direction, bad, good;
 
       if (shape === 'target') {
@@ -713,6 +805,9 @@
         var useLog = !!meta.log;
         var lowLimit = useLog ? 1e-12 : -MAX_ABS;
         var highLimit = MAX_ABS;
+        if (domainLo !== null) lowLimit = Math.max(lowLimit, domainLo);
+        if (domainHi !== null) highLimit = Math.min(highLimit, domainHi);
+        if (lowLimit > highLimit) return;
         var valueMin = known.length ? Math.min.apply(null, known) : current;
         var valueMax = known.length ? Math.max.apply(null, known) : current;
         var probe;
@@ -745,7 +840,7 @@
         bad = current; good = probe;
       }
 
-      // 二分逼近阈值（仅对已确认单调的 span/log/target 使用）
+      // 二分逼近分数阈值（仅对已确认单调的 span/log/target 使用）
       for (var iter = 0; iter < 80; iter++) {
         var mid = bad + (good - bad) / 2.0;
         if (mid === bad || mid === good) break;
@@ -753,13 +848,14 @@
       }
 
       var finalTarget = null, finalRescored = null;
-      for (var extra = 0; extra < 4; extra++) {
-        var q = quantizeVerified(metric, good, direction, precision + extra);
+      for (var extra = 0; extra < (integerOnly ? 1 : 4); extra++) {
+        var q = quantizeVerified(metric, good, direction, precision + extra, domainLo, domainHi);
         if (q[0] !== null) { finalTarget = q[0]; finalRescored = q[1]; break; }
       }
       if (finalTarget === null || finalRescored === null) return;
-      var finalCheck = rescoreWith(metric, finalTarget);
-      if (!finalCheck[0]) return;
+      // 写入 Move 前独立完整验证一次（含预算、全部硬约束、范围、完整度与重评分第一）
+      var finalCheck = verifyWith(metric, finalTarget, domainLo, domainHi);
+      if (!finalCheck[0] || !finalCheck[1]) return;
       finalRescored = finalCheck[1];
 
       var relative;
@@ -872,8 +968,7 @@
     result.runner_up = recommendable[1] || null;
     if (recommendable.length >= 2) {
       result.moves = counterfactual(eligible, recommendable[0], recommendable[1],
-                                    needs.weights, needs.directions, needs.ranks,
-                                    needs.shapes || {}, applicable);
+                                    needs, applicable);
       result.sensitivity = sensitivity(eligible, needs.weights, needs.directions,
                                        needs.ranks, needs.shapes || {}, applicable);
     }

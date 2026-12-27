@@ -361,6 +361,30 @@ def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[st
             tol = cfg.get("tol")
             if _valid_number(tol) and float(tol) <= 0:
                 errors.append(f"shapes.{metric}.tol 必须大于 0")
+    bounds_raw = needs.get("bounds")
+    if bounds_raw is not None and not isinstance(bounds_raw, dict):
+        errors.append("bounds 必须是一个表")
+        bounds_raw = {}
+    for metric, cfg in (bounds_raw or {}).items():
+        if metric not in weights:
+            errors.append(f"bounds.{metric} 没有对应的权重项")
+            continue
+        if not isinstance(cfg, dict):
+            errors.append(f"bounds.{metric} 必须是一个表")
+            continue
+        has_min, has_max = "min" in cfg, "max" in cfg
+        if "integer" in cfg and not isinstance(cfg["integer"], bool):
+            errors.append(f"bounds.{metric}.integer 必须是布尔值")
+        if not has_min and not has_max and cfg.get("integer") is not True:
+            errors.append(f"bounds.{metric} 至少需要 min 或 max")
+            continue
+        bad_num = False
+        for key in ("min", "max"):
+            if key in cfg and not _valid_number(cfg[key]):
+                errors.append(f"bounds.{metric}.{key} 必须是 -1e12 到 1e12 之间的有限数字")
+                bad_num = True
+        if not bad_num and has_min and has_max and float(cfg["min"]) > float(cfg["max"]):
+            errors.append(f"bounds.{metric} 的 min 不能大于 max")
     ranks_raw = needs.get("ranks")
     if ranks_raw is not None and not isinstance(ranks_raw, dict):
         errors.append("ranks 必须是一个表")
@@ -753,32 +777,67 @@ def _metric_precision(values: list[float | None]) -> int:
     return min(9, p)
 
 
+def _domain_bounds(raw: Any) -> tuple[float | None, float | None] | None:
+    """读取显式声明的指标上下限（needs['bounds'][metric] 的 min / max）。
+
+    只认调用方明确定义的上下限，不拿候选池里的 min/max 或主观印象当硬范围。
+    配置本身不合法时返回 None，由调用方保守跳过该指标（宁可无解，不放行越界值）。
+    """
+    if raw is None:
+        return (None, None)
+    if not isinstance(raw, dict) or not ("min" in raw or "max" in raw or raw.get("integer") is True):
+        return None
+    if "min" in raw and not _valid_number(raw["min"]):
+        return None
+    if "max" in raw and not _valid_number(raw["max"]):
+        return None
+    lo = float(raw["min"]) if "min" in raw else None
+    hi = float(raw["max"]) if "max" in raw else None
+    if lo is not None and hi is not None and lo > hi:
+        return None
+    return lo, hi
+
+
 def counterfactual(
     items: list[dict[str, Any]],
     winner: Scored,
     runner_up: Scored,
-    weights: dict[str, Number],
-    directions: dict[str, str],
-    ranks: dict[str, list[str]] | None = None,
-    shapes: dict[str, dict[str, Any]] | None = None,
+    needs: dict[str, Any],
     applicable_metrics: set[str] | None = None,
 ) -> list[Move]:
-    """P0.6-2：反事实求解 = 生成目标值 → 修改候选副本 → 重新完整评分排序 → 验证胜出。
+    """P0-2：反事实必须接收完整 needs，任何目标返回前都重新通过全部约束验证。
 
-    关键点：
-    - span / log 的归一化范围会随候选池改变，必须重新用真实评分引擎计算，
-      绝不用原始 min/max 闭式外推后就直接展示。
-    - 只对确认单调的评分形态使用二分查找：span / log 朝有利方向移动时，挑战者
-      自身得分不降、原第一名得分不升；target 朝区间移动时挑战者得分单调升，
-      其余候选得分不变；ordinal 是离散跳变，跳过。
-    - 目标值按指标精度量化（至少 4 位小数），再重新评分验证；失败就向外微调，
-      不固定舍入到两位小数。
-    - 区分「表现得分反超」与「表现得分追平、靠完整度/价格/id 排序胜出」。
-    - 通道：保持原始 candidates 不变，每次只改副本。
+    两层分离：
+    - 评分探测（rescore_with）：在副本上改单字段并完整重评分，找分数阈值；不把
+      != / not_in 等非单调硬条件塞进二分谓词，保持单调搜索依据。
+    - 可行验证（verify_with）：在挑战者副本上复用 hard_reasons 检查预算和全部硬约束，
+      检查显式 bounds 上下限、非负价格、指标可读、适用指标分母下的 60% 完整度与
+      is_recommendable 推荐资格，并要求完整重评分后真实排名第一。所有格点与最终
+      Move 写入前都必须通过这一道门。
+
+    边界口径：
+    - 未在 needs.bounds（或硬约束）明确定义上下限的普通数值指标，不凭空假设量表范围；
+      price 本身不允许为负，log 的数学定义域要求值 > 0。
+    - ranks 定义的档位是离散档位词，不生成小数索引目标（跳过）；ordinal 同理跳过。
+    - 原本缺失的指标不补值（current is None 直接跳过），不修改原始 items / needs。
     """
-    ranks = ranks or {}
-    shapes = shapes or {}
+    if not isinstance(needs, dict) or not items:
+        return []
+    weights = needs.get("weights")
+    if not isinstance(weights, dict) or not weights:
+        return []
+    directions = needs.get("directions") if isinstance(needs.get("directions"), dict) else {}
+    ranks = needs.get("ranks") if isinstance(needs.get("ranks"), dict) else {}
+    shapes = needs.get("shapes") if isinstance(needs.get("shapes"), dict) else {}
+    bounds_raw = needs.get("bounds")
+    if bounds_raw is not None and not isinstance(bounds_raw, dict):
+        return []
+    bounds_all = bounds_raw or {}
+    if winner is None or runner_up is None:
+        return []
     if winner.performance_score is None or runner_up.performance_score is None:
+        return []
+    if not winner.is_recommendable or not runner_up.is_recommendable:
         return []
     by_id = {str(it["id"]): it for it in items}
     challenger = by_id.get(str(runner_up.item_id))
@@ -786,19 +845,61 @@ def counterfactual(
         return []
     winner_id = str(winner.item_id)
     challenger_id = str(runner_up.item_id)
+    if winner_id == challenger_id:
+        return []
 
-    def rescore_with(metric: str, value: float):
-        """复制候选池、只改挑战者一个字段，再走完整 score_items（含归一化/缺失/完整度/排序）。"""
+    def build_trial(metric: str, value: float):
+        """浅拷贝每个候选 dict 后只改副本的一个顶层字段，不碰原始候选或 needs。"""
         trial = [dict(it) for it in items]
+        mod_item = None
         for it in trial:
             if str(it["id"]) == challenger_id:
                 it[metric] = value
+                mod_item = it
+        return trial, mod_item
+
+    def rescore_with(metric: str, value: float):
+        """评分探针：只看修改副本后完整重评分能否让可推荐挑战者排第一（保持单调）。"""
+        trial, _ = build_trial(metric, value)
         rescored = score_items(trial, weights, directions, ranks, shapes, applicable_metrics)
         top = rescored[0] if rescored else None
-        # P0-1：挑战者修改后必须真实排序第一 且 具备推荐资格（is_recommendable），
-        # 不能只检查 is_scorable，否则低完整度挑战者可能翻盘成「赢家」。
-        ok = top is not None and top.is_recommendable and top.item_id == challenger_id
+        ch = next((s for s in rescored if s.item_id == challenger_id), None)
+        ok = (
+            top is not None and ch is not None
+            and ch.is_recommendable and top.is_recommendable and top.item_id == challenger_id
+        )
         return ok, rescored
+
+    def verify_with(metric: str, value: float, domain_lo: float | None, domain_hi: float | None):
+        """合法目标门：预算/硬约束 + 取值范围 + 非负价格 + 完整度/推荐资格 + 重评分第一。"""
+        if not _valid_number(value):
+            return False, None
+        v = float(value)
+        if (bounds_all.get(metric) or {}).get("integer") is True and not v.is_integer():
+            return False, None
+        if domain_lo is not None and v < domain_lo:
+            return False, None
+        if domain_hi is not None and v > domain_hi:
+            return False, None
+        trial, mod_item = build_trial(metric, v)
+        if mod_item is None:
+            return False, None
+        price_num = to_num(mod_item.get("price"))
+        if price_num is None or price_num < 0:
+            return False, None
+        if hard_reasons(mod_item, needs):
+            return False, None
+        if to_num(mod_item.get(metric), ranks.get(metric)) is None:
+            return False, None
+        rescored = score_items(trial, weights, directions, ranks, shapes, applicable_metrics)
+        top = rescored[0] if rescored else None
+        ch = next((s for s in rescored if s.item_id == challenger_id), None)
+        ok = (
+            top is not None and ch is not None
+            and ch.is_scorable and ch.is_recommendable
+            and top.is_recommendable and top.item_id == challenger_id
+        )
+        return ok, (rescored if ok else None)
 
     def describe_outcome(rescored: list[Scored]) -> str:
         new_challenger = next((s for s in rescored if s.item_id == challenger_id), None)
@@ -811,12 +912,9 @@ def counterfactual(
             return "反超"
         return "追平"  # 表现得分相同，靠完整度 / 价格 / item_id 排序胜出
 
-    def quantize_verified(good: float, direction: int, precision: int):
-        """在已验证可行的 good 附近按十进制精度量化，找到移动量最小的、验证通过的值。
-
-        格点用 double 的精确有理值（as_integer_ratio）换算成整数，不经过浮点乘法，
-        避免大数或高精度时 floor / ceil 偏移；k 为任意精度整数，递增不会失效。
-        """
+    def quantize_verified(metric: str, good: float, direction: int, precision: int,
+                          domain_lo: float | None, domain_hi: float | None):
+        """在 good 附近按指标精度格点向外微调，逐个用完整可行门验证，绝不返回未验证值。"""
         num, den = abs(good).as_integer_ratio()
         q, r = divmod(num * (10 ** precision), den)
         if good < 0:
@@ -835,15 +933,27 @@ def counterfactual(
             step = -1
         while (k <= limit if direction > 0 else k >= limit):
             candidate = _from_scaled_int(k, precision)
-            ok, rescored = rescore_with(metric, candidate)
-            if ok:
-                return candidate, rescored
+            if (domain_lo is None or candidate >= domain_lo) and (
+                domain_hi is None or candidate <= domain_hi
+            ):
+                ok, rescored = verify_with(metric, candidate, domain_lo, domain_hi)
+                if ok and rescored is not None:
+                    return candidate, rescored
             k += step
         return None, None
 
     moves: list[Move] = []
     for metric, weight in weights.items():
         w = float(weight)
+        domain = _domain_bounds(bounds_all.get(metric))
+        if domain is None:
+            continue  # 显式 bounds 配置非法时保守跳过该指标，绝不无视范围硬给值
+        domain_lo, domain_hi = domain
+        if metric == "price":
+            domain_lo = 0.0 if domain_lo is None else max(0.0, domain_lo)
+        rank_words = ranks.get(metric)
+        if isinstance(rank_words, (list, tuple)) and rank_words:
+            continue  # 档位指标的值是档位词，不能把内部序号（含小数）当反事实目标
         fn, meta = _make_scorer(
             [to_num(it.get(metric), ranks.get(metric)) for it in items],
             directions.get(metric, "higher"),
@@ -856,12 +966,13 @@ def counterfactual(
             continue  # 名次在各候选之间跳变，不满足连续单调，不用二分
         current = to_num(challenger.get(metric), ranks.get(metric))
         if current is None:
-            continue  # 原本就没填的指标仍不在本版范围（保留 P0.5 口径）
+            continue  # 原本就没填的指标不补值、不虚构参数（保留 P0.5 口径）
         all_known = [to_num(it.get(metric), ranks.get(metric)) for it in items]
         known = [v for v in all_known if v is not None]
-        precision = _metric_precision(all_known)
+        integer_only = (bounds_all.get(metric) or {}).get("integer") is True
+        precision = 0 if integer_only else _metric_precision(all_known)
 
-        # 确认区间是否单调、找可行上界（good）与不可行下界（bad）
+        # 确认区间是否单调、找分数上的可行上界（good）与不可行下界（bad）
         if shape == "target":
             lo, hi = meta["lo"], meta["hi"]
             if lo <= current <= hi:
@@ -879,6 +990,12 @@ def counterfactual(
             use_log = bool(meta.get("log"))
             low_limit = 1e-12 if use_log else -MAX_ABS
             high_limit = MAX_ABS
+            if domain_lo is not None:
+                low_limit = max(low_limit, domain_lo)
+            if domain_hi is not None:
+                high_limit = min(high_limit, domain_hi)
+            if low_limit > high_limit:
+                continue
             value_min = min(known) if known else current
             value_max = max(known) if known else current
             if direction > 0:
@@ -911,10 +1028,10 @@ def counterfactual(
                 if probe == (high_limit if direction > 0 else low_limit) and not ok_probe:
                     break
             if not ok_probe:
-                continue  # 搜索到可表达数值边界仍无法让挑战者胜出
+                continue  # 搜索到可表达/合法数值边界仍无法让挑战者分数胜出
             bad, good = current, probe
 
-        # 二分：在 [bad(不可行), good(可行)] 之间逼近阈值（仅 shape 已确认单调）
+        # 二分：在 [bad(分数不可行), good(分数可行)] 之间逼近阈值（仅 shape 已确认单调）
         for _ in range(80):
             mid = bad + (good - bad) / 2.0
             if mid == bad or mid == good:
@@ -925,18 +1042,19 @@ def counterfactual(
             else:
                 bad = mid
 
-        # 按指标精度量化并重新验证；精度不够时逐级提高
+        # 按指标精度量化并用完整合法门验证；精度不够时逐级提高
         final_target = None
         final_rescored = None
-        for extra in range(0, 4):
-            final_target, final_rescored = quantize_verified(good, direction, precision + extra)
+        for extra in range(1 if integer_only else 4):
+            final_target, final_rescored = quantize_verified(
+                metric, good, direction, precision + extra, domain_lo, domain_hi)
             if final_target is not None:
                 break
         if final_target is None or final_rescored is None:
             continue
-        # 最终再次确认：修改后的挑战者确实排在第一位（用真实重排结果）
-        ok_final, rescored_final = rescore_with(metric, final_target)
-        if not ok_final:
+        # 写入 Move 前最后一次独立完整验证（不是只看分数排序）
+        ok_final, rescored_final = verify_with(metric, final_target, domain_lo, domain_hi)
+        if not ok_final or rescored_final is None:
             continue
 
         # 改动幅度描述（相对原候选池该指标的范围）
@@ -1062,8 +1180,7 @@ def evaluate(case_id: str, needs: dict[str, Any], items: list[dict[str, Any]]) -
     # Python 与 JS 同一触发条件：可推荐候选 >= 2 才运行反事实与敏感性
     if len(recommendable) >= 2:
         moves = counterfactual(
-            eligible, winner, runner_up,
-            needs["weights"], needs["directions"], needs.get("ranks"), shapes, applicable,
+            eligible, winner, runner_up, needs, applicable,
         )
         sens = sensitivity(
             eligible, needs["weights"], needs["directions"], needs.get("ranks"), shapes, applicable,

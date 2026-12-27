@@ -442,48 +442,6 @@ button.del{color:var(--warn)}
 .item .hd .del{min-height:26px;font-size:11.5px;padding:2px 7px;opacity:.75}
 .item .hd .del:hover{opacity:1;background:var(--price-bg)}
 
-/* 图区（CSS 生成，不冒充具体商品） */
-.item .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;
-  padding:8px 13px 0;align-items:center}
-.item .top::before{content:"";grid-column:1 / -1;height:104px;margin:0 -13px 4px;
-  border-radius:0;border-top:1px solid transparent;
-  background-repeat:no-repeat,no-repeat,no-repeat;
-  background-position:center 46%,center,center;
-  background-size:46px 46px,auto,auto;
-  background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a6b4e' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'><path d='M5.4 8.2h13.2l1.1 11.1a1.9 1.9 0 0 1-1.9 2.1H6.2a1.9 1.9 0 0 1-1.9-2.1z'/><path d='M8.9 8.2V6.4a3.1 3.1 0 0 1 6.2 0v1.8'/></svg>"),
-    radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.9),rgba(255,255,255,0) 62%),
-    linear-gradient(155deg,#eaf4ee,#dcebe2);
-  opacity:.95}
-/* 不同候选换底，避免一片同色 */
-#items .item:nth-child(4n+2) .top::before{
-  background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a6b4e' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'><path d='M5.4 8.2h13.2l1.1 11.1a1.9 1.9 0 0 1-1.9 2.1H6.2a1.9 1.9 0 0 1-1.9-2.1z'/><path d='M8.9 8.2V6.4a3.1 3.1 0 0 1 6.2 0v1.8'/></svg>"),
-    radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.9),rgba(255,255,255,0) 62%),
-    linear-gradient(155deg,#eef1f7,#dfe6f1)}
-#items .item:nth-child(4n+3) .top::before{
-  background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a6b4e' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'><path d='M5.4 8.2h13.2l1.1 11.1a1.9 1.9 0 0 1-1.9 2.1H6.2a1.9 1.9 0 0 1-1.9-2.1z'/><path d='M8.9 8.2V6.4a3.1 3.1 0 0 1 6.2 0v1.8'/></svg>"),
-    radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.9),rgba(255,255,255,0) 62%),
-    linear-gradient(155deg,#f6efe7,#eee2d3)}
-#items .item:nth-child(4n+4) .top::before{
-  background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a6b4e' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'><path d='M5.4 8.2h13.2l1.1 11.1a1.9 1.9 0 0 1-1.9 2.1H6.2a1.9 1.9 0 0 1-1.9-2.1z'/><path d='M8.9 8.2V6.4a3.1 3.1 0 0 1 6.2 0v1.8'/></svg>"),
-    radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.9),rgba(255,255,255,0) 62%),
-    linear-gradient(155deg,#eef0f4,#e2e6ec)}
-@media(prefers-color-scheme:dark){
-  #items .item .top::before{opacity:.9;
-    background-image:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386d3ac' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'><path d='M5.4 8.2h13.2l1.1 11.1a1.9 1.9 0 0 1-1.9 2.1H6.2a1.9 1.9 0 0 1-1.9-2.1z'/><path d='M8.9 8.2V6.4a3.1 3.1 0 0 1 6.2 0v1.8'/></svg>"),
-      radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.06),rgba(255,255,255,0) 62%),
-      linear-gradient(155deg,#22302a,#1a2620)}
-  #items .item:nth-child(2n) .top::before{
-    background-image:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386d3ac' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'><path d='M5.4 8.2h13.2l1.1 11.1a1.9 1.9 0 0 1-1.9 2.1H6.2a1.9 1.9 0 0 1-1.9-2.1z'/><path d='M8.9 8.2V6.4a3.1 3.1 0 0 1 6.2 0v1.8'/></svg>"),
-      radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.06),rgba(255,255,255,0) 62%),
-      linear-gradient(155deg,#232b36,#1a2029)}
-}
-
 /* 名称 / 价格 */
 .item .i-name{border-color:transparent;background:transparent;padding:3px 0;
   font-size:15px;font-weight:650;letter-spacing:-.1px;min-height:32px}
@@ -698,13 +656,7 @@ html{scroll-padding-top:80px}
 [hidden]{display:none!important}
 .desk{max-width:1280px;margin:20px auto 0;padding:0 20px}
 .capture{border-radius:18px;border:1px solid var(--line);overflow:hidden;background:var(--card);box-shadow:var(--shadow)}
-.capture-top{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:20px 26px;
-  background:radial-gradient(ellipse at 82% -100%,#327e64 0%,transparent 72%),linear-gradient(100deg,#104d3d,#0a382f);color:white}
-.capture-top h1{font-size:23px;letter-spacing:.02em;margin:0;line-height:1.35;color:#fff}
-.capture-top p{font-size:13px;margin:4px 0 0;color:#c4e2d4}
 .actions,.modes,.capture-line,.quick-models,.draft-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.actions button{background:#ffffff12;color:white;border:1px solid #ffffff47;padding:6px 12px;min-height:34px;font-size:13px}
-.actions button:hover{background:#ffffff26}
 .sources{padding:0 26px 18px}
 .modes{gap:24px;border-bottom:1px solid var(--line);margin-bottom:16px}
 .modes button,.quick-models button{background:transparent;color:var(--muted);border:none;border-radius:0;box-shadow:none;padding:0}
@@ -761,11 +713,6 @@ html{scroll-padding-top:80px}
 @media screen and (max-width:640px){
   html{scroll-padding-top:8px}
   .desk{margin-top:4px;padding:0 12px}
-  .capture-top{padding:15px;gap:8px;align-items:start}
-  .capture-top p{font-size:12px;max-width:24em}
-  .capture-top h1{font-size:19px}
-  .actions{gap:5px;flex:0 0 auto;flex-direction:column}
-  .actions button{font-size:11px;min-height:28px;padding:4px 7px}
   .sources{padding:0 13px 14px}
   .modes{justify-content:space-between;gap:4px;margin-bottom:12px}
   .modes button{min-height:43px;font-size:13px;padding:0}
@@ -782,23 +729,107 @@ html{scroll-padding-top:80px}
   .tn-acct:has(.authbar.hidden){width:auto;align-items:end;margin-left:auto}
 }
 @media print{.desk,.desk-btn,.report-head button{display:none!important}}
+/* 对比工作区 */
+.tn-tabs{display:flex}
+.tn-tabs button,.editor-nav button{background:transparent;border:0;box-shadow:none;font-size:14px;color:var(--muted);min-height:36px;padding:7px 15px;white-space:nowrap}
+.tn-tabs button[aria-pressed=true],.editor-nav button[aria-pressed=true]{color:var(--accent);background:var(--accent-bg);font-weight:650}
+.workspace-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.project,#reviewPage{max-width:1280px;margin:20px auto 0;padding:0 20px}
+.project-row,.list-bar,.editor-nav,.product-row{display:flex;align-items:center;gap:10px}
+.project-row{flex-wrap:wrap;gap:8px 14px}
+.project .pick{width:auto;max-width:100%;margin:0;font-size:14px;min-height:36px;font-weight:600}
+.project #caseDesc{order:4;flex-basis:100%;margin:0;font-size:12px}
+.project .tools{margin:0}
+.project .actions{margin-left:auto}
+.actions button{background:transparent;color:var(--muted);border:0;min-height:32px;padding:4px;font-size:13px}
+#btnBlank{background:var(--accent-bg);color:var(--accent);border-color:transparent}
+#comparePage .wrap{padding-top:14px}
+#formCard{gap:16px}
+.project-inputs{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.project-inputs label{font-size:12px;color:var(--muted);min-width:0}
+.project-inputs input{margin-top:5px;font-weight:600}
+.editor-nav{gap:4px;background:var(--bg);border-radius:11px;padding:4px}
+.editor-nav button{flex:1;padding:8px 4px}
+.editor-nav button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 5px #18392b18}
+.editor-nav span{font-size:12px;margin-left:3px}
+#formCard .card,.desk,.capture,.sources{padding:0;margin:0;box-shadow:none;border:0;border-radius:0}
+.desk{max-width:none}
+.sources{padding:0 14px 14px;background:var(--bg);border-radius:12px}
+.modes{margin-bottom:10px;gap:18px}
+.modes button{min-height:40px;font-size:13px}
+.quick-models{gap:6px}
+.quick-models span{width:100%;margin:1px 0 0}
+#step4{margin-top:16px}
+.list-bar{justify-content:space-between;margin-bottom:10px}
+#formCard .list-bar h2{margin:0}
+#items{grid-template-columns:1fr;gap:8px;margin:0}
+#items .item{border-radius:11px;padding:11px 13px 9px;box-shadow:none}
+.product-id{display:grid;place-items:center;background:var(--accent-bg);color:var(--accent);border-radius:8px;height:28px;min-width:28px;font-weight:bold;font-size:13px}
+.product-row .i-name{min-width:0;flex:1;font-weight:600}
+.product-row .i-price{width:96px;min-width:0;font-size:16px;color:var(--text)}
+.product-row .del{font-size:12px;min-height:30px;padding:4px 6px}
+.item .parameters{border:0;margin:0;padding:0 0 0 38px}
+.parameters summary{font-size:12px;color:var(--muted);padding:0;width:fit-content}
+.parameters .fields{padding:10px 0 0;margin-top:8px;border:none;background:none}
+#formCard .runcard .toolbar{margin-top:0}
+#formCard .runbar{position:static;padding:0;border:none;margin:0 0 14px;box-shadow:none}
+#reviewPage{max-width:870px}
+#reportCard .report-head{top:0;margin:0 0 10px;padding:0 0 10px}
+#backEdit{display:none}
+#aiPlanWrap .ap-top[hidden]~.ap-tpl{margin:0;border:none;padding:0}
+#step2 .weight-help{border:0;padding:0;margin:0 0 10px}
+#step2 .weight-help summary{font-size:12px}
+#formCard .item .parameters summary{min-height:26px;line-height:26px}
+
+.report-edit{display:inline;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;min-height:0;overflow-wrap:anywhere;text-decoration:underline dotted var(--muted);text-underline-offset:4px}
+.report-edit:hover{color:var(--accent)}
+#items .item:focus-within{border-color:var(--accent)}
+@media print{.report-edit{text-decoration:none}}
+@media(max-width:380px){.modes button{font-size:12px}.project-row .actions{gap:2px}}
+@media(min-width:1001px){
+  #reportCard .report-head{top:-20px;padding:12px 0;margin-top:-12px}
+}
+@media(max-width:1000px){
+  #backEdit{display:inline-block}
+  .tn-tabs{overflow-x:auto}
+  .tn-tabs button{padding:6px 10px}
+  .project,#reviewPage{padding:0 14px;margin-top:12px}
+  .project-row .pick{flex:1;min-width:120px}
+  .project-row .tools{order:3;width:100%}
+  .project-row .actions{gap:6px}
+  .project-row #caseDesc{display:none}
+  #formCard .runbar{position:sticky;bottom:0}
+  #formCard .runcard{display:contents}
+  #formCard .runbar{order:5;background:var(--card);margin:0;padding:7px 0}
+}
+@media(max-width:640px){
+  .tn-tabs{gap:4px}
+  .tn-tabs button{flex:1;font-size:13px}
+  .editor-nav button{font-size:13px}
+  .project-row{gap:7px}
+  .product-row{gap:5px}
+  .product-row .i-price{width:68px;font-size:14px}
+  .product-row .i-name{font-size:14px}
+  .item .parameters{padding-left:0}
+  #items .item{padding:8px}
+  .modes{gap:4px}
+  .sources{padding:0 10px 12px}
+  .actions button{font-size:12px}
+}
+@media print{.project,#backEdit,#reviewPage{display:none!important}}
 </style>
 </head>
-<body>
+<body id="top">
 <header>
   <div class="tn-inner">
     <a class="logo" href="#top" aria-label="拾物 specpick 回到顶部">
       <span class="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
       <span class="logo-txt"><b>拾物</b><i>specpick</i></span>
     </a>
-    <nav class="tn-tabs" aria-label="跳到表单各步">
-      <a href="#top">添加商品</a>
-      <a href="#step1">① 买什么</a>
-      <a href="#step2">② 在意什么</a>
-      <a href="#step3">③ 硬要求</a>
-      <a href="#step4">④ 候选商品</a>
-      <a href="#reportCard">⑤ 裁决报告</a>
-      <a href="#reviewCard">⑥ 买后回访</a>
+    <nav class="tn-tabs" aria-label="主要功能">
+      <button data-view="compare" aria-pressed="true">商品对比</button>
+      <button data-view="review" aria-pressed="false">买后回访</button>
+      <button data-view="nutrition" aria-pressed="false" id="btnGoNut">营养选购</button>
     </nav>
     <div class="tn-acct">
       <div class="authbar hidden" id="authBar">
@@ -811,15 +842,72 @@ html{scroll-padding-top:80px}
   </div>
 </header>
 
-<section class="desk" id="top" aria-label="采集商品资料">
-  <div class="capture" id="pasteCard">
-    <div class="capture-top">
-      <div><h1>添加对比商品</h1><p>核对参数和到手价，再按你的预算和偏好比较。</p></div>
+<div id="guide" class="guide hidden">
+  <div class="guide-head">
+    <div>
+      <span class="guide-kicker">第一次用</span>
+      <div class="guide-title">跟着走一遍，1 分钟就能出第一份报告</div>
+      <div class="guide-sub">点上面的「分步指引」，页面会跳到该点的地方，用<b>绿框</b>圈出来、标上序号，底部一行一行告诉你该干什么。</div>
+    </div>
+    <button class="mini" id="btnGuideHide">收起</button>
+  </div>
+  <div class="steps">
+    <div class="step"><b>1</b><span>打开就有<strong>填好的例子</strong>，不用从零开始</span></div>
+    <div class="step"><b>2</b><span>在「<strong>商品清单</strong>」里改成你的商品和数字</span></div>
+    <div class="step"><b>3</b><span>点绿色的<strong>「生成裁决报告」</strong>，右边出结果</span></div>
+  </div>
+  <details>
+    <summary>常见问题（在哪填物品 / 能加图片吗 / 换设备怎么办）</summary>
+    <ul class="plain">
+      <li><strong>在哪里填我要对比的物品？</strong>往下找到「商品清单」，一个白框 = 一件商品，点「手动添加」加更多，展开「编辑参数」修改细节。</li>
+      <li><strong>能对比电脑吗？</strong>能。最上面的下拉框里就有「笔记本电脑 · 通勤办公」这个现成案例。</li>
+      <li><strong>能丢张截图让 AI 自动对比吗？</strong>能识别，但只识别「名称 + 参数 + 价格」：选「读截图」或按 <b>Ctrl+V</b>，再点「在本机识别」。也可在正式应用选择云端 AI 识图。模型不打分、不排序、不推荐，数字仍要你核对，结论由纯规则算。</li>
+      <li><strong>不知道该比什么？</strong>在「对比主题」里写一句要买的东西（比如「27 寸显示器」），切到「需求与权重」，点「✦ AI 定比较项」。它会给你 3–6 个能算的比较项、各自的权重和比法，以及该卡死的条件；你可以整套用、只补缺的，或者换一套。它只给方法，不写型号和价格，也不替你选。</li>
+      <li><strong>「让 AI 说说」会不会改结论？</strong>不会。谁赢、分数、价格都是规则算好的，AI 只把它们改写成一段人话，不允许换冠军或补事实。数字以报告为准；报告一重算，旧解释就收起。写完还能接着追问一句（「B 差在哪」「要是我更在意续航呢」），回答同样只许引用这份报告里的数字。要联网，本地文件和 GitHub Pages 那份没有这个按钮。</li>
+      <li><strong>填的东西会上传吗？</strong>手动表单默认保存在本机。本机识图不上传图片，普通版需下载识别组件。点击读取型号或链接会访问 jsDelivr、GitHub 或商品网站。使用云端 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
+      <li><strong>换手机怎么办？</strong>点「导出备份」存一个 .json，新设备点「导入备份」。</li>
+      <li><strong>买完以后，能回头看当时判断准不准吗？</strong>能。顶部的「买后回访」记三条：会不会再买、每周真用几次、一句教训。攒几条会自动算出「重来还会买」的比例，并把基本没用的东西点出来；命令行版用 <code>python -m specpick review</code> 得到同一份复盘。</li>
+      <li><strong>手机上报告在哪？</strong>生成报告后会自动跳转，点「返回编辑」回到清单。买后回访在顶部导航。</li>
+    </ul>
+  </details>
+</div>
+
+<main id="comparePage">
+  <h1 class="workspace-title">商品对比</h1>
+  <div class="project">
+    <div class="project-row">
+      <select id="caseSel" class="pick" aria-label="选择示例"></select>
+      <div class="tip" id="caseDesc"></div>
+      <div class="toolbar tools">
+        <button class="mini" id="btnBlank">＋ 新建对比</button>
+        <button class="mini" id="btnExport">导出备份</button>
+        <span class="pickwrap inline">
+          <button class="mini" id="btnImport">导入备份</button>
+          <input type="file" id="fileInput" accept=".json,application/json" class="filegrab" aria-label="导入备份文件">
+        </span>
+      </div>
       <div class="actions">
         <button type="button" id="btnHelp">使用说明</button>
         <button type="button" id="btnDemo">分步指引 ↗</button>
       </div>
+
     </div>
+  </div>
+  <div class="wrap">
+  <div class="col">
+    <div id="formCard" class="form-stack card">
+      <div class="project-inputs">
+        <label>对比主题<input id="fTitle" placeholder="例如 通勤手机"></label>
+        <label><span id="lbBudget">预算 ¥</span><input id="fBudget" type="number" inputmode="decimal" min="0"></label>
+      </div>
+      <div class="editor-nav" role="group" aria-label="编辑对比">
+        <button data-pane="products" aria-pressed="true">商品清单 <span id="itemCount"></span></button>
+        <button data-pane="preferences" aria-pressed="false">需求与权重</button>
+        <button data-pane="limits" aria-pressed="false">硬性条件 <span id="hardCount"></span></button>
+      </div>
+      <section id="products">
+<section class="desk" id="capturePanel" aria-label="采集商品资料">
+  <div class="capture" id="pasteCard">
     <div class="sources">
       <div class="modes" role="group" aria-label="选择资料来源">
         <button type="button" data-panel="model" aria-pressed="true">查型号</button>
@@ -890,62 +978,16 @@ html{scroll-padding-top:80px}
   </div>
 </section>
 
-<div id="guide" class="guide hidden">
-  <div class="guide-head">
-    <div>
-      <span class="guide-kicker">第一次用</span>
-      <div class="guide-title">跟着走一遍，1 分钟就能出第一份报告</div>
-      <div class="guide-sub">点上面的「分步指引」，页面会跳到该点的地方，用<b>绿框</b>圈出来、标上序号，底部一行一行告诉你该干什么。</div>
-    </div>
-    <button class="mini" id="btnGuideHide">收起</button>
-  </div>
-  <div class="steps">
-    <div class="step"><b>1</b><span>打开就有<strong>填好的例子</strong>，不用从零开始</span></div>
-    <div class="step"><b>2</b><span>在「<strong>4 正在看的几个候选</strong>」里改成你的商品和数字</span></div>
-    <div class="step"><b>3</b><span>点绿色的<strong>「生成裁决报告」</strong>，右边出结果</span></div>
-  </div>
-  <details>
-    <summary>常见问题（在哪填物品 / 能加图片吗 / 换设备怎么办）</summary>
-    <ul class="plain">
-      <li><strong>在哪里填我要对比的物品？</strong>往下找到「4 正在看的几个候选」，一个白框 = 一件商品，点「+ 添加一个候选」加更多。</li>
-      <li><strong>能对比电脑吗？</strong>能。最上面的下拉框里就有「笔记本电脑 · 通勤办公」这个现成案例。</li>
-      <li><strong>能丢张截图让 AI 自动对比吗？</strong>能识别，但只识别「名称 + 参数 + 价格」：选「读截图」或按 <b>Ctrl+V</b>，再点「在本机识别」。也可在正式应用选择云端 AI 识图。模型不打分、不排序、不推荐，数字仍要你核对，结论由纯规则算。</li>
-      <li><strong>不知道该比什么？</strong>在「1 你要买什么」里写一句要买的东西（比如「27 寸显示器」），点「✦ AI 定比较项」。它会给你 3–6 个能算的比较项、各自的权重和比法，以及该卡死的条件；你可以整套用、只补缺的，或者换一套。它只给方法，不写型号和价格，也不替你选。</li>
-      <li><strong>「让 AI 说说」会不会改结论？</strong>不会。谁赢、分数、价格都是规则算好的，AI 只把它们改写成一段人话，不允许换冠军或补事实。数字以报告为准；报告一重算，旧解释就收起。写完还能接着追问一句（「B 差在哪」「要是我更在意续航呢」），回答同样只许引用这份报告里的数字。要联网，本地文件和 GitHub Pages 那份没有这个按钮。</li>
-      <li><strong>填的东西会上传吗？</strong>手动表单默认保存在本机。本机识图不上传图片，普通版需下载识别组件。点击读取型号或链接会访问 jsDelivr、GitHub 或商品网站。使用云端 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
-      <li><strong>换手机怎么办？</strong>点「导出备份」存一个 .json，新设备点「导入备份」。</li>
-      <li><strong>买完以后，能回头看当时判断准不准吗？</strong>能。报告下面那张「5 买后回访」记三条：会不会再买、每周真用几次、一句教训。攒几条会自动算出「重来还会买」的比例，并把基本没用的东西点出来；命令行版用 <code>python -m specpick review</code> 得到同一份复盘。</li>
-      <li><strong>手机上报告在哪？</strong>在表单下方，往下划就能看到；回访卡就在报告下面。</li>
-    </ul>
-  </details>
-</div>
-
-<div class="wrap">
-  <div class="col">
-    <div class="card">
-      <h2><span class="n">0</span> 想快点？先套一个现成例子</h2>
-      <select id="caseSel" class="pick" aria-label="选择示例"></select>
-      <div class="tip" id="caseDesc"></div>
-      <div class="toolbar">
-        <button class="mini" id="btnBlank">空白新对比</button>
-        <button class="mini" id="btnExport">导出备份</button>
-        <span class="pickwrap inline">
-          <button class="mini" id="btnImport">导入备份</button>
-          <input type="file" id="fileInput" accept=".json,application/json" class="filegrab" aria-label="导入备份文件">
-        </span>
+      <div id="step4">
+        <div class="list-bar"><h2>候选商品</h2><button class="mini" id="btnAddItem">＋ 手动添加</button></div>
+        <div id="items"></div>
       </div>
-    </div>
-
-    <div id="formCard" class="form-stack">
+      </section>
+      <section id="preferences" hidden>
     <div class="card" id="step1">
-      <h2><span class="n">1</span> 你要买什么</h2>
-      <div class="mb"><label class="f" for="fTitle">买的东西（一句话就行）</label>
-        <input id="fTitle" placeholder="通勤跑步鞋 / 27 寸显示器 / 5000 上下的显卡">
-        <p class="tip" style="margin:6px 0 0">这行同时是报告标题；具体在比哪几件，填到下面 <b style="white-space:nowrap">4 正在看的几个候选</b>。</p>
-      </div>
       <div class="mb"><label class="f" for="fScene">场景说明（可留空）</label><textarea id="fScene"></textarea></div>
       <div class="two">
-        <div><label class="f" for="fBudget" id="lbBudget">预算 ¥</label><input id="fBudget" type="number" inputmode="decimal" min="0">
+        <div><label class="f" for="fPriceUnit">价格单位</label>
           <div class="urow"><select id="fPriceUnit" aria-label="价格单位"></select>
             <span class="uhint" id="budgetCny"></span></div></div>
         <div><label class="f" for="fPriceWeight">价格有多重要（0 = 不看价格）</label>
@@ -966,24 +1008,27 @@ html{scroll-padding-top:80px}
           <button class="mini" type="button" data-tpl="skin_bind">游戏皮肤 · 绑账号</button>
           <button class="mini" type="button" data-tpl="skin_trade">游戏皮肤 · 能交易</button>
           <button class="mini" type="button" data-tpl="digital">数码硬件</button>
+          <button class="mini" type="button" data-tpl="phone">手机</button>
         </div>
         <div id="aiPlanOut"></div>
       </div>
 
     </div>
     <div class="card" id="step2">
-      <h2 style="margin-top:20px"><span class="n">2</span> 你在意哪些方面</h2>
-      <p class="tip">每一行是一个比较项，三种用法：<b>数字</b>（越大/越小越好，能打分）、
+      <h2 style="margin-top:20px">比较项与权重</h2>
+      <details class="weight-help"><summary>权重越高越重要，设为 0 只筛选。查看比法</summary><p class="small">每一行是一个比较项，三种用法：<b>数字</b>（越大/越小越好，能打分）、
         <b>档位</b>（先给文字排个顺序，文字也能打分）、<b>文字</b>（只用来筛选，不打分）。
         权重 0 也等于「只筛选」。数字项不用自己换算 —— 把截图上的原文贴进去就行，
         比如 <code>8GB GDDR7</code>、<code>跑分 28000</code>、<code>1.2万</code>，它自己抽数字；
-        一个数都读不到就算「没数据」，不会倒扣分。</p>
+        一个数都读不到就算「没数据」，不会倒扣分。
+        点「+ 添加一个比较项」可自己定考察方向：填名称、单位、越大/越小越好和权重；权重大于 0 且至少一件有数据时才计入完整度，缺数据的候选照常扣完整度，报告里会逐项列出。</p></details>
       <div id="fields"></div>
       <button class="mini" id="btnAddField">+ 添加一个比较项</button>
 
     </div>
-    <div class="card" id="step3">
-      <h2 style="margin-top:20px"><span class="n">3</span> 必须满足的条件</h2>
+    </section>
+    <section id="limits" hidden><div class="card" id="step3">
+      <h2 style="margin-top:20px">硬性条件</h2>
       <p class="tip">不满足的候选会被直接淘汰，报告里会逐条写出原因。预算已经自动算一条，这里放别的硬要求。</p>
       <div class="aiplan" id="hardSayWrap">
         <div class="ap-top">
@@ -1001,13 +1046,7 @@ html{scroll-padding-top:80px}
       <button class="mini" id="btnAddHard">+ 添加一条硬要求</button>
 
     </div>
-    <div class="card" id="step4">
-      <h2 style="margin-top:20px"><span class="n">4</span> 正在看的几个候选</h2>
-      <p class="tip"><strong>这里就是填你要对比的物品</strong>：一个白框 = 一件商品，改名字、价格和各比较项的数字；不够就点下面的「+ 添加一个候选」。只填真正会买的 3–8 个，价格写数字、不用写 ¥。</p>
-      <div id="items"></div>
-      <button class="mini" id="btnAddItem">+ 添加一个候选</button>
-
-    </div>
+    </section>
     <div class="card runcard">
       <div class="runbar">
         <button class="primary" id="btnRun">生成裁决报告</button>
@@ -1017,8 +1056,6 @@ html{scroll-padding-top:80px}
         <button class="mini" id="btnToml">查看 / 复制 TOML</button>
         <button class="mini" id="btnMd">复制 Markdown 报告</button>
       </div>
-      <p class="small" style="margin-top:12px">手里还没有候选、只知道想补点什么？
-        <button class="mini" id="btnGoNut" style="margin-left:6px">按营养倒推该买什么 ↓</button></p>
       <div id="tomlBox" class="hidden" style="margin-top:10px">
         <div class="small">下面两段可分别保存为 needs.toml 与 items.toml，用命令行跑会得到同样的结果。</div>
         <label class="f" style="margin-top:8px" for="tomlNeeds">needs.toml</label><textarea id="tomlNeeds" rows="8" readonly></textarea>
@@ -1035,7 +1072,7 @@ html{scroll-padding-top:80px}
 
   <div class="col">
     <div class="card" id="reportCard">
-      <div class="report-head"><h2>裁决报告</h2><button class="desk-btn" id="btnDeskRun">重新计算 <kbd>Ctrl ↵</kbd></button></div>
+      <div class="report-head"><h2>裁决报告</h2><button class="mini" id="backEdit">返回编辑</button><button class="desk-btn" id="btnDeskRun">重新计算 <kbd>Ctrl ↵</kbd></button></div>
       <div class="stale hidden" id="staleBar" role="status" aria-live="polite">
         <span class="st-txt">表单改过了，下面还是上一次的结论</span>
         <button class="mini" id="btnRestale">按新数据重算</button>
@@ -1044,7 +1081,7 @@ html{scroll-padding-top:80px}
         <div class="empty-state">
           <div class="es-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg></div>
           <p class="es-t">还没有生成报告</p>
-          <p class="small" style="margin:0">填完左边 ①–④，点「生成裁决报告」，这里直接给出结论。</p>
+          <p class="small" style="margin:0">填好候选和需求，点「生成裁决报告」，这里直接给出结论。</p>
           <ul class="es-list">
             <li>谁该赢，表现得分多少</li>
             <li>每个落选的差在哪一条</li>
@@ -1075,7 +1112,12 @@ html{scroll-padding-top:80px}
       </div>
     </div>
 
-    <div class="card" id="reviewCard">
+
+  </div>
+</div>
+
+</main>
+<section id="reviewPage" hidden>    <div class="card" id="reviewCard">
       <h2><span class="n">↺</span> 买后回访：过几个月回来记一笔</h2>
       <div class="tip">
         决策当时写得再清楚，也要用上一阵才知道准不准。买回来之后回来填三件事：<b>会不会再买</b>、<b>每周真用几次</b>、<b>一句教训</b>。<br>
@@ -1098,18 +1140,15 @@ html{scroll-padding-top:80px}
         <button class="mini" id="btnRvMd">复制复盘 Markdown</button>
       </div>
       <div id="rvOut"></div>
-    </div>
-  </div>
-</div>
-
-<div class="wrap" id="nutWrap">
+    </div></section>
+<div class="wrap" id="nutWrap" hidden>
   <div style="grid-column:1/-1">
     <div class="card" id="nutCard">
       <h2><span class="n">🍎</span> 按营养挑：还不知道买什么的时候</h2>
       <div class="tip">
         <b>手里还没有候选、只知道想补点什么的时候，用这张表。</b>
         数据是内置的食物成分表（每 100g 可食部，共 159 种），按「吃一份能补掉多少缺口」算，不是模型随口推荐。
-        选 1&ndash;3 样想补的，下面给排序和一份搭配；挑中了想比价格，把名字填回上面的候选框再跑一次就行。
+        选 1&ndash;3 样想补的，下面给排序和一份搭配；挑中了想比价格，把名字填回商品清单再跑一次就行。
         <span style="display:block;margin-top:6px;font-size:12px;color:var(--muted)">数值来自 USDA 成分库；叶菜类的维 C 它测得比国内实测偏低（比如茼蒿、芹菜），补维 C 优先看水果和椒类。</span>
       </div>
       <label class="f" id="nutChipsLab">想补哪几样（最多选 3 个）</label>
@@ -1148,7 +1187,7 @@ html{scroll-padding-top:80px}
       <div class="toolbar">
         <button class="primary" id="btnNut">按缺口挑给我</button>
         <button class="mini" id="btnNutSigns">不知道缺什么？看常见信号</button>
-        <button class="mini" id="btnBackTop">↑ 回到上面的对比</button>
+        <button class="mini" id="btnBackTop">返回商品对比</button>
       </div>
       <div id="nutSigns" class="hidden" style="margin-top:10px"></div>
       <div id="nutOut" style="margin-top:14px"></div>
@@ -1226,8 +1265,8 @@ var CASES = {
       scene:'台面只剩 30cm 宽，家里有猫会跳上台面，碗不多但要天天洗。',
       budget:120, priceWeight:1,
       fields:[
-        {key:'footprint',label:'占地（1-5 分）',type:'number',direction:'lower',weight:3},
-        {key:'easy_clean',label:'易清洗（1-5 分）',type:'number',direction:'higher',weight:2},
+        {key:'footprint',label:'占地（1-5 分）',type:'number',direction:'lower',weight:3,min:1,max:5},
+        {key:'easy_clean',label:'易清洗（1-5 分）',type:'number',direction:'higher',weight:2,min:1,max:5},
         {key:'width_cm',label:'宽度 cm',type:'number',direction:'lower',weight:0},
         {key:'material',label:'材质',type:'text',direction:'higher',weight:0}
       ],
@@ -1278,7 +1317,7 @@ var CASES = {
       budget:5000, priceWeight:4,
       fields:[
         {key:'vram_gb',label:'显存 GB',type:'number',direction:'higher',weight:3},
-        {key:'tier',label:'型号档位（5060=0 / Ti=1）',type:'number',direction:'higher',weight:2},
+        {key:'tier',label:'型号档位（5060=0 / Ti=1）',type:'number',direction:'higher',weight:2,min:0,max:1,integer:true},
         {key:'fan_count',label:'风扇数',type:'number',direction:'higher',weight:1},
         {key:'source',label:'数据来源',type:'text',direction:'higher',weight:0}
       ],
@@ -1318,7 +1357,7 @@ function toCny(v){
 function blank(){
   return { caseId:'custom', title:'我的新对比', scene:'', budget:1000, priceWeight:3,
     priceUnit:'cny',
-    fields:[{key:'m1',label:'综合评分（1-5）',type:'number',direction:'higher',weight:3}],
+    fields:[{key:'m1',label:'综合评分（1-5）',type:'number',direction:'higher',weight:3,min:1,max:5}],
     hard:[],
     items:[]};
 }
@@ -1408,6 +1447,7 @@ function doUndo(){
   if(!UNDO) return;
   var u = UNDO; dropUndo();
   state = u.state;
+  editorPane('products');
   if($('#caseSel')) $('#caseSel').value = u.sel;
   if($('#caseDesc')) $('#caseDesc').textContent = u.desc;
   renderForm(); saveNow(); run(true);
@@ -1443,6 +1483,13 @@ function normalize(s){
     }
     if(type==='rank') o.ranks = parseRanks(f.ranks);
     if(type==='text') o.weight = 0;
+    // 仅保留显式给出的合法数值上下限（如 1-5 量表）；未定义就不猜范围
+    if(type === 'number' && f.integer === true) o.integer = true;
+    if(type === 'number' && typeof f.min === 'number' && isFinite(f.min)) o.min = f.min;
+    if(type === 'number' && typeof f.max === 'number' && isFinite(f.max)) o.max = f.max;
+    // 自定义考察方向的单位与人话说明：只影响展示，不进评分算法
+    o.unit = String(f.unit || '').trim().slice(0, 16);
+    o.why = String(f.why || '').trim().slice(0, 60);
     return o;
   });
   s.hard = (s.hard||[]).map(function(h){
@@ -1589,6 +1636,22 @@ function renderFields(){
     }else{
       extra = '<div class="hint">文字不参与打分，只用来做筛选条件或在报告里展示。</div>';
     }
+    if(f.type === 'number'){
+      extra = '<div class="wline"><span class="small">单位</span>'+
+        '<input class="f-unit" data-i="'+i+'" aria-label="比较项 '+(i+1)+' 的单位" '+
+          'placeholder="如 g / 英寸 / mAh（可留空）" value="'+esc(f.unit||'')+'" style="flex:1;min-width:0">'+
+        '</div>'+
+        '<div class="wline"><span class="small">范围</span>'+
+          '<input class="f-min" data-i="'+i+'" type="number" step="any" aria-label="比较项 '+(i+1)+' 的指标下限" '+
+            'placeholder="下限（可留空）" value="'+esc(numText(f.min))+'" style="flex:1;min-width:0">'+
+          '<span class="small">到</span>'+
+          '<input class="f-max" data-i="'+i+'" type="number" step="any" aria-label="比较项 '+(i+1)+' 的指标上限" '+
+            'placeholder="上限（可留空）" value="'+esc(numText(f.max))+'" style="flex:1;min-width:0">'+
+        '</div>'+
+        '<label><input type="checkbox" class="f-integer" data-i="'+i+'" '+(f.integer?'checked':'')+'> 仅建议整数目标</label>'+
+        '<div class="hint">固定量表（如 1–5、1–10）填好上下限，反事实建议不会越界；普通数字指标留空即可，不会按名称猜范围。</div>'+ extra;
+    }
+    if(f.why) extra += '<div class="hint">'+esc(f.why)+'</div>';
     return '<div class="row" data-fi="'+i+'">'+
       '<div class="hd"><span>比较项 '+(i+1)+' · '+(f.weight>0?'参与打分':'只用于筛选')+'</span>'+
       '<button class="del" data-del="field" data-i="'+i+'" aria-label="删除比较项 '+(i+1)+'">删除</button></div>'+
@@ -1602,6 +1665,9 @@ function renderFields(){
           'min="0" max="5" step="1" value="'+f.weight+'"'+
           (isText?' disabled':'')+'>'+
         '<span class="wv">'+f.weight+'</span></div>'+
+      (isText ? '' : '<div class="hint">'+(f.weight>0
+        ? '权重 '+f.weight+' 已进入完整度审核：候选缺这项就扣完整度，报告里会列出来'
+        : '权重 0：只用于筛选，不参与打分与完整度')+'</div>')+
     '</div>';
   }).join('');
 }
@@ -1629,8 +1695,11 @@ function originLine(it){
   return '<div class="origin">'+esc(it.id)+' · '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label)+' · '+esc(ref.date)+'</div>';
 }
 function renderItems(){
+  const expanded=new Set(Array.from(document.querySelectorAll('.parameters[open]'),d=>d.parentElement.dataset.id));
+  $('#itemCount').textContent=state.items.length;
+  $('#hardCount').textContent=state.hard.length;
   if(!state.items.length){
-    $('#items').innerHTML = '<div class="tip empty" style="margin:0 0 10px">还没有候选。点下面「+ 添加一个候选」，'+
+    $('#items').innerHTML = '<div class="tip empty" style="margin:0 0 10px">还没有候选。点「手动添加」，'+
       '或者把商品截图粘到这一页，我照图填 &mdash;&mdash; 两件起才比得出胜负。</div>';
     return;
   }
@@ -1657,15 +1726,13 @@ function renderItems(){
       return '<div>'+head+'<input class="i-field" id="'+fid+'" data-i="'+i+'" data-key="'+esc(f.key)+'" type="text" '+
         'value="'+esc(raw)+'"></div>';
     }).join('');
-    return '<div class="item" data-ii="'+i+'">'+
-      '<div class="hd"><span>候选 '+it.id+'</span>'+
+    return '<div class="item" data-id="'+esc(it.id)+'" data-ii="'+i+'">'+
+      '<div class="product-row"><span class="product-id">'+esc(it.id)+'</span>'+
+        '<input class="i-name" data-i="'+i+'" aria-label="候选 '+esc(it.id)+' 的名称" placeholder="名称" value="'+esc(it.name)+'">'+
+        '<input class="i-price" data-i="'+i+'" aria-label="候选 '+esc(it.id)+' 的价格" type="text" inputmode="decimal" placeholder="待补价格" value="'+esc(it.price)+'">'+
         '<button class="del" data-del="item" data-i="'+i+'" aria-label="删除候选 '+esc(it.name||it.id)+'">删除</button></div>'+
-      '<div class="top">'+
-        '<input class="i-name" data-i="'+i+'" aria-label="候选 '+it.id+' 的名称" placeholder="名称" value="'+esc(it.name)+'">'+
-        '<input class="i-price" data-i="'+i+'" aria-label="候选 '+it.id+' 的价格" type="text" inputmode="decimal" '+
-          'placeholder="待补价格" value="'+esc(it.price)+'">'+
-      '</div>'+
-      originLine(it)+'<div class="fields">'+fs+'</div></div>';
+      '<details class="parameters"'+(expanded.has(it.id)?' open':'')+'><summary>编辑参数'+
+        (it._origin?'与来源':'')+'</summary>'+originLine(it)+'<div class="fields">'+fs+'</div></details></div>';
   }).join('');
 }
 /* 预算旁那行小字：选了点券就把「≈ 多少元」算给用户看，别让 3180 看着像三千块 */
@@ -1709,7 +1776,7 @@ function renderReview(){
     var nm = String(it.name||'').trim() || ('候选 '+it.id);
     return '<option value="'+esc(nm)+'">'+esc(nm)+'</option>';
   }).join('');
-  sel.innerHTML = opts || '<option value="">（先在左边「4 正在看的几个候选」填一个）</option>';
+  sel.innerHTML = opts || '<option value="">（先在左边「商品清单」填一个）</option>';
   var stillThere = items.some(function(it){ return String(it.name||'').trim() === keep; });
   if(keep && stillThere) sel.value = keep;
 
@@ -1770,7 +1837,7 @@ function reviewMarkdown(){
 }
 $('#btnRvSave').onclick = function(){
   var name = $('#rvPick').value;
-  if(!name){ toast('先在左边「4 正在看的几个候选」里填一件，再回来记'); return; }
+  if(!name){ toast('先在左边「商品清单」里填一件，再回来记'); return; }
   var raw = $('#rvUse').value;
   if(raw === ''){ toast('「每周用几次」要填个数，几乎没用就写 0'); return; }
   state.records.push({
@@ -1877,11 +1944,36 @@ $('#btnNut').onclick = function(){
   runNut();
   if(window.innerWidth < 920) $('#nutOut').scrollIntoView({behavior:'smooth', block:'start'});
 };
+function viewPage(view){
+  $('#comparePage').hidden=view!=='compare';
+  $('#reviewPage').hidden=view!=='review';
+  $('#nutWrap').hidden=view!=='nutrition';
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+  if(view!=='compare'){
+    setGuide(true);
+    if(coachIdx>=0) coachEnd(false);
+  }
+}
+function editorPane(pane){
+  viewPage('compare');
+  document.querySelectorAll('[data-pane]').forEach(b=>{
+    const active=b.dataset.pane===pane;
+    b.setAttribute('aria-pressed',String(active));
+    $('#'+b.dataset.pane).hidden=!active;
+  });
+}
+document.querySelectorAll('[data-pane]').forEach(b=>b.onclick=()=>editorPane(b.dataset.pane));
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{
+  viewPage(b.dataset.view);window.scrollTo(0,0);
+});
+$('.logo').onclick=()=>editorPane('products');
 $('#btnGoNut').onclick = function(){
+  viewPage('nutrition');
   $('#nutWrap').scrollIntoView({behavior:'smooth', block:'start'});
   if(!nut.targets.length) toast('先点上想补的营养素，比如「维生素C」');
 };
 $('#btnBackTop').onclick = function(){
+  editorPane('products');
   $('#reportCard').scrollIntoView({behavior:'smooth', block:'start'});
 };
 $('#btnNutSigns').onclick = function(){
@@ -2013,6 +2105,7 @@ function pushNutToItems(){
   renderForm(); save(); run(true);
   toast(added ? ('已把 '+added+' 样填进候选，补个价格就能跟别的货一起比')
     : (skipped ? '这几样已经在候选里了，不用重复加' : '候选到 10 件了，先删几件再加'));
+  if(added) editorPane('products');
   if(added) $('#items').scrollIntoView({behavior:'smooth', block:'start'});
 }
 $('#nutOut').addEventListener('click', function(e){
@@ -2054,6 +2147,17 @@ function buildCase(){
   });
   if(Object.keys(ranks).length) needs.ranks = ranks;
   if(Object.keys(shapes).length) needs.shapes = shapes;
+  var bounds = {};
+  state.fields.forEach(function(f){
+    if(f.weight > 0 && f.type === 'number'){
+      var b = {};
+      if(typeof f.min === 'number' && isFinite(f.min)) b.min = f.min;
+      if(typeof f.max === 'number' && isFinite(f.max)) b.max = f.max;
+      if(f.integer === true) b.integer = true;
+      if(Object.keys(b).length) bounds[f.key] = b;
+    }
+  });
+  if(Object.keys(bounds).length) needs.bounds = bounds;
   state.hard.forEach(function(h){ needs.hard.push({field:h.field,op:h.op,value:h.value,label:h.label||h.field}); });
   // 单位不是人民币时，预算、候选价格、价格硬条件一起折成人民币——引擎只认一个口径，
   // 不然点券和元混在一个量表里，超预算判断会差十倍。
@@ -2087,7 +2191,9 @@ function lab(key){
     weight:'重量',weight_kg:'重量(kg)',battery_h:'续航(h)',ram_gb:'内存(GB)',
     vram_gb:'显存(GB)',fan_count:'风扇数',tier:'型号档位'};
   var f = state.fields.filter(function(x){return x.key===key;})[0];
-  return map[key] || (f && f.label) || (key==='price'?'价格':key);
+  var base = map[key] || (f && f.label) || (key==='price'?'价格':key);
+  // 自定义考察方向单独填的单位也带进报告表头与缺失指标
+  return base + ((f && f.unit) ? '（'+f.unit+'）' : '');
 }
 /* 一项用的是哪种比法，说人话。返回空串 = 就是普通的「越大/越小」，不用特意解释 */
 function shapeNote(f){
@@ -2205,6 +2311,21 @@ function decisiveMetrics(r){
   return { flip: flip, mute: mute, total: ms.length };
 }
 
+function editName(row){
+  return '<button class="report-edit" data-edit="'+esc(row.item_id)+'" title="编辑这件商品">'+esc(row.name)+'</button>';
+}
+$('#report').addEventListener('click',function(e){
+  const btn=e.target.closest('[data-edit]');
+  if(!btn) return;
+  sync();
+  if(stateKey()!==lastRunKey){toast('内容已改变，请先重新计算');return;}
+  const card=Array.from(document.querySelectorAll('#items .item')).find(el=>el.dataset.id===btn.dataset.edit);
+  if(!card) return;
+  editorPane('products');
+  card.querySelector('details').open=true;
+  card.querySelector('.i-price').focus({preventScroll:true});
+  card.scrollIntoView({block:'center'});
+});
 function renderReport(res){
   var el = $('#report');
   var aiCard = $('#aiWhyCard'); if(aiCard) aiCard.classList.add('hidden');
@@ -2219,7 +2340,7 @@ function renderReport(res){
       '<div class="es-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+
       '<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/><path d="M11 12h2"/></svg></div>'+
       '<p class="es-t">还没有可比的东西</p>'+
-      '<p class="small" style="margin:0">左边「④ 候选商品」还空着。至少加两件要对比的东西 &mdash;&mdash; 手填，或者把截图粘进来。</p>'+
+      '<p class="small" style="margin:0">左边「商品清单」还空着。至少加两件要对比的东西 &mdash;&mdash; 手填，或者把截图粘进来。</p>'+
       '<div style="margin-top:14px"><button class="mini" id="btnEmptyGo">＋ 加第一个候选</button></div></div>';
     lastResult = null;
     return;
@@ -2230,7 +2351,7 @@ function renderReport(res){
     return;
   }
   var r = res.result;
-  var html = '<div class="reptop">'+esc(String(r.title||'').trim() || '这次对比')+'</div>';
+  var html = '<div class="reptop">'+esc(String(r.title||'').trim() || '这次对比')+' · 预算 ¥'+esc(r.budget)+'</div>';
   // 折算是算完就不见了的，得留一句让用户对得上账：我填 3180，报告里怎么是 318
   if(priceUnit().k !== 1){
     html += '<div class="small" style="margin:-2px 0 12px">价格按 <b>1 元 = 10 点券</b> 折算成人民币再比，'
@@ -2269,7 +2390,7 @@ function renderReport(res){
       else if(!s.is_recommendable) note = '数据不足，不参与推荐';
       else if(s.is_data_incomplete) note = '数据不完整，结论需谨慎';
       else note = '数据完整';
-      html += '<div class="rank"><div class="line"><span>'+(i+1)+'. '+esc(s.name)+
+      html += '<div class="rank"><div class="line"><span>'+(i+1)+'. '+editName(s)+
         ' <span class="badge">¥'+esc(s.price)+'</span></span><b>'+scoreText(s)+'</b></div>'+
         '<div class="small">数据完整度 '+pctText(s.data_completeness)+
         '（有效权重 '+fmt(s.known_weight)+' / 适用权重 '+fmt(s.total_weight)+'）· 缺失指标：'+esc(missingText(s))+
@@ -2305,14 +2426,14 @@ function renderReport(res){
   if(r.rejected.length){
     html += '<div class="sec">为什么没选它们</div><ul class="plain">';
     r.rejected.forEach(function(x){
-      html += '<li><b>'+esc(x.name)+'</b><br>'+x.reasons.map(function(t){return esc(t);}).join('<br>')+'</li>';
+      html += '<li><b>'+editName(x)+'</b><br>'+x.reasons.map(function(t){return esc(t);}).join('<br>')+'</li>';
     });
     html += '</ul>';
   }
   if(r.moves.length){
     html += '<div class="sec">第二名要怎样才会赢</div>'+
       '<div class="small">当前表现得分差距 '+fmt(r.winner.display_score - r.runner_up.display_score)+
-      ' 分（百分制）；下面每条都经过「改一个字段 → 重新完整评分 → 排名验证」，按改动幅度从小到大列出：</div><ul class="plain">';
+      ' 分（百分制）；下面每条都经过「改一个字段 → 预算/硬约束/指标范围/60%完整度复查 + 重新完整评分 → 排名第一验证」，按改动幅度从小到大列出：</div><ul class="plain">';
     r.moves.slice(0,3).forEach(function(m){
       var dir = r.directions[m.metric]==='lower' ? '降到' : '提到';
       html += '<li><b>'+esc(lab(m.metric))+'</b> 从 '+esc(m.current)+' '+dir+' '+esc(m.target)+
@@ -2320,7 +2441,7 @@ function renderReport(res){
     });
     html += '</ul><div class="small">目标值按指标精度确定（至少 4 位小数），不是固定两位；每条都用真实评分引擎重新计算验证过。对 8G/16G 这类离散规格，中间值现实中可能并不存在。</div>';
   }else if(r.winner && r.runner_up){
-    html += '<div class="sec">第二名要怎样才会赢</div><div class="small">已逐项尝试单字段改动并重新完整评分验证：没有任何单字段改动能让第二名胜出，需要同时调整多个条件。</div>';
+    html += '<div class="sec">第二名要怎样才会赢</div><div class="small">当前搜索范围内未找到合法的反超方案。已复查预算、全部硬约束、指标取值范围和数据完整度门槛：在当前预算与约束下没有能让第二名单改一项后重新评分真实胜出的目标；可以调整需求/约束、补充数据，或另行分析多字段组合。</div>';
   }
   if(r.sensitivity && r.sensitivity.trials){
     var s = r.sensitivity;
@@ -2433,7 +2554,7 @@ function markdown(r){
   }
   if(r.moves.length){
     L = L.concat(['## 反事实：第二名要怎样才会赢','',
-      '当前表现得分差距 '+fmt(r.winner.display_score-r.runner_up.display_score)+' 分（百分制）。下列每条都经过「改一个字段 → 重新完整评分 → 排名验证」：','']);
+      '当前表现得分差距 '+fmt(r.winner.display_score-r.runner_up.display_score)+' 分（百分制）。下列每条都经过「改一个字段 → 预算/硬约束/指标范围/60%完整度复查 + 重新完整评分 → 排名第一验证」：','']);
     r.moves.slice(0,3).forEach(function(m){
       var dir = r.directions[m.metric]==='lower'?'降到':'提到';
       L.push('- **'+lab(m.metric)+'** 从 `'+m.current+'` '+dir+' `'+m.target+'`（'+Math.round(m.relative*100)+
@@ -2441,7 +2562,7 @@ function markdown(r){
     });
     L = L.concat(['','> 目标值按指标精度确定（至少 4 位小数），不是固定两位；改多个字段的组合不在 v0 范围内。','']);
   }else if(r.winner && r.runner_up){
-    L = L.concat(['## 反事实','','已逐项尝试单字段改动并重新完整评分验证：没有任何单字段改动能让第二名胜出，需要同时调整多个条件。','']);
+    L = L.concat(['## 反事实','','当前搜索范围内未找到合法的反超方案。在当前预算、全部硬约束、指标取值范围和数据完整度门槛下，没有能让第二名单改一项后重新评分真实胜出的目标；可以调整需求/约束、补充数据，或另行分析多字段组合。','']);
   }
   if(r.sensitivity && r.sensitivity.trials){
     var s = r.sensitivity;
@@ -2470,6 +2591,7 @@ function tVal(v){
   if(typeof v==='number') return String(v);
   return tStr(v);
 }
+function tKey(k){ return /^[A-Za-z0-9_-]+$/.test(String(k)) ? String(k) : tStr(k); }
 function toToml(){
   var c = buildCase(), n = c.needs;
   var L = ['# 由 specpick 网页版导出，可直接用 python -m specpick decide <目录> 复现',
@@ -2479,21 +2601,31 @@ function toToml(){
   }
   if(n.scene) L.push('scene = '+tStr(n.scene));
   L = L.concat(['budget = '+n.budget,'','[weights]']);
-  Object.keys(n.weights).forEach(function(m){ L.push(m+' = '+n.weights[m]); });
+  Object.keys(n.weights).forEach(function(m){ L.push(tKey(m)+' = '+n.weights[m]); });
   L = L.concat(['','[directions]']);
-  Object.keys(n.directions).forEach(function(m){ L.push(m+' = '+tStr(n.directions[m])); });
+  Object.keys(n.directions).forEach(function(m){ L.push(tKey(m)+' = '+tStr(n.directions[m])); });
   if(n.ranks){
     L = L.concat(['','# 档位顺序：从低到高，候选填其中一个词']);
     L.push('[ranks]');
-    Object.keys(n.ranks).forEach(function(k){ L.push(k+' = '+tVal(n.ranks[k])); });
+    Object.keys(n.ranks).forEach(function(k){ L.push(tKey(k)+' = '+tVal(n.ranks[k])); });
   }
   if(n.shapes){
     Object.keys(n.shapes).forEach(function(k){
       var c = n.shapes[k];
       var why = c.shape==='target' ? '越接近 '+(c.lo===c.hi ? c.lo : (c.lo+'~'+c.hi))+' 越好，偏出 '+c.tol+' 不给分'
         : c.shape==='log' ? '对数刻度' : '只按名次';
-      L = L.concat(['','# '+k+' 的比法：'+why,'[shapes.'+k+']','shape = '+tStr(c.shape)]);
+      L = L.concat(['','# '+k+' 的比法：'+why,'[shapes.'+tKey(k)+']','shape = '+tStr(c.shape)]);
       if(c.shape==='target') L = L.concat(['lo = '+c.lo,'hi = '+c.hi,'tol = '+c.tol]);
+    });
+  }
+  if(n.bounds && Object.keys(n.bounds).length){
+    L = L.concat(['','# 指标取值范围：反事实建议不得越界（未列出的指标不假设范围）','[bounds]']);
+    Object.keys(n.bounds).forEach(function(k){
+      var b = n.bounds[k] || {}, parts = [];
+      if(typeof b.min === 'number' && isFinite(b.min)) parts.push('min = '+b.min);
+      if(typeof b.max === 'number' && isFinite(b.max)) parts.push('max = '+b.max);
+      if(b.integer === true) parts.push('integer = true');
+      if(parts.length) L.push(tKey(k)+' = { '+parts.join(', ')+' }');
     });
   }
   n.hard.forEach(function(h){
@@ -2503,7 +2635,7 @@ function toToml(){
   var I = ['# 由 specpick 网页版导出，价格与参数为录入值，非实时报价',''];
   c.items.forEach(function(it){
     I = I.concat(['[[item]]','id = '+tStr(it.id),'name = '+tStr(it.name),'price = '+tVal(it.price)]);
-    state.fields.forEach(function(f){ I.push(f.key+' = '+tVal(it[f.key])); });
+    state.fields.forEach(function(f){ I.push(tKey(f.key)+' = '+tVal(it[f.key])); });
     I.push('');
   });
   return {needs:L.join('\n')+'\n', items:I.join('\n')};
@@ -2574,6 +2706,16 @@ function sync(){
   if(pu && pu.value) state.priceUnit = pu.value;
   state.priceWeight = Number($('#fPriceWeight').value)||0;
   Array.prototype.forEach.call(document.querySelectorAll('.f-label'),function(el){ state.fields[+el.dataset.i].label = el.value; });
+  Array.prototype.forEach.call(document.querySelectorAll('.f-unit'),function(el){ state.fields[+el.dataset.i].unit = el.value; });
+  document.querySelectorAll('.f-integer').forEach(function(el){ var f = state.fields[+el.dataset.i]; if(el.checked) f.integer = true; else delete f.integer; });
+  Array.prototype.forEach.call(document.querySelectorAll('.f-min,.f-max'),function(el){
+    var f = state.fields[+el.dataset.i];
+    var key = el.classList.contains('f-min') ? 'min' : 'max';
+    var raw = String(el.value == null ? '' : el.value).trim();
+    var n = raw === '' ? null : Number(raw);
+    if(n === null){ delete f[key]; return; }
+    if(isFinite(n)) f[key] = n;
+  });
   Array.prototype.forEach.call(document.querySelectorAll('.f-ranks'),function(el){
     var f = state.fields[+el.dataset.i];
     var list = parseRanks(el.value);
@@ -2629,7 +2771,10 @@ function run(silent){
   $('#tomlNeeds').value = t.needs; $('#tomlItems').value = t.items;
   if(!silent) toast(state.items.length ? '报告已生成' : '还没有候选：先加两件要对比的东西');
   // 只有用户自己点「生成裁决报告」时才跳过去；后台重算（比如校准权重）不要把人拽走
-  if(!silent && window.innerWidth>1000) $('#reportCard').parentElement.scrollTop=0;
+  if(!silent && window.innerWidth>1000){
+    $('#reportCard').parentElement.scrollTop=0;
+    if($('#reportCard').getBoundingClientRect().top<0) $('#reportCard').scrollIntoView({block:'start'});
+  }
   if(!silent && window.innerWidth <= 1000) $('#reportCard').scrollIntoView({behavior:'smooth',block:'start'});
   // 记下这份结论对应的输入；之后任何改动都会让「已过期」提示浮出来
   lastRunKey = stateKey();
@@ -2650,6 +2795,7 @@ function nextId(){
 }
 function setCase(id){
   // 换例子会整块覆盖表单：先留快照，误点一下还能撤回
+  editorPane('products');
   if(state && state.items && state.items.length) snapshot('切换了例子');
   // 回访记录属于「我这个人的判断档案」，换例子不该把它清掉
   var recs = (state && state.records) ? state.records : [];
@@ -2684,9 +2830,10 @@ $('#fileInput').addEventListener('change', function(){
       var mine = (state && state.records) ? state.records : [];
       snapshot('导入备份（会替换当前内容）');
       state = normalize(d);
+      editorPane('products');
       // 旧备份里没有回访记录：别把本机自己的判断档案清空
       if(!(state.records && state.records.length) && mine.length) state.records = mine;
-      $('#caseSel').value = '';
+      $('#caseSel').value = 'blank';
       $('#caseDesc').textContent = '已导入本机备份';
       renderForm(); save(); run(true);
       toast('备份已载入');
@@ -2736,7 +2883,8 @@ $('#formCard').addEventListener('change', function(e){
     return;
   }
   if(e.target.classList.contains('f-tlo') || e.target.classList.contains('f-thi') ||
-     e.target.classList.contains('f-ttol')){
+     e.target.classList.contains('f-ttol') || e.target.classList.contains('f-min') ||
+     e.target.classList.contains('f-max') || e.target.classList.contains('f-integer')){
     sync(); save(); run(true);
     return;
   }
@@ -2764,9 +2912,10 @@ $('#formCard').addEventListener('click', function(e){
 $('#btnAddField').onclick = function(){
   sync();
   var k = nextKey();
-  state.fields.push({key:k,label:'新比较项',type:'number',direction:'higher',shape:'span',weight:3});
+  state.fields.push({key:k,label:'新比较项',unit:'',type:'number',direction:'higher',shape:'span',weight:3});
   state.items.forEach(function(it){ it[k] = null; });
   renderForm(); save(); run(true);
+  toast('已加入权重与完整度审核：填名称、单位、越大/越小越好和权重；候选缺这项就扣完整度，报告里会列出来');
 };
 $('#btnAddHard').onclick = function(){
   sync();
@@ -2774,17 +2923,22 @@ $('#btnAddHard').onclick = function(){
   renderForm(); save();
 };
 $('#btnAddItem').onclick = function(){
+  editorPane('products');
   sync();
   var it = {id:nextId(),name:'新候选',price:null};
   state.fields.forEach(function(f){ it[f.key] = (f.type==='number' ? null : ''); });
   state.items.push(it);
   renderForm(); save(); run(true);
+  const added=$('#items .item:last-child');
+  added.querySelector('details').open=true;
+  added.querySelector('.i-name').select();
+  added.scrollIntoView({block:'nearest'});
 };
 // 报告空态里的「加第一个候选」：这块 HTML 每次重算都会重建，用事件委托
 document.addEventListener('click', function(e){
   if(!e.target || e.target.id !== 'btnEmptyGo') return;
   var b = $('#btnAddItem'); if(b) b.click();
-  var ic = $('#items'); if(ic && ic.scrollIntoView) ic.scrollIntoView({behavior:'smooth', block:'center'});
+
 });
 /* ---------- 云端识图：截图 → 结构化候选（模型只做录入，不打分） ---------- */
 var CLOUD_CFG = {
@@ -3098,6 +3252,11 @@ var ON_APP_ORIGIN = /(^|\.)app\.workbuddy\.host$/i.test(location.hostname);
 if(!ON_APP_ORIGIN){
   // 云端识图仅在正式域名提供。本机模式独立工作。
   $('#mirrorBar').style.display = '';
+  $('#aiPlanWrap .ap-top').hidden=true;
+  $('#aiPlanWrap .ap-act').hidden=true;
+  $('#aiPlanWrap .ap-tplcap').textContent='比较模板';
+  $('#hardSayWrap').hidden=true;
+  $('#btnAiWhy').hidden=true;
 
 }
 if(ON_APP_ORIGIN){
@@ -3403,10 +3562,12 @@ function aiFacts(r){
       }).join(' | '));
     }
     if(r.moves && r.moves.length){
-      L.push('第二名要翻盘的最小改动：'+r.moves.slice(0,3).map(function(m){
+      L.push('第二名要翻盘的最小改动（均已通过预算、硬约束、指标范围和推荐资格验证）：'+r.moves.slice(0,3).map(function(m){
         var dir = r.directions[m.metric]==='lower' ? '降到' : '提到';
         return lab(m.metric)+' 从 '+m.current+' '+dir+' '+m.target;
       }).join('；'));
+    }else if(r.runner_up){
+      L.push('反事实：当前搜索范围内未找到合法的反超方案，请勿编造翻盘条件。');
     }
     if(r.sensitivity && r.sensitivity.trials){
       L.push('结论稳不稳：重算 '+r.sensitivity.trials+' 次，第一名变化 '+r.sensitivity.flips.length+
@@ -3808,6 +3969,28 @@ var PLAN_PRESETS = {
     hards: [],
     notes:'模板只给了四个通用项，具体到品类（显示器要看色域、笔记本要看重量）自己加。',
     traps:['标价和券后价经常不是一个数，统一按你实际要付的那个填']
+  },
+  phone: {
+    label: '手机',
+    fields: [
+      { key:'ph_price', label:'价格（元）', type:'number', direction:'lower', shape:'span', weight:4,
+        why:'同样预算下少花的钱是实打实的，先定上限再比别的' },
+      { key:'ph_weight', label:'重量（g）', type:'number', direction:'lower', shape:'span', weight:3,
+        why:'直接影响长时间单手握持和放口袋的负担，轻 30g 手感就明显不同' },
+      { key:'ph_screen', label:'屏幕尺寸（英寸）', type:'number', direction:'higher', shape:'span', weight:3,
+        why:'决定看视频、读文字爽不爽，也连带影响机身大小和握持' },
+      { key:'ph_battery', label:'电池容量（mAh）', type:'number', direction:'higher', shape:'span', weight:4,
+        why:'决定一天能撑多久，不用中途找充电宝' },
+      { key:'ph_charge', label:'充电功率（W）', type:'number', direction:'higher', shape:'span', weight:2,
+        why:'决定临时补电要等多久，早上洗漱那会儿能回多少血' },
+      { key:'ph_storage', label:'存储（GB）', type:'number', direction:'higher', shape:'span', weight:3,
+        why:'装照片、App 和离线视频的空间，满了就得删东西或上云' },
+      { key:'ph_refresh', label:'刷新率（Hz）', type:'number', direction:'higher', shape:'span', weight:2,
+        why:'滑动和打游戏是否跟手顺滑，刷信息流也能感觉出来' }
+    ],
+    hards: [],
+    notes:'手机这七项按物理参数比，重量越轻越好；预算同时也在上面「预算」里卡死。哪几项对你不重要，取消勾选或把权重调低即可。',
+    traps:['电池容量大不等于续航一定长，系统调度和屏幕也吃电；标称快充功率还要看充电器是否另买']
   }
 };
 
@@ -3963,6 +4146,7 @@ function applyPlan(p, merge){
   if(lostItems) msg += '；有 ' + lostItems + ' 件候选的参数对不上新项目，已清空（8 秒内可撤回）';
   toast(msg);
   if(window.innerWidth < 920){
+    editorPane('preferences');
     var s2 = $('#step2'); if(s2 && s2.scrollIntoView) s2.scrollIntoView({behavior:'smooth', block:'start'});
   }
 }
@@ -4200,6 +4384,7 @@ $('#aiWhyAsk').addEventListener('keydown', function(e){
 
 /* ---------- 资料预览与提交 ---------- */
 const intake=setupIntake({
+  showProducts:()=>editorPane('products'),
   $,esc,readPrice,today:todayStr,
   current:function(){sync();return {...state,pristine:isPristine()};},
   apply:function({fresh,budget,fields,items}){
@@ -4211,12 +4396,15 @@ const intake=setupIntake({
     items.forEach(function(it){it.id=nextId();state.items.push(it);});
     renderForm();saveNow();run(true);
     $('#reportCard').parentElement.scrollTop=0;
+    editorPane('products');
     $('#step4').scrollIntoView({block:'start'});
     toast('已加入 '+items.length+' 件，核对价格和权重后再决定。');
   }
 });
+$('#backEdit').onclick=()=>$('#formCard').scrollIntoView({block:'start'});
 $('#btnDeskRun').onclick=function(){run();};
 document.addEventListener('keydown',function(e){
+  if($('#comparePage').hidden) return;
   if((e.ctrlKey||e.metaKey) && e.key==='Enter' && !e.isComposing){
     e.preventDefault();
     if(e.target.id==='pasteText') $('#btnPasteGo').click();
@@ -4256,7 +4444,7 @@ $('#btnHelp').onclick=function(){
   if(!$('#guide').classList.contains('hidden')) $('#guide').scrollIntoView({block:'start'});
 };
 $('#btnGuideHide').onclick = function(){ setGuide(true); };
-$('#btnGuideOpen').onclick = function(){ setGuide(false); $('#guide').scrollIntoView({block:'start'}); };
+$('#btnGuideOpen').onclick = function(){ viewPage('compare'); setGuide(false); $('#guide').scrollIntoView({block:'start'}); };
 
 /* 分步指引：每一步都指到页面上具体的位置 */
 var COACH_STEPS = [
@@ -4267,7 +4455,7 @@ var COACH_STEPS = [
   { sel:'#hards', title:'第 3 步：写死条件，不满足的直接淘汰',
     text:'这里是硬要求，比如「预算 ≤ 5000」。不满足的候选会被直接踢掉，报告里会写清原因 —— 这是它和推荐系统最大的不同。' },
   { sel:'#items .item', title:'第 4 步：这里就是填你要对比的物品',
-    text:'一个白框 = 一件商品。改名字、改价格、改各项数字就行。不够就点下面「+ 添加一个候选」，只要填真正会买的 3–8 个。' },
+    text:'一个白框 = 一件商品。改名字、改价格、改各项数字就行。不够就点「手动添加」，只要填真正会买的 3–8 个。' },
   { sel:'#btnRun', title:'第 5 步：点这个绿色按钮',
     text:'点一下「生成裁决报告」。改完数字不会自动算，必须点它才出结果。' },
   { sel:'#reportCard', title:'第 6 步：报告在这里读',
@@ -4313,6 +4501,7 @@ function coachGoto(i){
   coachClear();
   coachIdx = i;
   var st = steps[i];
+  editorPane(st.sel==='#fields'?'preferences':st.sel==='#hards'?'limits':'products');
   var el = document.querySelector(st.sel);
 
   $('#coachStep').textContent = (i + 1) + ' / ' + steps.length;
@@ -4349,8 +4538,8 @@ window.addEventListener('resize', function(){ if(coachIdx >= 0) coachSync(); });
 
 /* ---------- 启动 ---------- */
 (function boot(){
-  var opts = '<option value="blank">空白新对比</option>';
-  Object.keys(CASES).forEach(function(k){ opts += '<option value="'+k+'">'+esc(CASES[k].data.title)+'</option>'; });
+  var opts = '<option value="blank">自定义对比</option>';
+  Object.keys(CASES).forEach(function(k){ opts += '<option value="'+k+'">'+'示例 · '+esc(CASES[k].data.title)+'</option>'; });
   $('#caseSel').innerHTML = opts;
   var saved = load();
   if(saved){

@@ -42,5 +42,8 @@ jobs:
       - name: 登录态解析（会话形状 / 手机号打码）
         run: node web/login_test.js
 
+      - name: 反事实目标合法性（约束 / 范围 / 推荐资格 / 不可变）
+        run: node web/counterfactual_test.js
+
       - name: 单文件离线版与源码一致
         run: python web/build.py --check

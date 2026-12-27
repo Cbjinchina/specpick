@@ -679,6 +679,134 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "B", "name": "乙", "price": 50, "m1": 5, "m2": 100, "width_cm": 99}],
     ))
 
+    # ---- P0-2：反事实目标合法性（量表、预算、硬约束、非负价格、缺失与档位、bounds 校验） ----
+    out.append((
+        "cf_scale_upper_bound",
+        {"title": "5分制满分不得建议5.0001", "budget": 1000,
+         "weights": {"m": 2, "price": 1}, "directions": {"m": "higher", "price": "lower"},
+         "bounds": {"m": {"min": 1, "max": 5}}},
+        [{"id": "A", "name": "甲", "price": 100, "m": 5},
+         {"id": "B", "name": "乙", "price": 100, "m": 4}],
+    ))
+
+    out.append((
+        "cf_scale_lower_bound",
+        {"title": "1分下限不得建议小于1", "budget": 1000,
+         "weights": {"m": 1}, "directions": {"m": "lower"},
+         "bounds": {"m": {"min": 1, "max": 5}}},
+        [{"id": "A", "name": "甲", "price": 100, "m": 1},
+         {"id": "B", "name": "乙", "price": 100, "m": 4}],
+    ))
+
+    out.append((
+        "cf_unbounded_metric_no_assumed_range",
+        {"title": "未定义量表上下限时不凭空设5分上限", "budget": 1000,
+         "weights": {"m": 2, "price": 1}, "directions": {"m": "higher", "price": "lower"}},
+        [{"id": "A", "name": "甲", "price": 100, "m": 5},
+         {"id": "B", "name": "乙", "price": 100, "m": 4}],
+    ))
+
+    out.append((
+        "cf_hard_upper_bound",
+        {"title": "硬约束m<=10时不得建议>10", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "hard": [{"field": "m", "op": "<=", "value": 10, "label": "m不超过10"}]},
+        [{"id": "A", "name": "甲", "price": 50, "m": 10},
+         {"id": "B", "name": "乙", "price": 50, "m": 5}],
+    ))
+
+    out.append((
+        "cf_hard_lower_bound",
+        {"title": "硬约束m>=5时不得建议<5", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "lower"},
+         "hard": [{"field": "m", "op": ">=", "value": 5, "label": "m至少5"}]},
+        [{"id": "A", "name": "甲", "price": 50, "m": 5},
+         {"id": "B", "name": "乙", "price": 50, "m": 10}],
+    ))
+
+    out.append((
+        "cf_budget_upper_bound",
+        {"title": "price越大越好时也不得超预算", "budget": 100,
+         "weights": {"price": 1}, "directions": {"price": "higher"}},
+        [{"id": "A", "name": "甲", "price": 100},
+         {"id": "B", "name": "乙", "price": 80}],
+    ))
+
+    out.append((
+        "cf_budget_exact_boundary_allowed",
+        {"title": "恰好等于预算100的合法边界仍可用", "budget": 100,
+         "weights": {"price": 1}, "directions": {"price": "higher"}},
+        [{"id": "Z", "name": "原第一", "price": 100},
+         {"id": "A", "name": "挑战者", "price": 80}],
+    ))
+
+    out.append((
+        "cf_negative_price_forbidden",
+        {"title": "价格不得建议负数", "budget": 100,
+         "weights": {"price": 1}, "directions": {"price": "lower"}},
+        [{"id": "A", "name": "零元", "price": 0},
+         {"id": "B", "name": "十元", "price": 10}],
+    ))
+
+    out.append((
+        "cf_hard_boundary_allowed",
+        {"title": "恰好等于硬约束上限10仍合法", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "hard": [{"field": "m", "op": "<=", "value": 10, "label": "m不超过10"}]},
+        [{"id": "Z", "name": "原第一", "price": 50, "m": 10},
+         {"id": "A", "name": "挑战者", "price": 50, "m": 5}],
+    ))
+
+    out.append((
+        "cf_forbidden_exact_value_neq",
+        {"title": "命中!=禁止精确值时改取邻近合法值", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "shapes": {"m": {"shape": "target", "lo": 10, "hi": 12, "tol": 5}},
+         "hard": [{"field": "m", "op": "!=", "value": 12.0002, "label": "m不等于12.0002"}]},
+        [{"id": "Z", "name": "赢家", "price": 50, "m": 11},
+         {"id": "A", "name": "挑战者", "price": 50, "m": 20}],
+    ))
+
+    out.append((
+        "cf_forbidden_exact_value_not_in",
+        {"title": "命中not_in禁止值时改取邻近合法值", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "shapes": {"m": {"shape": "target", "lo": 10, "hi": 12, "tol": 5}},
+         "hard": [{"field": "m", "op": "not_in", "value": [12.0002], "label": "m不在禁止列表"}]},
+        [{"id": "Z", "name": "赢家", "price": 50, "m": 11},
+         {"id": "A", "name": "挑战者", "price": 50, "m": 20}],
+    ))
+
+    out.append((
+        "cf_missing_metric_not_filled",
+        {"title": "第二名缺失指标不被虚构补值", "budget": 100,
+         "weights": {"m1": 1, "m2": 1, "m3": 1},
+         "directions": {"m1": "higher", "m2": "higher", "m3": "higher"}},
+        [{"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 10, "m3": 10},
+         {"id": "B", "name": "乙", "price": 50, "m1": 6, "m2": 6},
+         {"id": "C", "name": "丙", "price": 50, "m1": 1, "m2": 1, "m3": 1}],
+    ))
+
+    out.append((
+        "cf_rank_metric_no_numeric_target",
+        {"title": "文字档位指标不生成小数档位目标", "budget": 100,
+         "weights": {"price": 1, "tier": 3},
+         "directions": {"price": "lower", "tier": "higher"},
+         "ranks": {"tier": ["低", "中", "高"]}},
+        [{"id": "A", "name": "甲", "price": 50, "tier": "高"},
+         {"id": "B", "name": "乙", "price": 40, "tier": "低"},
+         {"id": "C", "name": "丙", "price": 60, "tier": "中"}],
+    ))
+
+    out.append((
+        "cf_invalid_bounds_config",
+        {"title": "bounds上下限颠倒被输入校验拦截", "budget": 100,
+         "weights": {"m": 1}, "directions": {"m": "higher"},
+         "bounds": {"m": {"min": 5, "max": 1}}},
+        [{"id": "A", "name": "甲", "price": 50, "m": 3},
+         {"id": "B", "name": "乙", "price": 50, "m": 2}],
+    ))
+
     return out
 
 

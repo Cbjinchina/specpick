@@ -92,13 +92,23 @@ function buildFromState(s) {
     needs.weights.price = s.priceWeight;
     needs.directions.price = 'lower';
   }
+  const bounds = {};
   s.fields.forEach(function (f) {
     if (f.type === 'rank' && f.ranks && f.ranks.length) needs.ranks[f.key] = f.ranks;
     if (f.weight > 0 && (f.type === 'number' || f.type === 'rank')) {
       needs.weights[f.key] = f.weight;
       needs.directions[f.key] = f.type === 'rank' ? 'higher' : f.direction;
     }
+    if (f.weight > 0 && f.type === 'number' &&
+        (typeof f.min === 'number' || typeof f.max === 'number' || f.integer === true)) {
+      const b = {};
+      if (typeof f.min === 'number') b.min = f.min;
+      if (typeof f.max === 'number') b.max = f.max;
+      if (f.integer === true) b.integer = true;
+      bounds[f.key] = b;
+    }
   });
+  if (Object.keys(bounds).length) needs.bounds = bounds;
   if (!Object.keys(needs.ranks).length) delete needs.ranks;
   s.hard.forEach(function (h) {
     needs.hard.push({ field: h.field, op: h.op, value: h.value, label: h.label });
@@ -126,6 +136,7 @@ function core(needs, items) {
     budget: Number(needs.budget),
     weights: needs.weights || {},
     directions: needs.directions || {},
+    bounds: needs.bounds || {},
     hard: (needs.hard || []).map(function (h) {
       return { field: h.field, op: h.op, value: h.value };
     }).sort(function (a, b) { return (a.field + a.op) < (b.field + b.op) ? -1 : 1; }),

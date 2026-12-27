@@ -167,13 +167,17 @@ class ExampleCase(unittest.TestCase):
         runner_id = self.result.runner_up.item_id
         for move in self.result.moves:
             trial = [dict(it) for it in eligible]
+            mod_item = None
             for it in trial:
                 if str(it["id"]) == runner_id:
                     it[move.metric] = move.target
+                    mod_item = it
+            self.assertEqual(hard_reasons(mod_item, needs), [], move)
             rescored = score_items(
                 trial, needs["weights"], needs["directions"],
                 needs.get("ranks"), needs.get("shapes") or {})
             self.assertEqual(rescored[0].item_id, runner_id, move)
+            self.assertTrue(rescored[0].is_recommendable, move)
             self.assertIn(move.outcome, ("反超", "追平"))
 
     def test_sensitivity_shape(self):
@@ -639,23 +643,32 @@ class HardConstraintCandidateTests(unittest.TestCase):
 class CounterfactualVerificationTests(unittest.TestCase):
     """P0.6-2：反事实必须修改副本 → 重新完整评分 → 真实排序胜出；并区分追平/反超。"""
 
-    def _solve(self, items, weights, directions, shapes=None, ranks=None):
+    def _solve(self, items, weights, directions, shapes=None, ranks=None, needs=None):
         scored = score_items(items, weights, directions, ranks, shapes)
         winner, runner = scored[0], scored[1]
-        moves = counterfactual(items, winner, runner, weights, directions, ranks, shapes)
+        full_needs = needs or {
+            "title": "t", "budget": 1e12,
+            "weights": weights, "directions": directions,
+            "ranks": ranks or {}, "shapes": shapes or {},
+        }
+        moves = counterfactual(items, winner, runner, full_needs)
         return scored, winner, runner, moves
 
-    def _verify(self, items, weights, directions, shapes, runner_id, move):
+    def _verify(self, items, weights, directions, shapes, runner_id, move, needs=None, ranks=None):
         # 原始数据不能被修改：每次操作副本
         import copy
         before = copy.deepcopy(items)
         trial = [dict(it) for it in items]
+        mod_item = None
         for it in trial:
             if str(it["id"]) == runner_id:
                 it[move.metric] = move.target
-        rescored = score_items(trial, weights, directions, None, shapes)
+                mod_item = it
+        rescored = score_items(trial, weights, directions, ranks, shapes)
         self.assertEqual(items, before)
-        # P0-1：挑战者修改后必须可推荐且真实第一
+        # P0-1 + P0-2：挑战者修改后必须过全部预算/硬约束、可推荐且真实第一
+        if needs is not None:
+            self.assertEqual(hard_reasons(mod_item, needs), [], move)
         self.assertTrue(rescored[0].is_recommendable, move)
         self.assertEqual(rescored[0].item_id, runner_id, move)
         return rescored
@@ -852,6 +865,394 @@ class CounterfactualVerificationTests(unittest.TestCase):
         scored, winner, runner, moves = self._solve(items, weights, dirs, shapes)
         self.assertEqual(winner.item_id, "A")
         self.assertEqual(moves, [])
+
+
+class CounterfactualLegalityTests(unittest.TestCase):
+    """P0-2：反事实目标必须满足预算、全部硬约束、显式量表范围、非负价格、
+    60% 完整度与推荐资格、完整重评分第一名，且不虚构缺失值、不改原输入。"""
+
+    def _assert_legal_moves(self, needs, all_items, moves, runner_id):
+        from specpick.engine import _applicable_metrics
+        ranks = needs.get("ranks") or {}
+        shapes = needs.get("shapes") or {}
+        weights, dirs = needs["weights"], needs["directions"]
+        eligible = [it for it in all_items if not hard_reasons(it, needs)]
+        applicable = _applicable_metrics(all_items, weights, ranks)
+        base_rescored = score_items(eligible, weights, dirs, ranks, shapes, applicable)
+        base_ch = next(s for s in base_rescored if s.item_id == runner_id)
+        for mv in moves:
+            self.assertIn(mv.metric, weights, mv)
+            # 档位指标不得给出数值档位目标
+            self.assertFalse(ranks.get(mv.metric), (mv, "档位指标不应生成数值目标"))
+            # 不虚构原本缺失的指标值
+            orig_ch = next(it for it in eligible if str(it["id"]) == runner_id)
+            self.assertIsNotNone(to_num(orig_ch.get(mv.metric), ranks.get(mv.metric)), mv)
+            self.assertIsInstance(mv.target, (int, float))
+            self.assertNotIsInstance(mv.target, bool)
+            self.assertTrue(mv.target == mv.target and abs(mv.target) <= 1e12, mv)
+            trial = [dict(it) for it in eligible]
+            mod_item = None
+            for it in trial:
+                if str(it["id"]) == runner_id:
+                    it[mv.metric] = mv.target
+                    mod_item = it
+            # 预算 + 全部硬约束复用 hard_reasons
+            self.assertEqual(hard_reasons(mod_item, needs), [], mv)
+            # 非负价格
+            self.assertGreaterEqual(to_num(mod_item.get("price")), 0, mv)
+            # 显式 bounds 上下限
+            b = (needs.get("bounds") or {}).get(mv.metric) or {}
+            if "min" in b:
+                self.assertGreaterEqual(mv.target, float(b["min"]), mv)
+            if "max" in b:
+                self.assertLessEqual(mv.target, float(b["max"]), mv)
+            # 完整重评分后真实第一，可推荐且完整度分母不变
+            rescored = score_items(trial, weights, dirs, ranks, shapes, applicable)
+            self.assertEqual(rescored[0].item_id, runner_id, mv)
+            new_ch = next(s for s in rescored if s.item_id == runner_id)
+            self.assertTrue(new_ch.is_scorable and new_ch.is_recommendable, mv)
+            self.assertEqual(new_ch.total_weight, base_ch.total_weight, mv)
+
+    def test_counterfactual_rejects_target_violating_hard_upper_bound(self):
+        # 旧版给 m=10.0001（>10 违反硬约束）；修复后不得返回任何违反 m<=10 的目标
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m": 1}, "directions": {"m": "higher"},
+                 "hard": [{"field": "m", "op": "<=", "value": 10, "label": "m不超过10"}]}
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 10},
+                 {"id": "B", "name": "乙", "price": 50, "m": 5}]
+        res, errors = evaluate("t", needs, items)
+        self.assertEqual(errors, [])
+        self.assertEqual(res.moves, [])
+        # 外部审查夹具：target 形状下旧版返回 1.2501（违反 <=1）
+        needs2 = {"title": "t", "budget": 100,
+                  "weights": {"m": 1}, "directions": {"m": "higher"},
+                  "shapes": {"m": {"shape": "target", "lo": 1, "hi": 5, "tol": 1.25}},
+                  "hard": [{"field": "m", "op": "<=", "value": 1, "label": "m不超过1"}]}
+        items2 = [{"id": "Z", "name": "甲", "price": 50, "m": 1},
+                  {"id": "A", "name": "乙", "price": 50, "m": 0.5}]
+        r2, _ = evaluate("t2", needs2, items2)
+        for m in r2.moves:
+            self.assertLessEqual(m.target, 1.0, m)
+        self._assert_legal_moves(needs2, items2, r2.moves, r2.runner_up.item_id if r2.runner_up else "")
+
+    def test_counterfactual_rejects_lower_and_strict_bounds(self):
+        # 严格小于 m < 2：B 在 (1.5, 2) 内有合法解，返回的任何目标必须严格 < 2
+        lt_needs = {"title": "t", "budget": 100, "weights": {"m": 1},
+                    "directions": {"m": "higher"},
+                    "hard": [{"field": "m", "op": "<", "value": 2, "label": "m小于2"}]}
+        lt_items = [{"id": "A", "name": "甲", "price": 50, "m": 1.5},
+                    {"id": "B", "name": "乙", "price": 50, "m": 1.0}]
+        lt_res, errors = evaluate("lt", lt_needs, lt_items)
+        self.assertEqual(errors, [])
+        self.assertTrue(lt_res.moves)
+        for m in lt_res.moves:
+            self.assertLess(m.target, 2.0)
+        self._assert_legal_moves(lt_needs, lt_items, lt_res.moves, "B")
+
+        # 下界 m >= 5 且越小越好：B 要赢必须降到 5 以下，全部属于非法目标 -> 无解
+        ge_needs = {"title": "t", "budget": 100, "weights": {"m": 1},
+                    "directions": {"m": "lower"},
+                    "hard": [{"field": "m", "op": ">=", "value": 5, "label": "m至少5"}]}
+        ge_items = [{"id": "A", "name": "甲", "price": 50, "m": 5},
+                    {"id": "B", "name": "乙", "price": 50, "m": 10}]
+        ge_res, _ = evaluate("ge", ge_needs, ge_items)
+        self.assertEqual(ge_res.moves, [])
+
+        # 严格大于 m > 5 且越小越好：B 在 (5, 6) 内有合法解，任何返回目标必须严格 > 5
+        gt_needs = {"title": "t", "budget": 100, "weights": {"m": 1},
+                    "directions": {"m": "lower"},
+                    "hard": [{"field": "m", "op": ">", "value": 5, "label": "m大于5"}]}
+        gt_items = [{"id": "A", "name": "甲", "price": 50, "m": 6},
+                    {"id": "B", "name": "乙", "price": 50, "m": 10}]
+        gt_res, _ = evaluate("gt", gt_needs, gt_items)
+        self.assertTrue(gt_res.moves)
+        for m in gt_res.moves:
+            self.assertGreater(m.target, 5.0)
+        self._assert_legal_moves(gt_needs, gt_items, gt_res.moves, "B")
+
+    def test_counterfactual_rejects_target_over_budget(self):
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"price": 1}, "directions": {"price": "higher"}}
+        items = [{"id": "A", "name": "甲", "price": 100},
+                 {"id": "B", "name": "乙", "price": 80}]
+        res, _ = evaluate("t", needs, items)
+        self.assertEqual(res.moves, [])
+        # 加一个可合法改动的第二指标时，其他指标可给解，但 price 仍不得超预算
+        needs["weights"]["m"] = 1
+        needs["directions"]["m"] = "higher"
+        items[0]["m"], items[1]["m"] = 10, 6
+        res2, _ = evaluate("t2", needs, items)
+        for mv in res2.moves:
+            self.assertNotEqual(mv.metric, "price", mv)
+
+    def test_counterfactual_never_suggests_negative_price(self):
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"price": 1}, "directions": {"price": "lower"}}
+        items = [{"id": "A", "name": "零元", "price": 0},
+                 {"id": "B", "name": "十元", "price": 10}]
+        res, _ = evaluate("t", needs, items)
+        self.assertEqual(res.moves, [])
+        # 即使显式 bounds 写了负数下界，price 仍不允许为负
+        needs["bounds"] = {"price": {"min": -100, "max": 100}}
+        res2, _ = evaluate("t2", needs, items)
+        self.assertEqual(res2.moves, [])
+
+    def test_counterfactual_defined_scale_bounds_enforced(self):
+        up_needs = {"title": "t", "budget": 1000,
+                    "weights": {"m": 2, "price": 1},
+                    "directions": {"m": "higher", "price": "lower"},
+                    "bounds": {"m": {"min": 1, "max": 5}}}
+        items = [{"id": "A", "name": "甲", "price": 100, "m": 5},
+                 {"id": "B", "name": "乙", "price": 100, "m": 4}]
+        res, _ = evaluate("scale_up", up_needs, items)
+        self.assertEqual([m for m in res.moves if m.metric == "m"], [])
+        # 显式 max=5 合法且可达：id A 在前的挑战者追到 5 即合法胜出
+        up_needs_ok = dict(up_needs)
+        items_ok = [{"id": "Z", "name": "原第一", "price": 100, "m": 5},
+                    {"id": "A", "name": "挑战者", "price": 100, "m": 4}]
+        res_ok, _ = evaluate("scale_ok", up_needs_ok, items_ok)
+        m_moves = [m for m in res_ok.moves if m.metric == "m"]
+        self.assertTrue(m_moves)
+        self.assertLessEqual(m_moves[0].target, 5.0)
+        self._assert_legal_moves(up_needs_ok, items_ok, res_ok.moves, "A")
+        # 下界 min=1
+        lo_needs = {"title": "t", "budget": 1000, "weights": {"m": 1},
+                    "directions": {"m": "lower"}, "bounds": {"m": {"min": 1}}}
+        lo_items = [{"id": "A", "name": "甲", "price": 100, "m": 1},
+                    {"id": "B", "name": "乙", "price": 100, "m": 4}]
+        lo_res, _ = evaluate("scale_lo", lo_needs, lo_items)
+        self.assertEqual([m for m in lo_res.moves if m.target < 1], [])
+
+    def test_counterfactual_unbounded_metric_does_not_invent_range(self):
+        # 没有显式 bounds 也没有对应硬约束时，不假设 5 分上限，也不假设非价格指标非负
+        needs = {"title": "t", "budget": 1000,
+                 "weights": {"m": 2, "price": 1},
+                 "directions": {"m": "higher", "price": "lower"}}
+        items = [{"id": "A", "name": "甲", "price": 100, "m": 5},
+                 {"id": "B", "name": "乙", "price": 100, "m": 4}]
+        res, _ = evaluate("free_m", needs, items)
+        self.assertTrue(any(m.metric == "m" and m.target > 5 for m in res.moves))
+        n2 = {"title": "t", "budget": 100, "weights": {"offset": 1},
+              "directions": {"offset": "higher"}}
+        i2 = [{"id": "A", "name": "A", "price": 50, "offset": -5},
+              {"id": "B", "name": "B", "price": 50, "offset": -10}]
+        r2, _ = evaluate("neg_offset", n2, i2)
+        self.assertTrue(any(m.target < 0 for m in r2.moves))
+
+    def test_counterfactual_allows_target_exactly_on_legal_boundary(self):
+        # 预算边界 100 恰好相等可追平胜出
+        needs_b = {"title": "t", "budget": 100, "weights": {"price": 1},
+                   "directions": {"price": "higher"}}
+        items_b = [{"id": "Z", "name": "原第一", "price": 100},
+                   {"id": "A", "name": "挑战者", "price": 80}]
+        rb, _ = evaluate("b", needs_b, items_b)
+        self.assertTrue(any(m.metric == "price" and m.target == 100.0 for m in rb.moves))
+        # 硬约束 m<=10 边界 10.0 恰好合法
+        needs_h = {"title": "t", "budget": 100, "weights": {"m": 1},
+                   "directions": {"m": "higher"},
+                   "hard": [{"field": "m", "op": "<=", "value": 10, "label": "m不超过10"}]}
+        items_h = [{"id": "Z", "name": "原第一", "price": 50, "m": 10},
+                   {"id": "A", "name": "挑战者", "price": 50, "m": 5}]
+        rh, _ = evaluate("h", needs_h, items_h)
+        self.assertTrue(any(m.target == 10.0 for m in rh.moves))
+        self._assert_legal_moves(needs_h, items_h, rh.moves, "A")
+
+    def test_counterfactual_never_returns_forbidden_exact_value(self):
+        for op, val in (("!=", 12.0002), ("not_in", [12.0002]), ("in", [20, 11, 12.0001])):
+            needs = {"title": "t", "budget": 100,
+                     "weights": {"m": 1}, "directions": {"m": "higher"},
+                     "shapes": {"m": {"shape": "target", "lo": 10, "hi": 12, "tol": 5}},
+                     "hard": [{"field": "m", "op": op, "value": val, "label": "禁值规则"}]}
+            items = [{"id": "Z", "name": "赢家", "price": 50, "m": 11},
+                     {"id": "A", "name": "挑战者", "price": 50, "m": 20}]
+            res, _ = evaluate("cf", needs, items)
+            self.assertTrue(res.moves, (op, val))
+            self.assertNotEqual(res.moves[0].target, 12.0002)
+            for mv in res.moves:
+                self.assertNotEqual(mv.target, 12.0002)
+            self._assert_legal_moves(needs, items, res.moves, "A")
+        # 禁止值附近没有任何合法可胜格点时，宁可无解也不返回禁止值
+        needs_in = {"title": "t", "budget": 100, "weights": {"m": 1},
+                    "directions": {"m": "higher"},
+                    "hard": [{"field": "m", "op": "in", "value": [5, 10], "label": "只允许5或10"}]}
+        items_in = [{"id": "Z", "name": "赢家", "price": 50, "m": 10},
+                    {"id": "A", "name": "挑战者", "price": 50, "m": 5}]
+        # 原赢家 m=10 在列表内，挑战者 m=5 也在列表内；B 要赢必须 >10（列表外）
+        r_in, _ = evaluate("in_none", needs_in, items_in)
+        for mv in r_in.moves:
+            self.assertIn(mv.target, [5, 10])
+
+    def test_counterfactual_never_invents_missing_metric_values(self):
+        needs = {"title": "t", "budget": 100,
+                 "weights": {"m1": 1, "m2": 1, "m3": 1},
+                 "directions": {"m1": "higher", "m2": "higher", "m3": "higher"}}
+        items = [{"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 10, "m3": 10},
+                 {"id": "B", "name": "乙", "price": 50, "m1": 6, "m2": 6},
+                 {"id": "C", "name": "丙", "price": 50, "m1": 1, "m2": 1, "m3": 1}]
+        res, _ = evaluate("t", needs, items)
+        self.assertIsNotNone(res.runner_up)
+        self.assertTrue(res.moves)  # 有合法其他指标建议，但不是补缺失的 m3
+        self.assertTrue(all(m.metric != "m3" for m in res.moves))
+        for mv in res.moves:
+            t = [dict(it) for it in items if not hard_reasons(it, needs)]
+            for it in t:
+                if it["id"] == res.runner_up.item_id:
+                    it[mv.metric] = mv.target
+            ch = next(s for s in score_items(t, needs["weights"], needs["directions"]) if s.item_id == "B")
+            self.assertIn("m3", ch.missing_metrics)
+
+    def test_counterfactual_rank_and_ordinal_metrics_skip_fake_numbers(self):
+        needs = {"title": "t", "budget": 100, "weights": {"price": 1, "tier": 5},
+                 "directions": {"price": "lower", "tier": "higher"},
+                 "ranks": {"tier": ["低", "中", "高"]}}
+        items = [{"id": "A", "name": "甲", "price": 20, "tier": "高"},
+                 {"id": "B", "name": "乙", "price": 90, "tier": "低"},
+                 {"id": "C", "name": "丙", "price": 50, "tier": "中"}]
+        res, _ = evaluate("rank", needs, items)
+        self.assertTrue(all(m.metric != "tier" for m in res.moves))
+        # 直接把不可推荐挑战者或缺失完整 needs 传给 counterfactual 也不产出建议
+        scored = score_items(items, {"tier": 1, "price": 1}, {"tier": "higher", "price": "lower"},
+                             needs["ranks"])
+        for s in scored:
+            for m in counterfactual(items, s, s, needs):
+                self.fail(f"相同候选不应产生反事实：{m}")
+
+    def test_counterfactual_requires_full_needs_and_rejects_bad_inputs(self):
+        needs = {"title": "t", "budget": 100, "weights": {"m": 1}, "directions": {"m": "higher"}}
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 10},
+                 {"id": "B", "name": "乙", "price": 50, "m": 5}]
+        scored = score_items(items, needs["weights"], needs["directions"])
+        with self.assertRaises(TypeError):
+            counterfactual(items, scored[0], scored[1])  # type: ignore[call-arg]
+        for bad_needs in (None, {}, {"weights": []}, {"weights": {"m": 1}, "bounds": "bad"}):
+            self.assertEqual(counterfactual(items, scored[0], scored[1], bad_needs), [])  # type: ignore[arg-type]
+        self.assertEqual(counterfactual(items, None, scored[1], needs), [])  # type: ignore[arg-type]
+        self.assertEqual(counterfactual(items, scored[0], None, needs), [])  # type: ignore[arg-type]
+        # 非可推荐挑战者（完整度不足）直接调用也不给建议
+        low_items = [{"id": "A", "name": "A", "price": 50, "m": 5, "n": 1},
+                     {"id": "B", "name": "B", "price": 50, "m": 10}]
+        low_scored = score_items(low_items, {"m": 1, "n": 1}, {"m": "higher", "n": "higher"})
+        low_runner = next(s for s in low_scored if s.item_id == "B")
+        self.assertFalse(low_runner.is_recommendable)
+        self.assertEqual(counterfactual(low_items, scored[0], low_runner,
+                                        {"weights": {"m": 1, "n": 1}, "directions": {"m": "higher", "n": "higher"}}), [])
+        # 单项 bounds 配置非法（如 NaN）时保守跳过该指标而不抛异常
+        bad_b = dict(needs, bounds={"m": {"min": float("nan"), "max": 5}})
+        self.assertEqual(counterfactual(items, scored[0], scored[1], bad_b), [])
+
+    def test_invalid_bounds_config_is_rejected_by_validate_case(self):
+        base_items = [{"id": "A", "name": "甲", "price": 50, "m": 3}]
+        cases = [
+            ({"m": {"min": 5, "max": 1}}, "bounds.m 的 min 不能大于 max"),
+            ({"m": {"min": "1", "max": 5}}, "bounds.m.min 必须是 -1e12 到 1e12 之间的有限数字"),
+            ({"m": {"min": True}}, "bounds.m.min 必须是 -1e12 到 1e12 之间的有限数字"),
+            ({"m": {"max": float("inf")}}, "bounds.m.max 必须是 -1e12 到 1e12 之间的有限数字"),
+            ({"m": {}}, "bounds.m 至少需要 min 或 max"),
+            ({"m": [1, 5]}, "bounds.m 必须是一个表"),
+            ({"other": {"min": 1}}, "bounds.other 没有对应的权重项"),
+        ]
+        for b, expected in cases:
+            needs = {"title": "t", "budget": 100, "weights": {"m": 1},
+                     "directions": {"m": "higher"}, "bounds": b}
+            self.assertIn(expected, validate_case(needs, base_items), (b, expected))
+        needs_not_table = {"title": "t", "budget": 100, "weights": {"m": 1},
+                           "directions": {"m": "higher"}, "bounds": []}
+        self.assertIn("bounds 必须是一个表", validate_case(needs_not_table, base_items))
+        # 仅给单边 min 或 max 的合法 bounds 不报错
+        ok_needs = dict(needs_not_table, bounds={"m": {"min": 0}})
+        self.assertEqual(validate_case(ok_needs, base_items), [])
+
+    def test_every_returned_move_passes_constraints_and_recommendation_gate(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("verify_script", ROOT / "web" / "verify.py")
+        verify_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verify_mod)
+        checked = 0
+        for cid, needs, items in verify_mod.synthetic():
+            res, errors = evaluate(cid, needs, items)
+            if errors:
+                # 输入校验拦截的案例绝不产生反事实建议
+                self.assertEqual(res.moves, [], cid)
+                continue
+            if res.runner_up:
+                self._assert_legal_moves(needs, items, res.moves, res.runner_up.item_id)
+            checked += len(res.moves)
+        self.assertGreater(checked, 10)
+
+    def test_counterfactual_input_immutable_with_guard_dicts(self):
+        import copy
+
+        class NoWriteDict(dict):
+            def __setitem__(self, key, value):
+                raise AssertionError(f"禁止修改原始输入对象：写入 {key}")
+
+            def __delitem__(self, key):
+                raise AssertionError(f"禁止删除原始输入键：{key}")
+
+        raw_items = [{"id": "A", "name": "甲", "price": 50, "m": 10, "n": 3, "sources": {"m": "official"}},
+                     {"id": "B", "name": "乙", "price": 40, "m": 5, "n": 2, "sources": {"m": "price"}}]
+        raw_needs = {"title": "t", "budget": 100,
+                     "weights": {"m": 2, "n": 1}, "directions": {"m": "higher", "n": "higher"},
+                     "shapes": {"m": {"shape": "span"}},
+                     "bounds": {"n": {"min": 0, "max": 10}},
+                     "hard": [{"field": "n", "op": ">=", "value": 1, "label": "n至少1", "tags": ["a"]}]}
+        snapshot = copy.deepcopy((raw_items, raw_needs))
+        frozen_items = [NoWriteDict(it) for it in raw_items]
+        frozen_needs = NoWriteDict(raw_needs)
+        before_repr = repr((raw_items, raw_needs))
+        res, errors = evaluate("immutable", frozen_needs, frozen_items)
+        self.assertEqual(errors, [])
+        self.assertTrue(res.moves)
+        scored = score_items(frozen_items, raw_needs["weights"], raw_needs["directions"])
+        direct_moves = counterfactual(frozen_items, scored[0], scored[1], frozen_needs)
+        self.assertTrue(direct_moves)
+        self.assertEqual(raw_items, snapshot[0])
+        self.assertEqual(raw_needs, snapshot[1])
+        self.assertEqual(repr((raw_items, raw_needs)), before_repr)
+
+    def test_counterfactual_preserves_applicable_denominator_and_60pct(self):
+        # C 被硬约束淘汰但填了 m3 -> m3 仍进适用指标分母；B 完整度 2/3=66.7% 达标可推荐。
+        # 反事实修改 B 的 m1/m2 时，B 的 total_weight 必须仍是 3（分母不缩成 2），且仍 >=60%。
+        needs = {
+            "title": "t", "budget": 100,
+            "weights": {"m1": 1, "m2": 1, "m3": 1},
+            "directions": {"m1": "higher", "m2": "higher", "m3": "higher"},
+            "hard": [{"field": "width_cm", "op": "<=", "value": 30, "label": "宽<=30"}],
+        }
+        items = [
+            {"id": "A", "name": "甲", "price": 50, "m1": 10, "m2": 10, "m3": 5, "width_cm": 20},
+            {"id": "B", "name": "乙", "price": 50, "m1": 4, "m2": 5, "width_cm": 25},
+            {"id": "C", "name": "丙", "price": 50, "m3": 100, "width_cm": 99},
+        ]
+        res, _ = evaluate("denom", needs, items)
+        by_id = {s.item_id: s for s in res.accepted}
+        self.assertEqual(by_id["B"].total_weight, 3.0)
+        self.assertAlmostEqual(by_id["B"].data_completeness, 2 / 3, places=4)
+        self.assertEqual(res.winner.item_id, "A")
+        self.assertEqual(res.runner_up.item_id, "B")
+        self._assert_legal_moves(needs, items, res.moves, "B")
+
+    def test_no_feasible_target_wording_mentions_current_constraints(self):
+        needs = {"title": "t", "budget": 100, "weights": {"m": 1}, "directions": {"m": "higher"},
+                 "shapes": {"m": {"shape": "target", "lo": 0, "hi": 10, "tol": 5}}}
+        items = [{"id": "A", "name": "甲", "price": 50, "m": 5},
+                 {"id": "B", "name": "乙", "price": 50, "m": 6}]
+        res, _ = evaluate("none", needs, items)
+        self.assertEqual(res.moves, [])
+        text = render_decision(res)
+        self.assertIn("当前搜索范围内未找到合法的反超方案", text)
+        self.assertIn("预算", text)
+        self.assertIn("硬约束", text)
+        self.assertNotIn("需要同时调整多个条件", text)
+        html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        self.assertGreaterEqual(html.count("当前搜索范围内未找到合法的反超方案"), 3)  # 页面 + Markdown + AI 事实
+        self.assertNotIn("需要同时调整多个条件", html)
+        # 有解报告明确写出已复查预算与硬约束
+        needs_ok = {"title": "t", "budget": 100, "weights": {"m": 1}, "directions": {"m": "higher"}}
+        items_ok = [{"id": "A", "name": "甲", "price": 100, "m": 10},
+                    {"id": "B", "name": "乙", "price": 50, "m": 5}]
+        ok_res, _ = evaluate("ok", needs_ok, items_ok)
+        self.assertIn("预算、全部硬约束", render_decision(ok_res))
 
 
 class SensitivityAndDecideTests(unittest.TestCase):
@@ -1501,7 +1902,10 @@ class ReportDisplayTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(result.moves, [])
         text = render_decision(result)
-        self.assertIn("没有任何单字段改动能让第二名胜出", text)
+        self.assertIn("当前搜索范围内未找到合法的反超方案", text)
+        self.assertIn("预算", text)
+        self.assertIn("硬约束", text)
+        self.assertNotIn("需要同时调整多个条件", text)
 
     def test_playground_summary_uses_display_score_not_total(self):
         import importlib.util

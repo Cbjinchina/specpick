@@ -33,14 +33,26 @@ async function test(page, file) {
   const report=()=>page.innerText('#report');
   const count=sel=>page.locator(sel).count();
   const wait=(sel,opts)=>page.waitForSelector(sel,opts);
+  await click('[data-pane=preferences]');
+  assert.equal(await page.isVisible('#fields'),true);
+  await click('[data-pane=limits]');
+  assert.equal(await page.isVisible('#hards'),true);
+  await click('[data-view=review]');
+  assert.equal(await page.isVisible('#reviewCard'),true);
+  assert.equal(await page.isVisible('#comparePage'),false);
+  await click('[data-view=nutrition]');
+  assert.equal(await page.isVisible('#nutCard'),true);
+  await click('#btnBackTop');
+  await click('#report .report-edit');
+  assert.equal(await page.isVisible('#items .parameters[open] .fields'),true);
   const b='.i-price[data-i="1"]';
   for(const raw of ['', '待确认', '99-129', '-1']){
     await fill(b,raw);await click('#btnDeskRun');
     assert.match(await report(),/无法确认是否在预算内/);
-    assert.match((await report()).slice(0,60),/折叠不锈钢窄款/);
+    assert.match(await page.innerText('#report .hero'),/折叠不锈钢窄款/);
   }
   await fill(b,'0');await page.keyboard.press('Control+Enter');
-  assert.match((await report()).slice(0,60),/¥0/);
+  assert.match(await page.innerText('#report .hero'),/¥0/);
   await fill(b,'');await click('#btnDeskRun');
   assert.match(await val('#tomlItems'),/price = ""/);
   await page.reload();
@@ -92,6 +104,23 @@ async function test(page, file) {
   await click('#btnPasteGo');
   assert.equal(await val('[data-k=price]'),'');
   assert.equal(await page.evaluate(()=>document.querySelector('#pasteCard').scrollWidth<=document.querySelector('#pasteCard').clientWidth+1),true);
+  await click('#btnRun');await click('#backEdit');
+  await click('[data-pane=preferences]');
+  await click('[data-pane=products]');
+  assert.equal(await page.isVisible('#draft'),true);
+  await click('#btnAddItem');
+  assert.equal(await page.isVisible('#items .item:last-child .fields'),true);
+  await click('#clearRows');
+  await fill('#pasteText','普通商品甲 ¥100\n\n普通商品乙 ¥90');
+  await click('#btnPasteGo');
+  await page.selectOption('#importMode','new');
+  await fill('#draftBudget','200');
+  await fill('[data-k=m1]','5');
+  await page.locator('[data-k=m1]').nth(1).fill('4');
+  page.once('dialog',dialog=>dialog.accept());
+  await click('#acceptRows');
+  await page.waitForFunction(()=>document.querySelector('#tomlNeeds').value.includes('m1 = { min = 1, max = 5 }'));
+  assert.doesNotMatch(await report(),/5\.0001/);
   assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);
 }

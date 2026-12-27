@@ -1,12 +1,13 @@
 'use strict';
 /* 四种输入共用临时核对表。确认前不写入对比，刷新后不保留原图和原文。 */
-function setupIntake({$, esc, readPrice, current, apply, today}) {
+function setupIntake({$, esc, readPrice, current, apply, today, showProducts}) {
   const all = q => Array.from(document.querySelectorAll(q));
   const note = (msg, warn=false)=>{
     $('#pasteNote').textContent=msg;
     $('#pasteNote').classList.toggle('warn',warn);
   };
   function panel(name) {
+    showProducts();
     all('[data-panel]').forEach(b=>{
       const on=b.dataset.panel===name;
       b.setAttribute('aria-pressed',String(on));
@@ -44,7 +45,7 @@ function setupIntake({$, esc, readPrice, current, apply, today}) {
     selectedMode=$('#importMode').value;
     const state=current();
     fields=newMode()?autoFields():state.fields;
-    if(newMode() && !fields.length) fields=[{key:'m1',label:'综合评分（1-5）',type:'number',weight:3,direction:'higher'}];
+    if(newMode() && !fields.length) fields=[{key:'m1',label:'综合评分（1-5）',type:'number',min:1,max:5,weight:3,direction:'higher'}];
     base=JSON.stringify([state.caseId,state.priceUnit,state.fields]);
     $('#draftBudgetLabel').hidden=!newMode();
     $('#modeHint').textContent=newMode()?'新建会替换当前对比，保留回访。缺价商品暂不参加推荐。':
@@ -202,7 +203,7 @@ function setupIntake({$, esc, readPrice, current, apply, today}) {
     (LocalOCR.packed?'已内置中英文字库，可断网识别。':'点击识别会从 jsDelivr 加载约 9 MB 的程序和字库，需联网。');
   let shot=null, imageUrl='', reading=false;
   function pick(file){
-    panel('image');$('#top').scrollIntoView({block:'start'});
+    panel('image');$('#capturePanel').scrollIntoView({block:'start'});
     if(reading) return note('正在读取上一张图，请稍候。');
     if(imageUrl) URL.revokeObjectURL(imageUrl);
     shot=null;$('#shotPreview').hidden=true;$('#readShot').disabled=true;
@@ -237,7 +238,7 @@ function setupIntake({$, esc, readPrice, current, apply, today}) {
     const text=data.getData('text/plain');
     if(!text.trim()) return;
     e.preventDefault();panel('paste');$('#pasteText').value=text;paste();
-    $('#top').scrollIntoView({block:'start'});
+    $('#capturePanel').scrollIntoView({block:'start'});
   });
   document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')) e.preventDefault();});
   document.addEventListener('drop',e=>{

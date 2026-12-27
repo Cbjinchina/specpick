@@ -13,6 +13,11 @@ footprint = "lower"
 easy_clean = "higher"
 price = "lower"
 
+# 明确定义的主观评分量表：1–5 分（反事实不得建议超出量表的数值）
+[bounds]
+footprint = { min = 1, max = 5 }
+easy_clean = { min = 1, max = 5 }
+
 # 硬约束：不满足直接淘汰，且必须写出理由；不参与打分
 [[hard]]
 field = "width_cm"
