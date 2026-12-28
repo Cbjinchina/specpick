@@ -18,8 +18,26 @@
       models.push({name,key:normalize(name),path:brand+'/'+encodeURIComponent(model)+'/details.json'});
     }
   }
+  // 仅剥离可辨认的容量和销售标签，保留 Pro、Ultra、地区及代际后缀。
+  function titleKey(query){
+    return normalize(String(query).normalize('NFKC')
+      .replace(/【(?:官方标配|官方正品|京东自营|全新正品)】/g,' ')
+      .replace(/(?:^|\s|[(【])(?:[468]|1[0268]|24|32)\s*(?:GB?)?\s*\+\s*(?:64|128|256|512|1024|2048|[12]\s*TB)\s*(?:GB?)?(?=$|[\s)】])/gi,' ')
+      .replace(/[()【】]/g,' ').replace(/(?:智能手机|手机)$/,'').trim());
+  }
+  function canonical(key){
+    return key.replace(/^xiaomiredmi/,'redmi').replace(/^appleiphone/,'iphone');
+  }
+  const exact=new Map();
+  for(const m of models){
+    const k=canonical(m.key);
+    exact.set(k,exact.has(k)?null:m);
+  }
+  function matchTitle(query){
+    return exact.get(canonical(titleKey(query))) || null;
+  }
   function search(query){
-    const q=normalize(query);
+    const q=titleKey(query);
     if(q.length<2) return [];
     function rank(m){return (m.key.endsWith(q)?0:100)+m.key.length;}
     return models.filter(m=>m.key.includes(q)).sort((a,b)=>rank(a)-rank(b)).slice(0,10);
@@ -87,8 +105,15 @@
     if(!models.includes(model)) throw Error('请选择型号');
     const cdn='https://cdn.jsdelivr.net/gh/'+index.repo+'@'+index.rev+'/'+model.path;
     const raw='https://raw.githubusercontent.com/'+index.repo+'/'+index.rev+'/'+model.path;
-    try{return deviceRow(JSON.parse(await read(cdn,9000)), model);}
-    catch{return deviceRow(JSON.parse(await read(raw,9000)), model);}
+    async function load(url,timeout){
+      const row=deviceRow(JSON.parse(await read(url,timeout)),model);
+      const key=normalize(row.name);
+      if(canonical(key)!==canonical(model.key) && normalize(model.name.split(' ')[0])+key!==model.key)
+        throw Error('资料与所选型号不符');
+      return row;
+    }
+    try{return await load(cdn,9000);}
+    catch{return load(raw,15000);}
   }
 
   const list=x=>Array.isArray(x)? x : (x?[x]:[]);
@@ -166,5 +191,5 @@
     if(!u) throw Error('请使用公开 HTTPS 商品页');
     return fromPage(await read(u.href),u.href);
   }
-  return {search,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+  return {search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
 });

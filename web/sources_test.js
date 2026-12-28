@@ -10,6 +10,15 @@ eq(model.name,'Xiaomi Redmi K70 Ultra');
 eq(S.search('苹果 iPhone 16 Pro')[0].name,'Apple iPhone 16 Pro');
 eq(S.search('一加 12')[0].name,'OnePlus 12');
 eq(S.search('不存在的型号'),[]);
+eq(S.matchTitle('红米 K70 至尊版 12+256'),model);
+eq(S.matchTitle('【京东自营】苹果 iPhone 16 Pro 8GB+256GB').name,'Apple iPhone 16 Pro');
+eq(S.matchTitle('红米 K70 Pro 16+512').name,'Xiaomi Redmi K70 Pro');
+eq(S.matchTitle('Redmi K70 12+256').name,'Xiaomi Redmi K70');
+eq(S.matchTitle('一加 12').name,'OnePlus 12');
+eq(S.search('红米 K70 至尊版 12+256')[0],model);
+for(const title of ['红米 K70 Ultra 手机壳','红米 K70 Pro Max','红米 K70 海外版','K70','红米 K70 / K70 Pro','未知机型']){
+  eq(S.matchTitle(title),null);
+}
 const sample={data:{model:'测试手机',specifications:{
   Memory:{Internal:'128GB 8GB RAM, 256GB 12GB RAM'},Display:{Size:'6.67 inches',Type:'OLED, 120Hz'},
   Body:{Weight:'199 g'}, Battery:{Type:'5000 mAh',Charging:'67W wired, 30W wireless'},

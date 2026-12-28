@@ -1503,6 +1503,7 @@ function normalize(s){
     if(it._origin && typeof it._origin.label==='string'){
       o._origin={label:it._origin.label.slice(0,80),date:String(it._origin.date||'').slice(0,10),
         url:ProductSources.citation(it._origin.url)};
+      if(it._origin.supplement) o._origin.supplement=ProductSources.citation(it._origin.supplement);
     }
     s.fields.forEach(function(f){
       var v = it[f.key];
@@ -1693,8 +1694,9 @@ function originLine(it){
   var ref=it._origin;
   if(!ref) return '';
   var url=ProductSources.citation(ref.url);
-  var label=esc(ref.label);
-  return '<div class="origin">'+esc(it.id)+' · '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label)+' · '+esc(ref.date)+'</div>';
+  var label=esc(ref.label), supplement=ProductSources.citation(ref.supplement);
+  return '<div class="origin">'+esc(it.id)+' · '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label)+' · '+esc(ref.date)+
+    (supplement?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(supplement)+'">补充规格 ↗</a>':'')+'</div>';
 }
 function renderItems(){
   const expanded=new Set(Array.from(document.querySelectorAll('.parameters[open]'),d=>d.parentElement.dataset.id));
@@ -2575,7 +2577,7 @@ function markdown(r){
   var sources=state.items.filter(function(it){return it._origin;});
   if(sources.length){
     L.push('## 录入来源与日期','');
-    sources.forEach(function(it){L.push('- '+it.id+' · '+it._origin.label+' · '+it._origin.date+' '+ProductSources.citation(it._origin.url));});
+    sources.forEach(function(it){L.push('- '+it.id+' · '+it._origin.label+' · '+it._origin.date+' '+ProductSources.citation(it._origin.url)+(it._origin.supplement?' · 补充规格 '+ProductSources.citation(it._origin.supplement):''));});
     L.push('');
   }
   L = L.concat(['---','','本报告由 specpick 生成：同样的输入永远得到同样的输出。','']);

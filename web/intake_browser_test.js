@@ -15,13 +15,19 @@ async function test(page, file) {
     offers:{priceCurrency:'CNY',price:'2399.50'},additionalProperty:[{name:'电池容量',value:'5400',unitText:'mAh'}]};
   const html='<script type="application/ld+json">'+JSON.stringify(fixture)+'</script>'+
     '<img src="https://img.example.org/tracker"><script>window.stolen=true</script>';
+  let network='ok', requests=0;
   await page.route(/^https?:/,route=>{
     const url=route.request().url();
     const reply=body=>route.fulfill({body,headers:{'access-control-allow-origin':'*'}});
     if(url==='https://shop.example.org/product?private=token') return reply(html);
-    if(url.includes('/Redmi_K70_Ultra/')) return reply(JSON.stringify({
+    if(url.includes('/Redmi_K70_Ultra/')){
+      requests++;
+      if(network==='off') return route.abort();
+      if(network==='wrong') return reply(JSON.stringify({data:{model:'Redmi K70 Pro',specifications:{Battery:{Type:'5100 mAh'}}}}));
+      return reply(JSON.stringify({
       data:{model:'Redmi K70 Ultra',specifications:{Memory:{Internal:'256GB 12GB RAM, 512GB 16GB RAM'},
         Battery:{Type:'5500 mAh',Charging:'120W wired'},Body:{Weight:'211 g'}}}}));
+    }
     unexpected.push(url);return route.abort();
   });
   await page.goto(pathToFileURL(file).href);
@@ -136,6 +142,52 @@ async function test(page, file) {
   assert.match(await page.innerText('.draft-item'),/已合并图 1、2/);
   await click('#shotList button:last-child');
   assert.ok(await page.isDisabled('#readShot'));
+  await click('#clearRows');
+  await click('[data-panel=paste]');
+  const before=requests;
+  await fill('#pasteText','红米 K70 至尊版 12+256 ¥2299\n电池 5000mAh');
+  await click('#btnPasteGo');
+  await page.selectOption('#importMode','new');
+  await wait('[data-lookup]');
+  assert.equal(requests,before);
+  for(const failure of ['off','wrong']){
+    network=failure;
+    await click('[data-lookup]');
+    await page.waitForFunction(()=>!document.querySelector('[data-lookup]').disabled);
+    assert.match(await page.innerText('.model-fill'),/暂时无法核实/);
+    assert.equal(await val('[data-k=price]'),'2299');
+  }
+  network='ok';
+  await fill('[data-k=storage_gb]','128');
+  await click('[data-lookup]');
+  await page.getByText(/未列出当前容量组合/).first().waitFor();
+  await fill('[data-k=storage_gb]','256');
+  await click('[data-lookup]');
+  const confirm=page.getByRole('button',{name:/确认补充/});
+  await confirm.waitFor();
+  assert.match(await page.innerText('.model-fill'),/原值 5000/);
+  await fill('[data-k=battery_mah]','5050');
+  await confirm.click();
+  assert.match(await page.innerText('.model-fill'),/原值 5050/);
+  await confirm.click();
+  assert.equal(await val('[data-k=battery_mah]'),'5050');
+  assert.equal(await val('[data-k=price]'),'2299');
+  assert.equal(await val('[data-k=weight_g]'),'211');
+  assert.equal(await val('[data-k=charge_w]'),'120');
+  await fill('#draftBudget','3000');
+  await fill('[data-k=name]','红米 K70 Pro');
+  await click('#acceptRows');
+  assert.match(await page.innerText('#draftError'),/型号不一致/);
+  await fill('[data-k=name]','红米 K70 至尊版 12+256');
+  await fill('[data-k=storage_gb]','128');
+  await click('#acceptRows');
+  assert.match(await page.innerText('#draftError'),/容量组合/);
+  await fill('[data-k=storage_gb]','256');
+  page.once('dialog',dialog=>dialog.accept());
+  await click('#acceptRows');
+  await wait('#items a[href*="Redmi_K70_Ultra"]',{state:'attached'});
+  await page.reload();
+  assert.match((await state()).items[0]._origin.supplement,/Redmi_K70_Ultra/);
   assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);
 }
