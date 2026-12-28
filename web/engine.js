@@ -402,6 +402,7 @@
 
   function hardReasons(item, needs) {
     var reasons = [];
+    if (item.quote_pending) reasons.push('规格与报价尚未核实，请确认具体版本和到手价');
     var ranks = isTable(needs.ranks) ? needs.ranks : {};
     var rawBudget = needs.budget;
     if (rawBudget !== null && rawBudget !== undefined) {
@@ -1302,6 +1303,19 @@
     nutritionFoods: FOODS_RAW,
     validateCase: validateCase,
     hardReasons: hardReasons,
+    quoteKey: function(it, fields, unit) {
+      return JSON.stringify([it.name,it.price,unit||'cny',fields.map(f=>[f.key,String(it[f.key]??'')])]);
+    },
+    quoteIssue: function(it) {
+      const title=String(it.name||'');
+      if (/显卡|显存|GDDR|(?:GTX|RTX|RX)\s*\d/i.test(title) && !/笔记本|游戏本|整机|内存|SSD|RAM\b/i.test(title)) {
+        const sizes=new Set(Array.from(title.matchAll(/(?:^|[^\d.])(\d{1,2})\s*GB?(?![a-z])/gi),m=>+m[1]));
+        if(sizes.size>1) return '标题含多个显存版本，请将名称改为实际购买的版本';
+        if(sizes.size && toNum(it.vram_gb)!=null && !sizes.has(toNum(it.vram_gb))) return '名称与显存参数不一致';
+      }
+      const versions=new Set(Array.from(title.matchAll(/(\d{1,2})\s*(?:GB?)?\s*\+\s*(\d{2,4})/gi),m=>m[1]+'+'+m[2]));
+      return versions.size>1?'名称含多个容量组合，请只保留实际购买的版本':'';
+    },
     scoreItems: scoreItems,
     counterfactual: counterfactual,
     sensitivity: sensitivity,

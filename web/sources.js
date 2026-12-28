@@ -145,7 +145,7 @@
     const data=parser.extract(evidence);
     if(!price) data.warnings.push('没有唯一的人民币报价，请补到手价');
     else data.warnings.push('页面标价可能与结算价不同');
-    return {name:plain(p.name),price,evidence,...data};
+    return {name:plain(p.name),price,evidence,ambiguousPrice:offers.length>1,...data};
   }
   // 不把外部页面插进当前文档。template 的内容保持惰性，忽略脚本和图片等资源。
   function fromPage(html, url=''){

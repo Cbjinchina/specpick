@@ -497,6 +497,8 @@ def hard_reasons(item: dict[str, Any], needs: dict[str, Any]) -> list[str]:
     价格是预算的前提：读不出数字时同样写「无法确认是否在预算内」，不能当作通过预算。
     """
     reasons: list[str] = []
+    if item.get("quote_pending"):
+        reasons.append("规格与报价尚未核实，请确认具体版本和到手价")
     ranks = needs.get("ranks", {})
     if not isinstance(ranks, dict):
         ranks = {}

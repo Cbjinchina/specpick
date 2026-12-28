@@ -100,6 +100,9 @@ check('未声明版本不合并',pair('红米 K70 ¥2299','红米 K70\n重量 20
 for(const name of ['新品医生下二让京东物流 分期免记 3期','REDMI goswa REDMI Q @ kinase 加 Q','TETPRAN L TETPREN 15d BEELN 15K REPRN','红米手机8888mAh大电池 8+256 黑 9350mAh大电池','REDMI Turbo5 Note 14 Note 18 ProMax @']){
   check('OCR 不推荐乱码或混排标题 '+name,P.cardRow(name+'\n30',1,1).name==='' && P.cardRow(name+'\n30',1,1).price==null);
 }
+const mixed=P.parse('技嘉 RTX 5060 Ti 16G 8GB GDDR7 ¥4899').rows[0];
+check('多版本列表价不推断显存',mixed.price===4899 && mixed.specs.vram_gb==null && mixed.warnings.some(w=>w.includes('多个显存')));
+check('截图多个价格需核对',P.cardRow('红米 K70\n￥1999\n￥2299',1,1).ambiguousPrice);
 check('OCR 独立成交价',P.cardRow('红米 K70 12+256\n分期免息\n￥2299.00',1,1).price===2299);
 check('多个报价不择一',P.cardRow('红米 K70\n￥1999\n￥2299',1,1).price==null);
 check('OCR 广告行不会变商品',P.scanRows([{number:1,text:'新品京东物流 分期免息\n的寺 er\nREDMI goswa REDMI Q @ kinase 加 Q'}],true).length===0);

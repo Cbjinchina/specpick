@@ -772,6 +772,9 @@ html{scroll-padding-top:80px}
 #items .item{border-radius:11px;padding:11px 13px 9px;box-shadow:none}
 .product-id{display:grid;place-items:center;background:var(--accent-bg);color:var(--accent);border-radius:8px;height:28px;min-width:28px;font-weight:bold;font-size:13px}
 .product-row .i-name{min-width:0;flex:1;font-weight:600}
+.quote-info:not(:empty){margin:8px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.quote-info strong{color:var(--warn)}
+.quote-info button{margin:3px 0;padding:6px 10px}
 .product-row .i-price{width:96px;min-width:0;font-size:16px;color:var(--text)}
 .product-row .del{font-size:12px;min-height:30px;padding:4px 6px}
 .item .parameters{border:0;margin:0;padding:0 0 0 38px}
@@ -1318,7 +1321,10 @@ html{scroll-padding-top:80px}
     if(video){
       // 只在显卡语境中猜独立显存。笔记本同一行还有系统内存和 SSD。
       const explicit=/(?:显存\s*[:：]?\s*\d+\s*GB?|\d+\s*GB?\s*(?:GDDR|显存|VRAM))/i;
-      if(explicit.test(s)){
+      const capacities=new Set([...s.matchAll(/(?:^|[^\d.])(\d{1,2})\s*GB?(?![a-z])/gi)].map(m=>+m[1]));
+      if(capacities.size>1 && !/笔记本|游戏本|内存|SSD|RAM\b|整机|laptop|notebook/i.test(s)){
+        warnings.push('含多个显存版本，请核实对应报价');
+      }else if(explicit.test(s)){
         take('vram_gb',/(?:显存\s*:?\s*|(?=\d+\s*GB?\s*(?:GDDR|显存|VRAM)))(\d+)\s*GB?/gi,2,96);
       }else if(!/笔记本|游戏本|轻薄本|laptop|notebook|整机/i.test(s)){
         take('vram_gb',/(?:^|[^\d.])(\d{1,2})\s*GB?\b(?!\s*(?:\+|内存|RAM|DDR|SSD|硬盘|存储|ROM))/gi,2,96);
@@ -1411,6 +1417,8 @@ html{scroll-padding-top:80px}
       const price=values.size===1 && !card.ambiguous && [...values][0]>0 ? [...values][0] : null;
       const extra=card.extra.join(' ');
       const row = {name:card.name, price, extra, evidence:card.lines.join('\n'), ...extract(card.name+' '+extra)};
+      if(new Set(card.offers.map(p=>p.value)).size>1 || rank===2)
+        row.quoteNote='请核对优惠条件和实际到手价 · '+card.offers.map(p=>p.raw).join(' / ');
       if(price!=null) row.raw.price=card.offers.find(p=>p.priority===rank).raw;
       if(card.ambiguous || values.size>1) row.ambiguousPrice=true;
       if(price==null) row.warnings.push('未找到唯一明确的成交价');
@@ -1480,7 +1488,7 @@ html{scroll-padding-top:80px}
     if(!safe) data.warnings.push('名称未读清，请对照小图填写');
     if(!price) data.warnings.push('未读到唯一标价，请核对到手价');
     else data.raw.price=prices[0];
-    return {...data,name:safe?name:'',price:price||null,source,evidence:text,ocr:true};
+    return {...data,name:safe?name:'',price:price||null,source,evidence:text,ocr:true,ambiguousPrice:prices.length>1};
   }
   function scanRows(scans,ocr=false) {
     const groups=new Map();
@@ -2348,7 +2356,7 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
     const data=parser.extract(evidence);
     if(!price) data.warnings.push('没有唯一的人民币报价，请补到手价');
     else data.warnings.push('页面标价可能与结算价不同');
-    return {name:plain(p.name),price,evidence,...data};
+    return {name:plain(p.name),price,evidence,ambiguousPrice:offers.length>1,...data};
   }
   // 不把外部页面插进当前文档。template 的内容保持惰性，忽略脚本和图片等资源。
   function fromPage(html, url=''){
@@ -2968,6 +2976,10 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       }
       it._origin.facts=ProductSources.cleanFacts(facts);
       it._origin.inputName=r.inputName;
+      if(r.quoteNote || r.ambiguousPrice || Specpick.quoteIssue({name:r.inputName}) ||
+         r.warnings?.some(w=>w.includes('多个显存版本'))){
+        it._quote=String(r.quoteNote || ('请核对原始报价 · '+r.inputName)).slice(0,250);
+      }
       if(r.variants?.length && it.ram_gb && it.storage_gb) it.name+=' ('+it.ram_gb+'+'+it.storage_gb+' GB)';
       if(!used.some(b=>same(it,b)) && !items.some(b=>same(it,b))) items.push(it);
     }
@@ -3549,6 +3561,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
 
   function hardReasons(item, needs) {
     var reasons = [];
+    if (item.quote_pending) reasons.push('规格与报价尚未核实，请确认具体版本和到手价');
     var ranks = isTable(needs.ranks) ? needs.ranks : {};
     var rawBudget = needs.budget;
     if (rawBudget !== null && rawBudget !== undefined) {
@@ -4449,6 +4462,19 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     nutritionFoods: FOODS_RAW,
     validateCase: validateCase,
     hardReasons: hardReasons,
+    quoteKey: function(it, fields, unit) {
+      return JSON.stringify([it.name,it.price,unit||'cny',fields.map(f=>[f.key,String(it[f.key]??'')])]);
+    },
+    quoteIssue: function(it) {
+      const title=String(it.name||'');
+      if (/显卡|显存|GDDR|(?:GTX|RTX|RX)\s*\d/i.test(title) && !/笔记本|游戏本|整机|内存|SSD|RAM\b/i.test(title)) {
+        const sizes=new Set(Array.from(title.matchAll(/(?:^|[^\d.])(\d{1,2})\s*GB?(?![a-z])/gi),m=>+m[1]));
+        if(sizes.size>1) return '标题含多个显存版本，请将名称改为实际购买的版本';
+        if(sizes.size && toNum(it.vram_gb)!=null && !sizes.has(toNum(it.vram_gb))) return '名称与显存参数不一致';
+      }
+      const versions=new Set(Array.from(title.matchAll(/(\d{1,2})\s*(?:GB?)?\s*\+\s*(\d{2,4})/gi),m=>m[1]+'+'+m[2]));
+      return versions.size>1?'名称含多个容量组合，请只保留实际购买的版本':'';
+    },
     scoreItems: scoreItems,
     counterfactual: counterfactual,
     sensitivity: sensitivity,
@@ -4521,7 +4547,7 @@ var CASES = {
       ]}
   },
   gpu: {
-    desc:'显卡 · 从京东搜索页截图读出的 6 款真实候选（✅ 真实数据：2026-11-11 列表标价，每件都标了出处）',
+    desc:'显卡 · 从京东搜索页截图读出的 6 款真实候选（✅ 真实数据：2026-11-11 列表标价，技嘉多版本报价待核实）',
     data:{ caseId:'gpu', title:'RTX 5060 显卡怎么选（京东搜索页截图）',
       scene:'一页搜索结果里混着显卡、游戏本和台式整机。先只挑独立显卡作为可比集合，按列表标价、显存、散热规模和型号档位做裁决；不追跑分，也不猜券后价。',
       budget:5000, priceWeight:4,
@@ -4541,7 +4567,7 @@ var CASES = {
         {id:'C',name:'电竞叛客 GeForce RTX 5060 X2W 8GB',price:4199,vram_gb:8,fan_count:2,tier:0,source:'第1行第3列 · 电竞叛客旗舰店'},
         {id:'D',name:'七彩虹 5060 战斧 DUO 8GB',price:4599,vram_gb:8,fan_count:2,tier:0,source:'第2行第1列 · 七彩虹Colorful旗舰店'},
         {id:'E',name:'万丽 GeForce RTX 5060 OC 8GB GDDR7 雪狐',price:3999,vram_gb:8,fan_count:2,tier:0,source:'第2行第3列 · 万丽电竞旗舰店'},
-        {id:'F',name:'技嘉 GIGABYTE RTX 5060 Ti 16G',price:4899,vram_gb:16,fan_count:3,tier:1,source:'第3行第2列 · 技嘉DIY旗舰店'}
+        {id:'F',name:'技嘉 GIGABYTE RTX 5060 Ti',price:4899,quote_pending:true,vram_gb:'',fan_count:3,tier:1,source:'第1行第5列 · 技嘉DIY旗舰店 · 标题含 16G/8G，列表价 ¥4899，宣传价 ¥4579，均未确定对应版本'}
       ]}
   }
 };
@@ -4677,7 +4703,7 @@ function readPrice(value){
 
 function normalize(s){
   s.fields = (s.fields||[]).map(function(f){
-    if(['name','price','id','_origin','__proto__','prototype','constructor'].includes(String(f.key))) throw Error('比较项不能占用系统字段');
+    if(['name','price','id','_origin','_quote','_quoteKey','quote_pending','__proto__','prototype','constructor'].includes(String(f.key))) throw Error('比较项不能占用系统字段');
     var type = (f.type==='text'||f.type==='rank') ? f.type : 'number';
     var shape = (f.shape==='log'||f.shape==='ordinal'||f.shape==='target') ? f.shape : 'span';
     if(type !== 'number') shape = 'span';
@@ -4708,6 +4734,15 @@ function normalize(s){
   });
   s.items = (s.items||[]).map(function(it,idx){
     var o = {id:String(it.id||String.fromCharCode(65+idx)),name:String(it.name||''),price:readPrice(it.price)};
+    if(s.caseId==='gpu' && o.id==='F' && o.name==='技嘉 GIGABYTE RTX 5060 Ti 16G' && !it._quote){
+      it={...it,quote_pending:true,source:'第1行第5列 · 技嘉DIY旗舰店 · 标题含 16G/8G，列表价 ¥4899，宣传价 ¥4579，均未确定对应版本'};
+      if(o.price===4899 && Number(it.vram_gb)===16){ o.name='技嘉 GIGABYTE RTX 5060 Ti'; it.vram_gb=''; }
+    }
+    if(it.quote_pending) o._quote=s.caseId==='gpu' && o.id==='F'?'gpu-example':'报价待核实';
+    else if(typeof it._quote==='string' && it._quote){
+      o._quote=it._quote.slice(0,250);
+      if(typeof it._quoteKey==='string') o._quoteKey=it._quoteKey;
+    }
     if(it._origin && typeof it._origin.label==='string'){
       o._origin={label:it._origin.label.slice(0,80),date:String(it._origin.date||'').slice(0,10),
         url:ProductSources.citation(it._origin.url)};
@@ -4933,6 +4968,31 @@ function originLine(it){
     (ref.inputName && ref.inputName!==it.name?'原始名称 · '+esc(ref.inputName):'')+
     evidenceView(ref.facts,it,state.fields);
 }
+function quoteUI(it,i){
+  var warning='';
+  // 仅比较同一清单内同名同配置的人民币报价，不推断市场价。
+  if(state.priceUnit==='cny' && it.price>0 && it.name.trim() &&
+     state.items.filter(x=>x.name.trim().toLowerCase()===it.name.trim().toLowerCase()).length>=3){
+    var key=x=>JSON.stringify([x.name.trim().toLowerCase(),...state.fields.filter(f=>f.key!=='source').map(f=>String(x[f.key]??''))]);
+    var target=key(it);
+    var prices=state.items.filter(x=>x!==it && x.price>0 && key(x)===target &&
+      !Specpick.quoteIssue(x) && (!x._quote || x._quoteKey===Specpick.quoteKey(x,state.fields,state.priceUnit))).map(x=>+x.price).sort((a,b)=>a-b);
+    var n=prices.length;
+    if(n>=2){
+      var median=(prices[Math.floor((n-1)/2)]+prices[Math.floor(n/2)])/2;
+      if(it.price<median*0.7) warning='<p>低价提醒 · 比清单内另 '+n+' 条同名同配置报价的中位数 ¥'+median.toFixed(2)+' 低超过 30%，请核对版本和优惠条件。</p>';
+    }
+  }
+  var issue=Specpick.quoteIssue(it);
+  if(!it._quote && !issue) return warning;
+  var example=it._quote==='gpu-example';
+  var info=example?'原图含 8G / 16G · 列表价 ¥4899 · 宣传价 ¥4579':it._quote;
+  if(!issue && it._quoteKey===Specpick.quoteKey(it,state.fields,state.priceUnit)) return warning+'已确认版本与到手价';
+  return warning+'<p><strong>待核价 · 暂不参与推荐</strong><br>'+esc(info||'')+'<br>'+
+    esc(issue||'请核对所选版本，在价格栏填写实际到手价。')+'</p>'+
+    (example?'<button data-size="8" data-i="'+i+'">8 GB</button> <button data-size="16" data-i="'+i+'">16 GB</button> ':'')+
+    '<button data-confirm-price data-i="'+i+'">确认此版本与到手价</button>';
+}
 function renderItems(){
   const expanded=new Set(Array.from(document.querySelectorAll('.parameters[open]'),d=>d.parentElement.dataset.id));
   $('#itemCount').textContent=state.items.length;
@@ -4968,8 +5028,9 @@ function renderItems(){
     return '<div class="item" data-id="'+esc(it.id)+'" data-ii="'+i+'">'+
       '<div class="product-row"><span class="product-id">'+esc(it.id)+'</span>'+
         '<input class="i-name" data-i="'+i+'" aria-label="候选 '+esc(it.id)+' 的名称" placeholder="名称" value="'+esc(it.name)+'">'+
-        '<input class="i-price" data-i="'+i+'" aria-label="候选 '+esc(it.id)+' 的价格" type="text" inputmode="decimal" placeholder="待补价格" value="'+esc(it.price)+'">'+
+        '<input class="i-price" data-i="'+i+'" aria-label="候选 '+esc(it.id)+' 的价格" type="text" inputmode="decimal" placeholder="待补价格" value="'+esc(it.price??'')+'">'+
         '<button class="del" data-del="item" data-i="'+i+'" aria-label="删除候选 '+esc(it.name||it.id)+'">删除</button></div>'+
+      '<div class="quote-info" data-i="'+i+'">'+quoteUI(it,i)+'</div>'+
       '<details class="parameters"'+(expanded.has(it.id)?' open':'')+'><summary>编辑参数'+
         (it._origin?'与来源':'')+'</summary>'+originLine(it)+'<div class="fields">'+fs+'</div></details></div>';
   }).join('');
@@ -5414,6 +5475,7 @@ function buildCase(){
       if(pn != null && pn >= 0) price = Math.round(pn * uk * 100) / 100;
     }
     var o = {id:it.id,name:it.name,price:price};
+    if(Specpick.quoteIssue(it) || (it._quote && it._quoteKey!==Specpick.quoteKey(it,state.fields,state.priceUnit))) o.quote_pending=true;
     state.fields.forEach(function(f){
       var v = it[f.key];
       o[f.key] = (v === undefined) ? null : v;
@@ -5893,6 +5955,7 @@ function toToml(){
   var I = ['# 由 specpick 网页版导出，价格与参数为录入值，非实时报价',''];
   c.items.forEach(function(it){
     I = I.concat(['[[item]]','id = '+tStr(it.id),'name = '+tStr(it.name),'price = '+tVal(it.price)]);
+    if(it.quote_pending) I.push('quote_pending = true');
     state.fields.forEach(function(f){ I.push(tKey(f.key)+' = '+tVal(it[f.key])); });
     I.push('');
   });
@@ -6017,6 +6080,15 @@ function sync(){
     var it = state.items[+el.dataset.i], key = el.dataset.key;
     // 数字项存原文（「8GB」），由引擎抽数字；空值就是「没数据」，不当 0 用
     it[key] = el.value;
+  });
+  state.items.forEach(function(it,i){
+    if(!it._quote && Specpick.quoteIssue(it)) it._quote='原始名称 '+it.name.slice(0,180);
+    if(it._quoteKey && it._quoteKey!==Specpick.quoteKey(it,state.fields,state.priceUnit)) delete it._quoteKey;
+    var box=$('.quote-info[data-i="'+i+'"]');
+    if(box){
+      var html=quoteUI(it,i);
+      if(box.innerHTML!==html) box.innerHTML=html;
+    }
   });
   save();
 }
@@ -6150,6 +6222,26 @@ $('#formCard').addEventListener('change', function(e){
 });
 $('#formCard').addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
+  if(b.hasAttribute('data-confirm-price') || b.dataset.size){
+    sync();
+    var it=state.items[+b.dataset.i];
+    if(b.dataset.size){
+      // 切换版本后不沿用列表价或上个版本的到手价。
+      it.price=null;
+      it.vram_gb=b.dataset.size;
+      it.name='技嘉 GIGABYTE RTX 5060 Ti '+b.dataset.size+'G';
+      renderForm();
+      $('.i-price[data-i="'+b.dataset.i+'"]').focus();
+    }else{
+      var issue=Specpick.quoteIssue(it);
+      if(issue) return toast(issue);
+      if(!it.name.trim() || !(it.price>0)) return toast('请填写商品版本和实际到手价');
+      if(it._quote==='gpu-example' && ![8,16].includes(Specpick.toNum(it.vram_gb))) return toast('请先选择 8 GB 或 16 GB');
+      it._quoteKey=Specpick.quoteKey(it,state.fields,state.priceUnit);
+    }
+    run(true);
+    return;
+  }
   var act = b.dataset.del;
   if(act){
     sync();
@@ -7367,6 +7459,7 @@ function applyPlan(p, merge){
   var lostItems = 0;
   state.items = state.items.map(function(it){
     var o = { id:it.id, name:it.name, price:it.price };
+    if(it._quote) o._quote=it._quote;
     if(it._origin) o._origin=it._origin;
     state.fields.forEach(function(f){
       var v = it[f.key];

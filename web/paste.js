@@ -54,7 +54,10 @@
     if(video){
       // 只在显卡语境中猜独立显存。笔记本同一行还有系统内存和 SSD。
       const explicit=/(?:显存\s*[:：]?\s*\d+\s*GB?|\d+\s*GB?\s*(?:GDDR|显存|VRAM))/i;
-      if(explicit.test(s)){
+      const capacities=new Set([...s.matchAll(/(?:^|[^\d.])(\d{1,2})\s*GB?(?![a-z])/gi)].map(m=>+m[1]));
+      if(capacities.size>1 && !/笔记本|游戏本|内存|SSD|RAM\b|整机|laptop|notebook/i.test(s)){
+        warnings.push('含多个显存版本，请核实对应报价');
+      }else if(explicit.test(s)){
         take('vram_gb',/(?:显存\s*:?\s*|(?=\d+\s*GB?\s*(?:GDDR|显存|VRAM)))(\d+)\s*GB?/gi,2,96);
       }else if(!/笔记本|游戏本|轻薄本|laptop|notebook|整机/i.test(s)){
         take('vram_gb',/(?:^|[^\d.])(\d{1,2})\s*GB?\b(?!\s*(?:\+|内存|RAM|DDR|SSD|硬盘|存储|ROM))/gi,2,96);
@@ -147,6 +150,8 @@
       const price=values.size===1 && !card.ambiguous && [...values][0]>0 ? [...values][0] : null;
       const extra=card.extra.join(' ');
       const row = {name:card.name, price, extra, evidence:card.lines.join('\n'), ...extract(card.name+' '+extra)};
+      if(new Set(card.offers.map(p=>p.value)).size>1 || rank===2)
+        row.quoteNote='请核对优惠条件和实际到手价 · '+card.offers.map(p=>p.raw).join(' / ');
       if(price!=null) row.raw.price=card.offers.find(p=>p.priority===rank).raw;
       if(card.ambiguous || values.size>1) row.ambiguousPrice=true;
       if(price==null) row.warnings.push('未找到唯一明确的成交价');
@@ -216,7 +221,7 @@
     if(!safe) data.warnings.push('名称未读清，请对照小图填写');
     if(!price) data.warnings.push('未读到唯一标价，请核对到手价');
     else data.raw.price=prices[0];
-    return {...data,name:safe?name:'',price:price||null,source,evidence:text,ocr:true};
+    return {...data,name:safe?name:'',price:price||null,source,evidence:text,ocr:true,ambiguousPrice:prices.length>1};
   }
   function scanRows(scans,ocr=false) {
     const groups=new Map();

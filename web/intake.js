@@ -332,6 +332,10 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       }
       it._origin.facts=ProductSources.cleanFacts(facts);
       it._origin.inputName=r.inputName;
+      if(r.quoteNote || r.ambiguousPrice || Specpick.quoteIssue({name:r.inputName}) ||
+         r.warnings?.some(w=>w.includes('多个显存版本'))){
+        it._quote=String(r.quoteNote || ('请核对原始报价 · '+r.inputName)).slice(0,250);
+      }
       if(r.variants?.length && it.ram_gb && it.storage_gb) it.name+=' ('+it.ram_gb+'+'+it.storage_gb+' GB)';
       if(!used.some(b=>same(it,b)) && !items.some(b=>same(it,b))) items.push(it);
     }

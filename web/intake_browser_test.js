@@ -247,9 +247,26 @@ async function test(page, file) {
   await page.selectOption('#caseSel','gpu');
   const gpuRows=page.locator('#report table.score tr');
   const vram=async name=>gpuRows.filter({hasText:name}).locator('td').nth(2).innerText();
+  const pending=async()=> (await val('#tomlItems')).includes('quote_pending = true');
+  assert.ok(await pending());
+  assert.equal(await gpuRows.filter({hasText:'技嘉'}).count(),0);
+  assert.match(await gpuRows.nth(1).innerText(),/万丽/);
+  await click('[data-size="8"]');
+  assert.equal(await val('.item[data-id="F"] .i-price'),'');
+  await fill('.item[data-id="F"] .i-price','3999');
+  await click('[data-size="16"]');
+  assert.equal(await val('.item[data-id="F"] .i-price'),'');
+  await fill('.item[data-id="F"] .i-price','4899');
+  assert.ok(await pending());
+  await click('[data-confirm-price]');
+  assert.ok(!await pending());
   assert.match(await vram('技嘉'),/16 GB\s*得分 3\.00/);
   assert.match(await vram('万丽'),/8 GB\s*得分 0\.00/);
   assert.match(await page.locator('#mdBox').textContent(),/8 GB（得分 0\.00）/);
+  await fill('.item[data-id="F"] .i-price','4799');
+  await page.keyboard.press('Control+Enter');
+  assert.ok(await pending());
+  assert.equal(await gpuRows.filter({hasText:'技嘉'}).count(),0);
   assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);
 }

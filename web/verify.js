@@ -115,6 +115,7 @@ function buildFromState(s) {
   });
   const items = s.items.map(function (it) {
     const o = { id: it.id, name: it.name, price: it.price };
+    if (it.quote_pending) o.quote_pending = true;
     s.fields.forEach(function (f) { o[f.key] = it[f.key]; });
     return o;
   });
@@ -128,6 +129,7 @@ function core(needs, items) {
   hardFields.forEach(function (k) { used[k] = 1; });
   const cleanItems = items.map(function (it) {
     const o = { id: String(it.id), name: String(it.name), price: Number(it.price) };
+    if (it.quote_pending) o.quote_pending = true;
     Object.keys(used).forEach(function (k) { o[k] = it[k]; });
     return o;
   });
