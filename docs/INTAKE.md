@@ -39,3 +39,9 @@ node web/intake_browser_test.js build/SpecPick.html
 ```
 
 Tesseract.js 和核心的上游许可、附加依赖声明及数据包署名随增强文件嵌入。可参阅 [Tesseract.js 的本地使用说明](https://github.com/naptha/tesseract.js/blob/master/docs/local-installation.md)。更新索引时用 `python web/model_index.py <资料仓库目录>` 从固定 Git 版本重新生成路径列表。此步骤只读取文件名。
+
+## 多张截图一起核对
+
+在「读截图」一次选择或连续添加最多 6 张 PNG、JPEG、WebP，每张最多 12 MB。点击「在本机识别」后按顺序处理，单张失败会显示图号，其他结果仍可核对。清空截图会移除图片预览，已识别文字和待核对商品需在对应区域单独清除。
+
+同批截图里，名称相同且运存、存储都明确匹配的商品可以合并互补参数。不同报价、版本或已识别规格冲突时分开保留。请展开「查看原文与来源」对照图号，确认店铺、地区版本和优惠条件，再加入对比。仅凭容量不能确认是同一家店的商品。云端读图入口保持原有行为。

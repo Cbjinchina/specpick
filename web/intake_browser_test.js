@@ -121,6 +121,21 @@ async function test(page, file) {
   await click('#acceptRows');
   await page.waitForFunction(()=>document.querySelector('#tomlNeeds').value.includes('m1 = { min = 1, max = 5 }'));
   assert.doesNotMatch(await report(),/5\.0001/);
+  await click('[data-panel=image]');
+  await page.evaluate(()=>{
+    LocalOCR.recognize=async file=>{
+      if(file.name==='3.png') throw Error('模拟坏图');
+      return '红米 K70 12+256\n'+(file.name==='1.png'?'电池 5000mAh ¥2299':'重量 200g');
+    };
+  });
+  const shots=[1,2,3].map(i=>({name:i+'.png',mimeType:'image/png',buffer:Buffer.from('test')}));
+  await page.setInputFiles('#localShot',shots);
+  await click('#readShot');
+  assert.match(await page.innerText('#shotResult'),/图 3 未解析/);
+  assert.equal(await count('.draft-item'),1);
+  assert.match(await page.innerText('.draft-item'),/已合并图 1、2/);
+  await click('#shotList button:last-child');
+  assert.ok(await page.isDisabled('#readShot'));
   assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);
 }

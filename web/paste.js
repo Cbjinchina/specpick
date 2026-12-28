@@ -127,6 +127,7 @@
       const price=values.size===1 && !card.ambiguous && [...values][0]>0 ? [...values][0] : null;
       const extra=card.extra.join(' ');
       const row = {name:card.name, price, extra, evidence:card.lines.join('\n'), ...extract(card.name+' '+extra)};
+      if(card.ambiguous || values.size>1) row.ambiguousPrice=true;
       if(price==null) row.warnings.push('未找到唯一明确的成交价');
       if(rank===0){row.weakPrice=true;row.warnings.push('纯数字可能是型号，核对后请手填价格');}
       if(rank===2) row.warnings.push('含优惠条件，请确认实际到手价');
@@ -165,5 +166,32 @@
     finish();
     return {rows, items:rows.filter(it=>it.price!=null),unpriced:rows.filter(it=>it.price==null).map(it=>it.name),noiseLines};
   }
-  return {parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
+  // 只合并本批次中明确同版、互补的截图。冲突按整组保留，避免顺序影响结果。
+  function scanRows(scans) {
+    const groups=new Map();
+    for(const {number,text} of scans){
+      for(const row of parse(text).rows){
+        const {ram_gb,storage_gb}=row.specs;
+        const key=ram_gb && storage_gb ? JSON.stringify([row.name,ram_gb,storage_gb]) : Symbol();
+        if(!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push({...row,number,source:'本机截图 '+number,evidence:'图 '+number+'\n'+row.evidence});
+      }
+    }
+    return [...groups.values()].flatMap(group=>{
+      if(group.length===1) return group;
+      const numbers=new Set(group.map(r=>r.number));
+      const prices=new Set(group.map(r=>r.price).filter(v=>v!=null));
+      const specs=Object.assign({},...group.map(r=>r.specs));
+      const conflict=group.some(r=>Object.keys(r.specs).some(k=>r.specs[k]!==specs[k]));
+      if(numbers.size!==group.length || prices.size>1 || conflict ||
+         group.some(r=>r.ambiguousPrice || r.weakPrice || r.warnings.some(w=>w!=='未找到唯一明确的成交价'))){
+        return group.map(r=>({...r,warnings:[...r.warnings,'同名商品有不同报价、规格或待核实信息，已分开保留']}));
+      }
+      const ids=[...numbers].join('、');
+      const primary=group.find(r=>r.price!=null)||group[0];
+      return [{...primary,specs,source:'本机截图 '+ids,evidence:group.map(r=>r.evidence).join('\n\n'),
+        warnings:['已合并图 '+ids+' 的同名同容量商品，请确认版本和店铺',...primary.warnings]}];
+    });
+  }
+  return {scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });

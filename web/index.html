@@ -935,10 +935,12 @@ html{scroll-padding-top:80px}
       </div>
       <div id="imagePanel" hidden>
         <div class="capture-line">
-          <label class="file-label">选择本机截图<input type="file" id="localShot" accept="image/png,image/jpeg,image/webp"></label>
+          <label class="file-label">选择本机截图<input type="file" id="localShot" multiple accept="image/png,image/jpeg,image/webp"></label>
           <button id="readShot" class="primary" disabled>在本机识别</button>
         </div>
         <p id="ocrInfo" class="small"></p>
+        <div class="capture-line" id="shotList" hidden></div>
+        <p id="shotResult" role="status" class="small"></p>
         <img id="shotPreview" alt="待识别的截图" hidden>
         <div id="mirrorBar" style="display:none" class="small">当前版本使用本机识别。需要云端 AI 识图时可前往
           <a href="https://specpick.app.workbuddy.host/?sharecode=W66PR2KXCD" target="_blank" rel="noopener noreferrer">正式应用</a>，需联网及手机号登录。</div>

@@ -935,10 +935,12 @@ html{scroll-padding-top:80px}
       </div>
       <div id="imagePanel" hidden>
         <div class="capture-line">
-          <label class="file-label">选择本机截图<input type="file" id="localShot" accept="image/png,image/jpeg,image/webp"></label>
+          <label class="file-label">选择本机截图<input type="file" id="localShot" multiple accept="image/png,image/jpeg,image/webp"></label>
           <button id="readShot" class="primary" disabled>在本机识别</button>
         </div>
         <p id="ocrInfo" class="small"></p>
+        <div class="capture-line" id="shotList" hidden></div>
+        <p id="shotResult" role="status" class="small"></p>
         <img id="shotPreview" alt="待识别的截图" hidden>
         <div id="mirrorBar" style="display:none" class="small">当前版本使用本机识别。需要云端 AI 识图时可前往
           <a href="https://specpick.app.workbuddy.host/?sharecode=W66PR2KXCD" target="_blank" rel="noopener noreferrer">正式应用</a>，需联网及手机号登录。</div>
@@ -1373,6 +1375,7 @@ html{scroll-padding-top:80px}
       const price=values.size===1 && !card.ambiguous && [...values][0]>0 ? [...values][0] : null;
       const extra=card.extra.join(' ');
       const row = {name:card.name, price, extra, evidence:card.lines.join('\n'), ...extract(card.name+' '+extra)};
+      if(card.ambiguous || values.size>1) row.ambiguousPrice=true;
       if(price==null) row.warnings.push('未找到唯一明确的成交价');
       if(rank===0){row.weakPrice=true;row.warnings.push('纯数字可能是型号，核对后请手填价格');}
       if(rank===2) row.warnings.push('含优惠条件，请确认实际到手价');
@@ -1411,7 +1414,34 @@ html{scroll-padding-top:80px}
     finish();
     return {rows, items:rows.filter(it=>it.price!=null),unpriced:rows.filter(it=>it.price==null).map(it=>it.name),noiseLines};
   }
-  return {parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
+  // 只合并本批次中明确同版、互补的截图。冲突按整组保留，避免顺序影响结果。
+  function scanRows(scans) {
+    const groups=new Map();
+    for(const {number,text} of scans){
+      for(const row of parse(text).rows){
+        const {ram_gb,storage_gb}=row.specs;
+        const key=ram_gb && storage_gb ? JSON.stringify([row.name,ram_gb,storage_gb]) : Symbol();
+        if(!groups.has(key)) groups.set(key,[]);
+        groups.get(key).push({...row,number,source:'本机截图 '+number,evidence:'图 '+number+'\n'+row.evidence});
+      }
+    }
+    return [...groups.values()].flatMap(group=>{
+      if(group.length===1) return group;
+      const numbers=new Set(group.map(r=>r.number));
+      const prices=new Set(group.map(r=>r.price).filter(v=>v!=null));
+      const specs=Object.assign({},...group.map(r=>r.specs));
+      const conflict=group.some(r=>Object.keys(r.specs).some(k=>r.specs[k]!==specs[k]));
+      if(numbers.size!==group.length || prices.size>1 || conflict ||
+         group.some(r=>r.ambiguousPrice || r.weakPrice || r.warnings.some(w=>w!=='未找到唯一明确的成交价'))){
+        return group.map(r=>({...r,warnings:[...r.warnings,'同名商品有不同报价、规格或待核实信息，已分开保留']}));
+      }
+      const ids=[...numbers].join('、');
+      const primary=group.find(r=>r.price!=null)||group[0];
+      return [{...primary,specs,source:'本机截图 '+ids,evidence:group.map(r=>r.evidence).join('\n\n'),
+        warnings:['已合并图 '+ids+' 的同名同容量商品，请确认版本和店铺',...primary.warnings]}];
+    });
+  }
+  return {scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });
 
 </script>
@@ -2508,38 +2538,76 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts}) {
     $('#pasteText').value='示例手机 轻享版 12+256\n重量 186g 120Hz 5000mAh 67W 快充\n到手价 ¥2,199\n\n示例手机 长续航版 16+512\n重量 211g 144Hz 6200mAh 90W 快充\n到手价 ¥2,599';
     paste('虚构示例');
   };
-  $('#ocrInfo').textContent='可以拖入截图或按 Ctrl+V 粘贴。图片只在本机处理。'+
+  $('#ocrInfo').textContent='一次最多选 6 张，可拖入截图或按 Ctrl+V 粘贴。图片只在本机处理。'+
     (LocalOCR.packed?'已内置中英文字库，可断网识别。':'点击识别会从 jsDelivr 加载约 9 MB 的程序和字库，需联网。');
-  let shot=null, imageUrl='', reading=false;
-  function pick(file){
-    panel('image');$('#capturePanel').scrollIntoView({block:'start'});
-    if(reading) return note('正在读取上一张图，请稍候。');
+  let shots=[], imageUrl='', reading=false;
+  const result=$('#shotResult');
+  function preview(i){
     if(imageUrl) URL.revokeObjectURL(imageUrl);
-    shot=null;$('#shotPreview').hidden=true;$('#readShot').disabled=true;
-    if(!file || !/^image\/(png|jpeg|webp)$/i.test(file.type) || file.size>12*1024*1024)
-      return note('请选择 12 MB 以内的 PNG、JPEG 或 WebP 截图。',true);
-    shot=file;imageUrl=URL.createObjectURL(file);
-    $('#shotPreview').src=imageUrl;$('#shotPreview').hidden=false;$('#readShot').disabled=false;
-    note('截图已就绪。请点击「在本机识别」。');
+    imageUrl='';
+    const img=$('#shotPreview');
+    img.hidden=!shots.length;
+    img.removeAttribute('src');
+    if(shots.length){
+      imageUrl=URL.createObjectURL(shots[i]);
+      img.src=imageUrl;
+      img.alt='待识别截图 '+(i+1);
+    }
+    const list=$('#shotList');
+    list.hidden=!shots.length;
+    list.replaceChildren();
+    shots.forEach((_,j)=>{
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='mini';btn.textContent='图 '+(j+1);
+      btn.setAttribute('aria-pressed',String(i===j));
+      btn.onclick=()=>preview(j);
+      list.append(btn);
+    });
+    const clear=document.createElement('button');
+    clear.type='button';clear.className='mini';clear.textContent='清空截图';
+    clear.disabled=reading;
+    clear.onclick=()=>{shots=[];preview(0);result.textContent='';note('');};
+    list.append(clear);
+    $('#readShot').disabled=reading||!shots.length;
   }
-  $('#localShot').onchange=function(){if(this.files[0]) pick(this.files[0]);this.value='';};
+  function pick(files){
+    panel('image');$('#capturePanel').scrollIntoView({block:'start'});
+    if(reading) return note('正在识别，请稍候。');
+    if(shots.length+files.length>6 || files.some(f=>!/^image\/(png|jpeg|webp)$/i.test(f.type)||f.size>12*1024*1024))
+      return note('本次未添加。最多 6 张，每张限 12 MB 以内的 PNG、JPEG 或 WebP。',true);
+    shots.push(...files);preview(shots.length-1);
+    result.textContent='已选 '+shots.length+' 张，可继续添加。相同名称和容量的商品会尝试合并，请核对店铺与版本。';
+    note('');
+  }
+  $('#localShot').onchange=function(){if(this.files.length) pick([...this.files]);this.value='';};
   $('#readShot').onclick=async()=>{
-    if(!shot || reading) return;
-    reading=true;$('#readShot').disabled=true;
+    if(!shots.length || reading) return;
+    reading=true;preview(0);
+    const scans=[],failed=[];
     try{
-      const text=await LocalOCR.recognize(shot,note);
-      if(!text) return note('没有读到文字，试试裁出单件商品或粘贴原文。',true);
-      panel('paste');$('#pasteText').value=text;
-      paste('本机截图识别');
-    }catch{
-      note('识别失败，请检查组件下载或图片格式，也可以复制图片中的文字再粘贴。',true);
-    }finally{reading=false;$('#readShot').disabled=false;}
+      for(const [i,file] of shots.entries()){
+        const number=i+1;
+        const progress=msg=>{result.textContent='图 '+number+' / '+shots.length+' · '+msg;};
+        progress('准备识别…');
+        try{
+          const text=await LocalOCR.recognize(file,progress);
+          if(!text || text.length>30000 || !PasteParser.parse(text).rows.length) failed.push(number);
+          if(text && text.length<=30000) scans.push({number,text});
+        }catch{failed.push(number);}
+      }
+      const parsed=PasteParser.scanRows(scans);
+      if(scans.length) $('#pasteText').value=scans.map(s=>s.text).join('\n\n');
+      if(parsed.length) stage(parsed,'本机截图识别');
+      result.textContent='识别完成，解析出 '+parsed.length+' 条。'+
+        (failed.length?'图 '+failed.join('、')+' 未解析出商品，可裁剪后重试。':'')+
+        (scans.length?'可在「粘贴文字」核对原文。':'');
+    }finally{reading=false;preview(0);}
   };
   document.addEventListener('paste',e=>{
     const data=e.clipboardData;
     if(!data) return;
-    const image=Array.from(data.files).find(f=>f.type.startsWith('image/'));
-    if(image){e.preventDefault();pick(image);return;}
+    const images=Array.from(data.files).filter(f=>f.type.startsWith('image/'));
+    if(images.length){e.preventDefault();pick(images);return;}
     if(e.target.matches('input,textarea,[contenteditable]')){
       if(e.target.id==='pasteText') setTimeout(()=>paste(),0);
       return;
@@ -2552,7 +2620,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts}) {
   document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')) e.preventDefault();});
   document.addEventListener('drop',e=>{
     if(!e.dataTransfer.files.length) return;
-    e.preventDefault();pick(e.dataTransfer.files[0]);
+    e.preventDefault();pick([...e.dataTransfer.files]);
   });
   return {stage};
 }

@@ -85,5 +85,17 @@ check('规格行归属：价格各归各的', r8.items[0].price === 4799 && r8.i
 check('规格行归属：规格进 extra', /内存 16G/.test(r8.items[0].extra) && /内存 8G/.test(r8.items[1].extra),
   r8.items.map(i => i.extra).join(' | '));
 
+const pair=(a,b)=>P.scanRows([{number:1,text:a},{number:2,text:b}]);
+const model='红米 K70 12+256', first=model+' ¥2299\n电池 5000mAh';
+const joined=pair(first,model+'\n重量 200g');
+check('两图互补且保留原文',joined.length===1 && joined[0].price===2299 &&
+  joined[0].specs.weight_g===200 && joined[0].specs.battery_mah===5000 && joined[0].evidence.includes('图 2'));
+for(const [why,second] of [['不同存储','红米 K70 12+512'],['不同报价',model+' ¥2200'],
+  ['不同电池',model+'\n电池 5500mAh'],['型号后缀','红米 K70 Pro 12+256'],
+  ['多报价',model+' ¥2100 ¥2200'],['弱报价',model+'\n2200']]){
+  check(why+'不混合',pair(first,second).length===2);
+}
+check('未声明版本不合并',pair('红米 K70 ¥2299','红米 K70\n重量 200g').length===2);
+
 console.log('\n共 ' + (pass + fail) + ' 项 · 通过 ' + pass + ' · 失败 ' + fail);
 process.exit(fail ? 1 : 0);
