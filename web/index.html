@@ -559,6 +559,8 @@ table.score th:first-child{background:var(--bg)}
 table.score td{font-variant-numeric:tabular-nums}
 table.score td.na{color:var(--muted);opacity:.7;font-size:11.5px}
 table.score td b{color:var(--accent)}
+table.score .metric-value{display:block;font-weight:600;white-space:normal;overflow-wrap:anywhere;min-width:5em;max-width:14em}
+table.score .metric-points{display:block;color:var(--muted);font-size:12px;margin-top:3px}
 
 .plain{font-size:13px;line-height:1.75;padding-left:18px;margin:0 0 14px;color:var(--text)}
 .plain li{margin-bottom:9px}
@@ -2330,6 +2332,21 @@ $('#report').addEventListener('click',function(e){
   card.querySelector('.i-price').focus({preventScroll:true});
   card.scrollIntoView({block:'center'});
 });
+// 用本次裁决的输入快照按 ID 取值，排名和录入顺序通常不同。
+function metricValue(r,s,m){
+  var item=r.inputById.get(s.item_id);
+  var value=item && item[m];
+  if(value==null || !String(value).trim()) return '未填写';
+  if(m==='price') return '¥'+s.price;
+  var text=String(value).trim();
+  var unit={vram_gb:'GB',ram_gb:'GB',storage_gb:'GB',fan_count:'个',weight_kg:'kg',battery_h:'h'}[m];
+  if(unit && /^\d+(?:\.\d+)?$/.test(text)) return text+' '+unit;
+  return text;
+}
+function metricPoints(s,m){
+  if(s.parts[m]!=null) return '得分 '+fmt(s.parts[m]);
+  return s.missing_metrics.includes(m)?'无有效数据':'未计分';
+}
 function renderReport(res){
   var el = $('#report');
   var aiCard = $('#aiWhyCard'); if(aiCard) aiCard.classList.add('hidden');
@@ -2403,17 +2420,16 @@ function renderReport(res){
     });
     // 每一项各拿多少分：加权原始分从哪来、谁「没数据」，一眼可见
     var ms = Object.keys(r.weights);
-    html += '<div class="sec">每一项各得多少分</div><div class="small">下面是加权原始分（有数据的各项之和，不再放大）；'+
+    html += '<div class="sec">实际参数与各项得分</div><div class="small">上行显示录入值，下行显示加权得分。得分为 0 仍可能有实际参数。'+
       '表现得分 = 加权原始分 ÷ 有效权重 × 100。</div><div class="tblwrap"><table class="score"><tr><th>候选</th>'+
       ms.map(function(m){ return '<th>'+esc(lab(m))+'</th>'; }).join('')+'<th>加权原始分</th></tr>';
     r.accepted.forEach(function(s){
       html += '<tr><td>'+esc(s.name)+'</td>';
       ms.forEach(function(m){
-        var p = s.parts[m];
-        if(p == null){ html += '<td class="na">无数据</td>'; }
-        else html += '<td>'+fmt(p)+'</td>';
+        html += '<td><span class="metric-value">'+esc(metricValue(r,s,m))+'</span>'+
+          '<span class="metric-points">'+metricPoints(s,m)+'</span></td>';
       });
-      html += '<td><b>'+fmt(s.total)+'</b></td></tr>';
+      html += '<td><b>'+fmt(s.total)+' 分</b></td></tr>';
     });
     html += '</table></div>';
     var sn = shapeNotes(r);
@@ -2518,7 +2534,7 @@ function markdown(r){
       else warn = s.is_data_incomplete ? '数据不完整，结论需谨慎' : '无';
       L.push('| '+(i+1)+' | '+s.name+' | ¥'+s.price+' | **'+score+'** | '+pctText(s.data_completeness)+
         ' | '+missingText(s)+' | '+warn+' | '+
-        ms.map(function(m){ return s.parts[m]==null ? '无数据' : fmt(s.parts[m]); }).join(' | ')+' |');
+        ms.map(function(m){ return metricValue(r,s,m).replace(/[|\r\n]/g,' ')+'（'+metricPoints(s,m)+'）'; }).join(' | ')+' |');
     });
     L.push('');
     if(!r.winner){
@@ -2770,6 +2786,7 @@ function run(silent){
   sync();
   var c = buildCase();
   var res = Specpick.decide(c.needs, c.items, state.caseId);
+  if(res.result) res.result.inputById=new Map(c.items.map(function(it){return [String(it.id),it];}));
   renderReport(res);
   var t = toToml();
   $('#tomlNeeds').value = t.needs; $('#tomlItems').value = t.items;
@@ -3558,7 +3575,7 @@ function aiFacts(r){
         '（完整度 '+pctText(s.data_completeness)+
         (s.is_scorable ? (s.is_recommendable ? (s.is_data_incomplete ? '，数据不完整' : '') : '，数据不足不参与推荐') : '，无可评分数据')+
         '，缺失：'+missingText(s)+'） ¥'+s.price+
-        '［'+ms.map(function(m){ return lab(m)+'='+(s.parts[m]==null?'无数据':fmt(s.parts[m])); }).join('，')+'］';
+        '［'+ms.map(function(m){ return lab(m)+'（'+metricPoints(s,m)+'）'; }).join('，')+'］';
     }).join(' | '));
     if(r.rejected.length){
       L.push('没选它们的原因：'+r.rejected.map(function(x){

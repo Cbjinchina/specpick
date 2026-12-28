@@ -188,6 +188,12 @@ async function test(page, file) {
   await wait('#items a[href*="Redmi_K70_Ultra"]',{state:'attached'});
   await page.reload();
   assert.match((await state()).items[0]._origin.supplement,/Redmi_K70_Ultra/);
+  await page.selectOption('#caseSel','gpu');
+  const gpuRows=page.locator('#report table.score tr');
+  const vram=async name=>gpuRows.filter({hasText:name}).locator('td').nth(2).innerText();
+  assert.match(await vram('技嘉'),/16 GB\s*得分 3\.00/);
+  assert.match(await vram('万丽'),/8 GB\s*得分 0\.00/);
+  assert.match(await page.locator('#mdBox').textContent(),/8 GB（得分 0\.00）/);
   assert.deepEqual(errors,[]);
   assert.deepEqual(unexpected,[]);
 }

@@ -90,7 +90,7 @@ def render_decision(r: Result) -> str:
             return "、".join(_label(m) for m in s.missing_metrics) or "无"
 
         header = ("| 排名 | 候选 | 售价 | 表现得分 | 数据完整度 | 缺失指标 | 数据不足提醒 | "
-                  + " | ".join(_label(m) for m in metrics) + " |")
+                  + " | ".join(f"{_label(m)} · 加权得分" for m in metrics) + " |")
         sep = ("| --- | --- | --- | --- | --- | --- | --- | "
                + " | ".join("---" for _ in metrics) + " |")
         lines += [header, sep]
