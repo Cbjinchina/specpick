@@ -67,7 +67,89 @@ self.fetch=path=>{
       urls.forEach(u=>URL.revokeObjectURL(u));
     }
   }
-  async function recognize(file,progress){
+  // 找浅色列缝和成排的商品主图，只有间隔稳定时才自动切卡。
+  function layout(canvas,mode){
+    const w=canvas.width,h=canvas.height;
+    if(mode==='single'||w<200||h<120) return [];
+    const pixels=canvas.getContext('2d').getImageData(0,0,w,h).data;
+    const dark=(x,y)=>{
+      const i=(y*w+x)*4;
+      return Math.min(pixels[i],pixels[i+1],pixels[i+2])<210;
+    };
+    function bands(n,predicate,gap){
+      const out=[];
+      for(let i=0;i<n;i++){
+        if(!predicate(i)) continue;
+        const last=out[out.length-1];
+        if(!last||i-last[1]>gap) out.push([i,i+1]);else last[1]=i+1;
+      }
+      return out;
+    }
+    const cells=[];
+    if(mode && mode!=='auto'){
+      const [cols,rows]=mode.split('x').map(Number);
+      if(!(cols>=2&&cols<=8&&rows>=1&&rows<=5) || h*cols/(w*rows)>3 || h*cols/(w*rows)<1) return [];
+      for(let j=0;j<rows;j++) for(let i=0;i<cols;i++)
+        cells.push([i*w/cols,j*h/rows,w/cols,h/rows]);
+      return cells;
+    }
+    const cols=bands(w,x=>{
+      let count=0;
+      for(let y=0;y<h;y+=2) if(dark(x,y)) count++;
+      return count>h*.035;
+    },Math.max(2,Math.floor(w*.003))).filter(([a,b])=>b-a>w*.065);
+    if(cols.length<2||cols.length>8) return [];
+    const pitch=(cols.at(-1)[0]-cols[0][0])/(cols.length-1);
+    if(pitch<80||cols.some(([a,b],i)=>b-a<pitch*.68||Math.abs(a-cols[0][0]-i*pitch)>pitch*.1)) return [];
+    const rows=bands(h,y=>{
+      let count=0;
+      for(let x=cols[0][0];x<cols.at(-1)[1];x+=2) if(dark(x,y)) count++;
+      return count>pitch*cols.length*.19;
+    },Math.round(pitch*.06)).filter(([a,b])=>b-a>pitch*.38);
+    if(!rows.length) return [];
+    for(let i=0;i<rows.length;i++){
+      const top=rows[i][0], bottom=Math.min(rows[i+1]?.[0]??h,top+pitch*1.94);
+      if(bottom-top<pitch*1.24) return [];
+      for(const [left,right] of cols) cells.push([left,top,right-left,bottom-top]);
+    }
+    return cells;
+  }
+  async function readCards(api,canvas,cells,progress,stop){
+    const cards=[];
+    for(const [i,[x,y,w,h]] of cells.slice(0,20).entries()){
+      if(stop()) break;
+      progress('逐件读图 '+(i+1)+' / '+Math.min(20,cells.length)+' · 已读取 '+cards.length+' 件'+(cells.length>20?'（限前 20 件）':''));
+      // 上方主图常含满减、旧价和广告，标题与成交价位于下方。
+      const top=Math.min(w*1.01,h*.58);
+      const part=document.createElement('canvas');
+      const height=Math.min(h-top,w*.56);
+      part.width=560;part.height=Math.round(height*560/w);
+      const ctx=part.getContext('2d');
+      ctx.drawImage(canvas,x,y+top,w,height,0,0,part.width,part.height);
+      const thumbnail=document.createElement('canvas');
+      thumbnail.width=210;thumbnail.height=Math.round(210*h/w);
+      thumbnail.getContext('2d').drawImage(canvas,x,y,w,h,0,0,210,thumbnail.height);
+      let text;
+      try{
+        text=clean((await deadline(api.recognize(part),18000)).data.text);
+        // 部分字号下人民币符号易误识别，换尺寸重读，禁止把 # 或纯数字直接改作价格。
+        if(!stop() && !/(?:^|\n)\s*[¥￥]\s*\d/.test(text)){
+          progress('换尺寸重读第 '+(i+1)+' 件…');
+          part.width=720;part.height=Math.round((h-top)*720/w);
+          ctx.drawImage(canvas,x,y+top,w,h-top,0,0,part.width,part.height);
+          const retry=clean((await deadline(api.recognize(part),18000)).data.text);
+          if(/(?:^|\n)\s*[¥￥]\s*\d/.test(retry)) text=retry;
+        }
+      }catch(error){
+        if(!cards.length) throw error;
+        engine=null;api.terminate().catch(()=>{});break;
+      }
+      cards.push({text,preview:thumbnail.toDataURL('image/jpeg',.84)});
+    }
+    return cards;
+  }
+  function clean(text){return text.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,'$1').trim();}
+  async function recognize(file,progress,mode='auto',stop=()=>false){
     if(!engine) engine=prepare(progress);
     try{
       const api=await deadline(engine,60000);
@@ -80,9 +162,11 @@ self.fetch=path=>{
       const ctx=canvas.getContext('2d');
       ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close();
+      const cells=layout(canvas,mode);
+      if(cells.length) return {cards:await readCards(api,canvas,cells,progress,stop),count:cells.length};
       const result=await deadline(api.recognize(canvas),45000);
       return result.data.text.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,'$1').trim();
     }catch(e){ engine.then(api=>api.terminate()).catch(()=>{}); engine=null; throw e; }
   }
-  return {packed,recognize};
+  return {packed,recognize,layout};
 })();

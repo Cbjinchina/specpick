@@ -77,6 +77,18 @@
       return text+decoder.decode();
     } finally{clearTimeout(timer);}
   }
+  async function verifyOfficial(name){
+    const record=OfficialSpecs.match(name);
+    if(!record) throw Error('型号不明确');
+    const temp=document.createElement('template');
+    temp.innerHTML=await read(record.url,9000);
+    const dom=temp.content;
+    dom.querySelectorAll('script,style,noscript,template,nav,footer').forEach(el=>el.remove());
+    const title=dom.querySelector('title')?.textContent || dom.querySelector('h1')?.textContent;
+    const body=dom.textContent;
+    if(!title || !OfficialSpecs.confirm(record,title,body)) return null;
+    return OfficialSpecs.observation(record,true);
+  }
   const plain = s => String(s ?? '').slice(0,2000).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   function deviceRow(json, model){
     const d=json?.data, s=d?.specifications;
@@ -191,5 +203,53 @@
     if(!u) throw Error('请使用公开 HTTPS 商品页');
     return fromPage(await read(u.href),u.href);
   }
-  return {search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+  // 同一批中只核对完整型号与关键配置一致的商品，不凭相似名称合并候选。
+  function identity(row){
+    const s=row.specs||{}, title=row.name.normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
+    const phone=matchTitle(title);
+    if(phone && s.ram_gb && s.storage_gb) return JSON.stringify([phone.path,s.ram_gb,s.storage_gb]);
+    if(!/\d/.test(title)) return null;
+    if(s.ram_gb && s.storage_gb && /笔记本|游戏本|轻薄本|thinkpad|macbook|laptop|notebook|拯救者|灵耀|小新/i.test(title))
+      return JSON.stringify(['laptop',title,s.ram_gb,s.storage_gb,s.vram_gb||null]);
+    if(s.vram_gb && /(?:RTX|GTX|RX)\s*\d{3,4}/i.test(title) &&
+      /技嘉|华硕|七彩虹|微星|万丽|电竞叛客|索泰|影驰|盈通|蓝宝石|华擎|gigabyte|asus|msi|zotac|sapphire/i.test(title))
+      return JSON.stringify(['gpu',title.replace(/(\d+)gb\b/g,'$1g'),s.vram_gb]);
+    return null;
+  }
+  function observe(r,source){
+    return {name:r.name,price:r.weakPrice?null:r.price,specs:{...r.specs},raw:r.raw||{},values:r.values,
+      source:r.source||source,url:citation(r.url),time:new Date().toISOString()};
+  }
+  function cleanFacts(facts){
+    if(!Array.isArray(facts)) return [];
+    return facts.slice(0,400).filter(f=>f && typeof f.key==='string' && typeof f.value==='string')
+      .map(f=>({key:f.key.slice(0,100),value:f.value.slice(0,160),raw:String(f.raw??f.value).slice(0,160),
+        source:String(f.source||'未标注').slice(0,80),time:String(f.time||'').slice(0,24),url:citation(f.url)}));
+  }
+  function factsFor(observations,fields){
+    const facts=[], seen=new Set();
+    for(const obs of observations){
+      for(const field of [{key:'price'},...fields]){
+        const key=field.key;
+        const v=key==='price'?obs.price:parser.project(obs,field);
+        if(v==null || v==='') continue;
+        const raw=obs.raw?.[key==='price'?key:parser.metric(field)]??v;
+        const id=JSON.stringify([key,v,obs.source,obs.url,raw]);
+        if(seen.has(id)) continue;
+        seen.add(id);
+        facts.push({key,value:String(v),raw:String(raw),source:obs.source,time:obs.time,url:obs.url});
+      }
+    }
+    return cleanFacts(facts);
+  }
+  function summarize(facts,key,current){
+    const entries=facts.filter(f=>f.key===key);
+    const token=v=>String(v).normalize('NFKC').trim().toLowerCase();
+    const values=new Set(entries.map(f=>token(f.value)));
+    const sources=new Set(entries.filter(f=>f.source!=='核对表手填').map(f=>f.url||f.source));
+    const changed=entries.length>0 && !values.has(token(current??''));
+    const status=values.size>1?'资料冲突':sources.size>1?'多处一致':sources.size?'单一来源':entries.length?'手动录入':'无来源记录';
+    return {entries,status,changed};
+  }
+  return {verifyOfficial,identity,observe,cleanFacts,factsFor,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
 });

@@ -69,4 +69,61 @@ for(const offers of [{price:'123.50',priceCurrency:'USD'},{price:'0',priceCurren
   {price:'2499'},{lowPrice:'1',highPrice:'3000',priceCurrency:'CNY'},[product.offers,{price:1999,priceCurrency:'CNY'}]]){
   eq(S.productRow({...product,offers}).price,null);
 }
+// 同版判断不能仅靠名称前缀，单位统一后再比较。
+const parseRow=text=>P.parse(text).rows[0];
+const id=text=>S.identity(parseRow(text));
+eq(id('红米 K70 至尊版 12+256'),id('Xiaomi Redmi K70 Ultra 12+256'));
+eq(id('红米 K70 12+256')===id('红米 K70 Pro 12+256'),false);
+eq(id('红米 K70 12+256')===id('红米 K70 16+512'),false);
+eq(id('红米 K70'),null);
+eq(id('RTX 5060 Ti 16GB'),null);
+eq(id('技嘉 RTX 5060 Ti 16GB')===id('技嘉 RTX 5060 Ti 8GB'),false);
+eq(id('技嘉 RTX 5060 Ti 16GB')===id('微星 RTX 5060 Ti 16GB'),false);
+eq(id('技嘉 RTX 5060 Ti 16GB')===id('技嘉 RTX 5060 16GB'),false);
+eq(id('技嘉 RTX 5060 Ti 16GB'),id('技嘉 RTX 5060 Ti 16G'));
+eq(P.extract('笔记本 RTX 5060 32GB RAM 1TB SSD').specs,{ram_gb:32,storage_gb:1024});
+eq(P.extract('笔记本 RTX 5060 8GB GDDR7 32GB RAM 1TB SSD').specs,{ram_gb:32,storage_gb:1024,vram_gb:8});
+eq(P.extract('技嘉 RTX 5060 8GB GDDR7 风扇 2个风扇').specs.fan_count,2);
+const x='联想 ThinkPad X1 Carbon Gen 12 16+512';
+eq(id(x)===id(x.replace('16+512','32+512')),false);
+const a=parseRow(x+'\n重量 1.2kg\n¥7000'),b=parseRow(x+'\n重量 1200克\n¥7100');
+eq(S.identity(a)===null,false);
+eq(S.identity(a),S.identity(b));
+eq(P.project(a,{label:'重量',unit:'kg',type:'number'}),1.2);
+const left=S.observe(a,'本机截图 1'),right=S.observe({...b,url:'https://shop.example.org/x?token=secret'},'商品页资料');
+const facts=S.factsFor([left,right,left],P.fieldsFor([a,b]));
+const sameWeight=S.summarize(facts,'weight_g',1200);
+eq(sameWeight.status,'多处一致');
+eq(sameWeight.entries.map(e=>e.raw),['1.2kg','1200克']);
+eq(sameWeight.entries[1].url,'https://shop.example.org/x');
+eq(S.summarize(facts,'price',7000).status,'资料冲突');
+eq(S.summarize(facts,'weight_g',1199).changed,true);
+eq(S.summarize(S.factsFor([left,left],P.fieldsFor([a])),'weight_g',1200).status,'单一来源');
+eq(S.cleanFacts([{key:'price',value:'1',url:'javascript:alert(1)'}])[0].url,'');
+const scans=P.scanRows([{number:1,text:'红米 K70 12+256\n电池 5000mAh'},{number:2,text:'红米 K70 12+256\n重量 200g'}]);
+const scanFacts=S.factsFor(scans[0].observations.map(r=>S.observe(r)),P.fieldsFor(scans));
+eq(scanFacts.filter(f=>f.key==='battery_mah').map(f=>f.source),['本机截图 1']);
+eq(scanFacts.filter(f=>f.key==='weight_g').map(f=>f.source),['本机截图 2']);
+const O=require('./official.js');
+const k70=O.match('红米 K70 至尊版 12+256');
+eq(k70.specs,{battery_mah:5500,charge_w:120});
+eq(O.match('Xiaomi Redmi K70 Ultra 16GB+512GB'),k70);
+eq(O.match('Redmi K70').specs.battery_mah,5000);
+eq(O.match('红米 K70 Pro').url.endsWith('/redmi-k70-pro/specs'),true);
+eq(O.match('苹果 iPhone 16 128GB').specs.weight_g,170);
+eq(O.match('MacBook Air M4 13.6英寸').specs.weight_g,1240);
+eq(O.match('MacBook Air 15 英寸 M4 16+512').specs.weight_g,1510);
+eq(O.match('技嘉 GV-N506TWF2OC-16GD').specs.vram_gb,16);
+eq(O.match('技嘉 GeForce RTX 5060 Ti WINDFORCE OC 8GB').specs.vram_gb,8);
+eq(O.match('GV-N506TGAMING-OC-16GD').specs.card_length_mm,281);
+for(const name of ['Redmi K70E','Redmi K70 Ultra 海外版','苹果 iPhone 16 Pro','iPhone 16 Plus',
+  'MacBook Air M4','MacBook Air 13 M3','技嘉 RTX 5060 Ti 16G','GV-N506TWF2OC-16GD rev 2','红米 K70 手机壳']){
+  eq(O.match(name),null);
+}
+eq(O.observation(k70).price,null);
+eq(O.confirm(k70,'Redmi K70 至尊版','120W + 5500mAh'),true);
+eq(O.confirm(k70,'Redmi K70 至尊版','120W + 15500mAh'),false);
+eq(O.confirm(k70,'Redmi K70 Pro','120W + 5500mAh'),false);
+eq(O.confirm(k70,'Redmi K70 至尊版','120W + 5000mAh'),false);
+eq(O.confirm(O.match('GV-N506TWF2OC-16GD'),'GeForce RTX™ 5060 Ti WINDFORCE OC 16G Graphics Card','Memory Size 16 GB Card Size L=208 W=120 H=40 mm'),true);
 console.log('OK · '+n+' 项资料提取与来源检查');

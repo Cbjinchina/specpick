@@ -32,7 +32,7 @@ jobs:
           python3 web/build.py --check
           cp web/specpick.html _site/index.html
           cp web/engine.js _site/engine.js
-          cp web/{paste,models,sources,local_ocr,intake}.js _site/
+          cp web/{paste,models,official,sources,local_ocr,intake}.js _site/
           cp web/specpick.html _site/specpick.html
 
       - uses: actions/configure-pages@v5

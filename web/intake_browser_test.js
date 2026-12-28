@@ -15,11 +15,16 @@ async function test(page, file) {
     offers:{priceCurrency:'CNY',price:'2399.50'},additionalProperty:[{name:'电池容量',value:'5400',unitText:'mAh'}]};
   const html='<script type="application/ld+json">'+JSON.stringify(fixture)+'</script>'+
     '<img src="https://img.example.org/tracker"><script>window.stolen=true</script>';
-  let network='ok', requests=0;
+  let network='ok', requests=0, officialRequests=0;
   await page.route(/^https?:/,route=>{
     const url=route.request().url();
     const reply=body=>route.fulfill({body,headers:{'access-control-allow-origin':'*'}});
     if(url==='https://shop.example.org/product?private=token') return reply(html);
+    if(url==='https://www.mi.com/prod/redmi-k70-ultra/specs'){
+      officialRequests++;
+      if(network==='off') return route.abort();
+      return reply('<title>Redmi K70 '+(network==='wrong'?'Pro':'至尊版')+'</title><main>120W + 5500mAh</main>');
+    }
     if(url.includes('/Redmi_K70_Ultra/')){
       requests++;
       if(network==='off') return route.abort();
@@ -128,6 +133,16 @@ async function test(page, file) {
   await page.waitForFunction(()=>document.querySelector('#tomlNeeds').value.includes('m1 = { min = 1, max = 5 }'));
   assert.doesNotMatch(await report(),/5\.0001/);
   await click('[data-panel=image]');
+  const jd=require('node:fs').readFileSync(join(__dirname,'example-jd.jpg')).toString('base64');
+  assert.deepEqual(await page.evaluate(async img=>{
+    const source=new Image();
+    source.src='data:image/jpeg;base64,'+img;
+    await source.decode();
+    const c=document.createElement('canvas');
+    c.width=1860;c.height=1042;
+    c.getContext('2d').drawImage(source,90,60,930,521,0,0,c.width,c.height);
+    return ['auto','6x2','single'].map(mode=>LocalOCR.layout(c,mode).length);
+  },jd),[12,12,0]);
   await page.evaluate(()=>{
     LocalOCR.recognize=async file=>{
       if(file.name==='3.png') throw Error('模拟坏图');
@@ -137,9 +152,10 @@ async function test(page, file) {
   const shots=[1,2,3].map(i=>({name:i+'.png',mimeType:'image/png',buffer:Buffer.from('test')}));
   await page.setInputFiles('#localShot',shots);
   await click('#readShot');
-  assert.match(await page.innerText('#shotResult'),/图 3 未解析/);
+  assert.match(await page.innerText('#shotResult'),/图 3（图片或识别组件读取失败） 未解析/);
   assert.equal(await count('.draft-item'),1);
   assert.match(await page.innerText('.draft-item'),/已合并图 1、2/);
+  assert.equal(await page.locator('.draft-item input[type=checkbox]').isChecked(),false);
   await click('#shotList button:last-child');
   assert.ok(await page.isDisabled('#readShot'));
   await click('#clearRows');
@@ -150,6 +166,18 @@ async function test(page, file) {
   await page.selectOption('#importMode','new');
   await wait('[data-lookup]');
   assert.equal(requests,before);
+  assert.equal(officialRequests,0);
+  assert.match(await page.innerText('.official-panel'),/官网快照/);
+  assert.match(await page.locator('.checks').textContent(),/资料冲突/);
+  for(const mode of ['off','wrong','ok']){
+    network=mode;
+    await click('[data-official=live]');
+    await page.waitForFunction(()=>!document.querySelector('[data-official=live]').disabled);
+    const msg=await page.innerText('.official-panel [role=status]');
+    assert.match(msg,mode==='off'?/无法读取官网/:mode==='wrong'?/暂停补全/:/官网在线复核/);
+    assert.equal(await val('[data-k=price]'),'2299');
+    assert.equal(await val('[data-k=battery_mah]'),'5000');
+  }
   for(const failure of ['off','wrong']){
     network=failure;
     await click('[data-lookup]');
@@ -175,6 +203,7 @@ async function test(page, file) {
   assert.equal(await val('[data-k=weight_g]'),'211');
   assert.equal(await val('[data-k=charge_w]'),'120');
   await fill('#draftBudget','3000');
+  assert.match(await page.locator('.checks').textContent(),/资料冲突/);
   await fill('[data-k=name]','红米 K70 Pro');
   await click('#acceptRows');
   assert.match(await page.innerText('#draftError'),/型号不一致/);
@@ -188,6 +217,33 @@ async function test(page, file) {
   await wait('#items a[href*="Redmi_K70_Ultra"]',{state:'attached'});
   await page.reload();
   assert.match((await state()).items[0]._origin.supplement,/Redmi_K70_Ultra/);
+  const facts=(await state()).items[0]._origin.facts;
+  assert.deepEqual(facts.filter(f=>f.key==='battery_mah').map(f=>f.value),['5000','5500','5500','5050']);
+  assert.ok(facts.some(f=>f.source.includes('官网') && f.url.includes('mi.com/')));
+  assert.equal(facts.find(f=>f.key==='weight_g').source.includes('GSMArena'),true);
+  assert.match(await report(),/存在资料冲突/);
+  await click('[data-panel=paste]');
+  await fill('#pasteText','技嘉 RTX 5060 Ti 16GB ¥4500\n风扇 2个风扇\n\n技嘉 RTX 5060 Ti 16G ¥4500\n风扇 3个风扇');
+  await click('#btnPasteGo');
+  await page.selectOption('#importMode','new');
+  assert.equal(await count('.draft-item'),2);
+  assert.match(await page.locator('.checks').first().textContent(),/风扇数量 · 资料冲突/);
+  await fill('[data-k=vram_gb]','8');
+  await page.keyboard.press('Tab');
+  assert.doesNotMatch(await page.locator('.checks').first().textContent(),/风扇数量 · 资料冲突/);
+  await click('#clearRows');
+  await fill('#pasteText','技嘉 GV-N506TWF2OC-16GD ¥3599');
+  await click('#btnPasteGo');
+  await page.selectOption('#importMode','new');
+  await click('[data-official=local]');
+  await page.locator('.official-panel').getByRole('button',{name:/按官网补充/}).click();
+  assert.equal(await val('[data-k=vram_gb]'),'16');
+  assert.equal(await val('[data-k=card_length_mm]'),'208');
+  assert.equal(await val('[data-k=price]'),'3599');
+  await fill('[data-k=name]','技嘉 GV-N506TWF2OC-8GD');
+  await click('#acceptRows');
+  assert.match(await page.innerText('#draftError'),/旧的官网参数/);
+  await click('#clearRows');
   await page.selectOption('#caseSel','gpu');
   const gpuRows=page.locator('#report table.score tr');
   const vram=async name=>gpuRows.filter({hasText:name}).locator('td').nth(2).innerText();

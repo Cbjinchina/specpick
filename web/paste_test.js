@@ -97,5 +97,12 @@ for(const [why,second] of [['不同存储','红米 K70 12+512'],['不同报价',
 }
 check('未声明版本不合并',pair('红米 K70 ¥2299','红米 K70\n重量 200g').length===2);
 
+for(const name of ['新品医生下二让京东物流 分期免记 3期','REDMI goswa REDMI Q @ kinase 加 Q','TETPRAN L TETPREN 15d BEELN 15K REPRN','红米手机8888mAh大电池 8+256 黑 9350mAh大电池','REDMI Turbo5 Note 14 Note 18 ProMax @']){
+  check('OCR 不推荐乱码或混排标题 '+name,P.cardRow(name+'\n30',1,1).name==='' && P.cardRow(name+'\n30',1,1).price==null);
+}
+check('OCR 独立成交价',P.cardRow('红米 K70 12+256\n分期免息\n￥2299.00',1,1).price===2299);
+check('多个报价不择一',P.cardRow('红米 K70\n￥1999\n￥2299',1,1).price==null);
+check('OCR 广告行不会变商品',P.scanRows([{number:1,text:'新品京东物流 分期免息\n的寺 er\nREDMI goswa REDMI Q @ kinase 加 Q'}],true).length===0);
+
 console.log('\n共 ' + (pass + fail) + ' 项 · 通过 ' + pass + ' · 失败 ' + fail);
 process.exit(fail ? 1 : 0);

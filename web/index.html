@@ -682,7 +682,11 @@ html{scroll-padding-top:80px}
 #matches{display:flex;flex-wrap:wrap;gap:8px}
 #matches:not(:empty),#pasteNote:not(:empty),#draftError:not(:empty){margin-top:12px}
 #pasteNote,#draftError{font-size:13px;overflow-wrap:anywhere;color:var(--accent)}
-#draftError,#pasteNote.warn,.capture .review-warn{color:var(--warn)}
+.official-panel{padding:9px 0;overflow-wrap:anywhere}
+.official-panel button{margin:6px 5px 4px 0}
+.evidence{margin:8px 0;overflow-wrap:anywhere;line-height:1.6}
+.evidence ul{margin:3px 0 8px;padding-left:1.3em}
+#draftError,#pasteNote.warn,.review-warn{color:var(--warn)}
 #shotPreview{width:100%;max-height:250px;object-fit:contain;display:block;background:var(--bg);border-radius:10px}
 #draft{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 #draftBudget{width:156px}
@@ -940,6 +944,16 @@ html{scroll-padding-top:80px}
           <label class="file-label">选择本机截图<input type="file" id="localShot" multiple accept="image/png,image/jpeg,image/webp"></label>
           <button id="readShot" class="primary" disabled>在本机识别</button>
         </div>
+        <div class="capture-line"><label>截图排版
+          <select id="shotLayout">
+            <option value="auto">自动分栏</option><option value="single">整图文字</option>
+            <option value="6x2">6 列 × 2 排</option><option value="5x2">5 列 × 2 排</option>
+            <option value="4x2">4 列 × 2 排</option><option value="3x2">3 列 × 2 排</option>
+            <option value="2x2">2 列 × 2 排</option><option value="2x3">2 列 × 3 排</option>
+          </select></label>
+          <button type="button" class="mini" id="stopShot" hidden>停止后续识别</button>
+        </div>
+        <div class="small">商品列表请尽量只截商品区，保留名称和价格。分栏不准时按实际列数、排数选择后重试。</div>
         <p id="ocrInfo" class="small"></p>
         <div class="capture-line" id="shotList" hidden></div>
         <p id="shotResult" role="status" class="small"></p>
@@ -1249,6 +1263,7 @@ html{scroll-padding-top:80px}
      同步脚本会把整页 JS 堵死（连生成报告都点不动），这是必须避免的 -->
 <script src="paste.js"></script>
 <script src="models.js"></script>
+<script src="official.js"></script>
 <script src="sources.js"></script>
 <script src="local_ocr.js"></script>
 <script src="intake.js"></script>
@@ -1505,6 +1520,10 @@ function normalize(s){
     if(it._origin && typeof it._origin.label==='string'){
       o._origin={label:it._origin.label.slice(0,80),date:String(it._origin.date||'').slice(0,10),
         url:ProductSources.citation(it._origin.url)};
+      if(it._origin.facts){
+        o._origin.facts=ProductSources.cleanFacts(it._origin.facts);
+        o._origin.inputName=String(it._origin.inputName||'').slice(0,180);
+      }
       if(it._origin.supplement) o._origin.supplement=ProductSources.citation(it._origin.supplement);
     }
     s.fields.forEach(function(f){
@@ -1692,13 +1711,36 @@ function renderHards(){
       '</div></div>';
   }).join('');
 }
+function evidenceView(facts,item,fields){
+  if(!facts || !facts.length) return '';
+  var conflicts=0;
+  var lines=[{key:'price',label:'报价'},...fields].map(function(f){
+    var check=ProductSources.summarize(facts,f.key,item[f.key]);
+    if(!check.entries.length) return '';
+    var conflict=check.status==='资料冲突';
+    if(conflict) conflicts++;
+    var details=check.entries.map(function(entry){
+      var source=esc(entry.source);
+      if(entry.url) source='<a href="'+esc(entry.url)+'" target="_blank" rel="noopener noreferrer">'+source+' ↗</a>';
+      return '<li>'+source+' · '+esc(entry.raw)+(entry.raw!==entry.value?' → '+esc(entry.value):'')+
+        ' · <time title="'+esc(entry.time)+'">'+esc(entry.time.slice(0,10))+'</time></li>';
+    }).join('');
+    return '<div><b>'+esc(f.label)+'</b> · <span class="'+(conflict?'review-warn':'')+'">'+check.status+
+      (check.changed?' · 当前值已改':'')+'</span><ul>'+details+'</ul></div>';
+  }).join('');
+  return '<details class="evidence small"><summary'+(conflicts?' class="review-warn"':'')+'>逐项核对'+
+    (conflicts?' · '+conflicts+' 项资料冲突，请核实':'')+'</summary>'+lines+
+    '多处一致仅表示记录相符。评分采用当前填写值，报价可能因店铺和时间不同。</details>';
+}
 function originLine(it){
   var ref=it._origin;
   if(!ref) return '';
   var url=ProductSources.citation(ref.url);
   var label=esc(ref.label), supplement=ProductSources.citation(ref.supplement);
   return '<div class="origin">'+esc(it.id)+' · '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label)+' · '+esc(ref.date)+
-    (supplement?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(supplement)+'">补充规格 ↗</a>':'')+'</div>';
+    (supplement?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(supplement)+'">补充规格 ↗</a>':'')+'</div>'+
+    (ref.inputName && ref.inputName!==it.name?'原始名称 · '+esc(ref.inputName):'')+
+    evidenceView(ref.facts,it,state.fields);
 }
 function renderItems(){
   const expanded=new Set(Array.from(document.querySelectorAll('.parameters[open]'),d=>d.parentElement.dataset.id));
@@ -2487,6 +2529,11 @@ function renderReport(res){
     html += '</div>';
   }
   var refs=state.items.map(originLine).join('');
+  var disputes=state.items.filter(function(it){
+    var facts=it._origin && it._origin.facts;
+    return facts && ['price',...state.fields.map(f=>f.key)].some(k=>ProductSources.summarize(facts,k,it[k]).status==='资料冲突');
+  });
+  if(disputes.length) html+='<div class="review-warn">'+esc(disputes.map(it=>it.name).join('、'))+' 存在资料冲突，报告按当前填写值计算。请在下方核对。</div>';
   if(refs) html+='<details><summary>录入来源与日期</summary>'+refs+'</details>';
   html += '<details><summary>看这份报告的文字版（可复制进笔记或 git）</summary><pre id="mdBox"></pre>'+
     '<button class="mini" id="btnCopyMd2" style="margin-top:8px">复制文字版</button></details>';
@@ -4406,7 +4453,7 @@ $('#aiWhyAsk').addEventListener('keydown', function(e){
 /* ---------- 资料预览与提交 ---------- */
 const intake=setupIntake({
   showProducts:()=>editorPane('products'),
-  $,esc,readPrice,today:todayStr,
+  $,esc,readPrice,evidenceView,today:todayStr,
   current:function(){sync();return {...state,pristine:isPristine()};},
   apply:function({fresh,budget,fields,items}){
     snapshot(fresh?'新建商品对比':'追加商品');
