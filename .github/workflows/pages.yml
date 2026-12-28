@@ -28,7 +28,9 @@ jobs:
       - name: 组装站点（静态文件，无构建步骤）
         run: |
           mkdir -p _site
-          cp web/index.html _site/index.html
+          # 首页与下载版共用同一份已验证的脚本，避免跨版本缓存混用
+          python3 web/build.py --check
+          cp web/specpick.html _site/index.html
           cp web/engine.js _site/engine.js
           cp web/{paste,models,sources,local_ocr,intake}.js _site/
           cp web/specpick.html _site/specpick.html
