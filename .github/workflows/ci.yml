@@ -35,6 +35,7 @@ jobs:
         run: |
           node web/paste_test.js
           node web/sources_test.js
+          node --test tests/ocr/score_test.js
 
       - name: AI 比较项清洗（模型输出转标准形）
         run: node web/plan_test.js

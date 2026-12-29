@@ -1,0 +1,106 @@
+{
+  "browser": "141.0.7390.0",
+  "sources": {
+    "local_ocr.js": "ac7a8f1b229a1477dbcc75cf618ad2980a4e5ebd1408c181172fdc55795c66fc",
+    "paste.js": "f28ffac20eb54cb10edc3eb1a7dec68257aea6329595f9cfa428bfc5a8166cfc",
+    "engine.js": "7e17aad04504cc32eb401da1cd0a700d09c760dfc095e8424fbc022f34d53c94",
+    "official.js": "5fb5ba8a1c333af5d8b1973edf422ef51707c3c2756bbf673dfdddee8fa45f10",
+    "intake.js": "2c84ef0c30e625067fc6adbd67e8b0223362ee2dfea970d82efb57c23b065f7b"
+  },
+  "sha256": "f95436c5e5c63388cc533ece9c9f04438f37f6b277242adf6d002d9ff111488d",
+  "auto": {
+    "detected": 48,
+    "rows": [
+      {"name":"七彩虹5060Ti 16G Ultra WD UO OC","price":7299,"gb":null,"blocked":false,"official":null},
+      {"name":"七彩虹5060 Ultra W OC 8G EEEB sa","price":4799,"gb":null,"blocked":false,"official":null},
+      {"name":"电竞叛客GeForce RTX 5060 X 2W 8GB DLSS 显卡电竞台...","price":4199,"gb":8,"blocked":false,"official":null},
+      {"name":"四国 RoG魔霸新锐2026 锐龙 9 16英寸游戏本笔记本电脑(...","price":15999,"gb":null,"blocked":false,"official":null},
+      {"name":"技嘉 (GIGABYTE) RTX 5060 Ti 16G 8G显卡台式电脑游...","price":4899,"gb":null,"blocked":true,"official":null},
+      {"name":"华硕 (ASUS) iS 14400F/146 00KFIRTX5060/5060Ti显卡...","price":7509,"gb":null,"blocked":false,"official":null},
+      {"name":"七彩虹5060 战着 DUO 8GB","price":4599,"gb":null,"blocked":false,"official":null},
+      {"name":"","price":4799,"gb":null,"blocked":false,"official":null},
+      {"name":"万丽GeForce RTX 5060 0C 8 GB GDDR7 雪狐 DLSS5 显...","price":3999,"gb":8,"blocked":false,"official":null},
+      {"name":"四国七彩虹 (Colorful) 隐星 P16 Pro 13代酷害16英寸...","price":10999,"gb":null,"blocked":false,"official":null},
+      {"name":"英特尔【林树推荐】14代酷春 i5 14600KF系列 RTX5060Ti...","price":7099,"gb":null,"blocked":false,"official":null},
+      {"name":"七彩虹RTX5060主机台式diy 组著电脑电竞游戏整机","price":7999,"gb":null,"blocked":false,"official":null},
+      {"name":"6/16s RTX5060显卡|RTX50... HMRE 3W TEIENFM","price":11299,"gb":null,"blocked":false,"official":null},
+      {"name":"七彩虹5060 Ultra WOC 8G ER sn","price":4799,"gb":null,"blocked":false,"official":null},
+      {"name":"华硕 (ASUS) iS 14400F/146 00KFIRTX5060/15060Ti显卡...","price":7509,"gb":null,"blocked":false,"official":null},
+      {"name":"七彩虹5060 战着 DUO 8GB Fumenren","price":4599,"gb":null,"blocked":false,"official":null},
+      {"name":"万丽GeForce RTX 5060 OC 8 GB GDDR7 雪狐 DLSS5 显...","price":3999,"gb":8,"blocked":false,"official":null},
+      {"name":"机械革命蛟龙16Pro游戏本 20 26新款AIPC RTX405015060...","price":7499,"gb":null,"blocked":false,"official":null},
+      {"name":"AMD锐龙R5-5600台式电脑整 机RTX5060ti光追独显GTA6...","price":2899,"gb":null,"blocked":false,"official":null},
+      {"name":"七彩虹〈ColorfuD) RTX5060 TIUltra配14400F/14490F/...","price":8179,"gb":null,"blocked":false,"official":null}
+    ]
+  },
+  "batches": [
+    {
+      "detected": 12,
+      "rows": [
+        {"name":"七彩虹5060Ti 16G Ultra WD UO OC","price":7299,"gb":null,"blocked":false,"official":null},
+        {"name":"","price":4799,"gb":null,"blocked":false,"official":null},
+        {"name":"电竞手客GeForce RTX 5060 X 2W 8GB DLSS 显卡电竞台...","price":4199,"gb":8,"blocked":false,"official":null},
+        {"name":"四国 RoG魔需新锐2026 锐龙 9 16英寸游戏本笔记本电脑(...","price":15999,"gb":null,"blocked":false,"official":null},
+        {"name":"技嘉 (GIGABYTE) RTX 5060 Ti16G 8G显卡台式电脑游...","price":4899,"gb":null,"blocked":true,"official":null},
+        {"name":"华硕 (ASUS) i 14400F/146 00KFIRTX5060/5060Ti显卡...","price":7509,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹5060 战荐 DUO 8GB","price":4599,"gb":null,"blocked":false,"official":null},
+        {"name":"","price":4799,"gb":null,"blocked":false,"official":null},
+        {"name":"万丽GeForce RTX 5060 OC 8 GB GDDR7 雪狐 DLSS5 显...","price":3999,"gb":8,"blocked":false,"official":null},
+        {"name":"四国七彩虹(Colorful) 隐星 P16 Pro 13代酷寄16英寸...","price":10999,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔【林树推荐】14代酷判 i5 14600KF系列 RTX5060Ti...","price":7099,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹RTX5060主机台式diy 组著电脑电竞游戏整机","price":7999,"gb":null,"blocked":false,"official":null}
+      ]
+    },
+    {
+      "detected": 12,
+      "rows": [
+        {"name":"6/16s RTX5060显卡|RTX50... HMRE 3W 次惠品质好物","price":11299,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹5060 Ultra W OC 8G ER 5和wma","price":4799,"gb":null,"blocked":false,"official":null},
+        {"name":"华硕 (ASUS) i5 14400F/146 00KFIRTX5060/5060Ti显卡...","price":7509,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹5060 战荐 DUO 8GB 买过的要禹不绝口","price":4599,"gb":null,"blocked":false,"official":null},
+        {"name":"万丽GeForce RTX 50600C8 GB GDDR7 雪狐 DLSS5 显...","price":3999,"gb":8,"blocked":false,"official":null},
+        {"name":"机械革命蛟龙16Pro游戏本 20 26新款AlPC RTX40501/5060...","price":7499,"gb":null,"blocked":false,"official":null},
+        {"name":"机RTX5060ti光追独显GTA6... SBRWEOR","price":2899,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹(ColorfuD) RTX5060 TIUltra配14400F/14490F/...","price":8179,"gb":null,"blocked":false,"official":null},
+        {"name":"AMD锐龙R5-5600台式电脑整 机RTX5060ti光追独显GTA6...","price":3399,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹5060战荐豪华版8G","price":4649,"gb":null,"blocked":false,"official":null},
+        {"name":"上四国戴尔Precision T3680图 形塔式工作站台式机主机i7-...","price":16299,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔Ultra7-270K RTX5070 主机/5060ti 5080短剧ai op...","price":11199,"gb":null,"blocked":false,"official":null}
+      ]
+    },
+    {
+      "detected": 12,
+      "rows": [
+        {"name":"机械革命翼龙15Air/16X 2026 轻薄满功耗游戏本学生电脑...","price":null,"gb":null,"blocked":false,"official":null},
+        {"name":"电竞报客RTX 5060 X2W OC 8 G 曜夜电竞游戏直播Ai运算...","price":4199,"gb":8,"blocked":false,"official":null},
+        {"name":"七彩虹〈Colorful) MEWiS 12 400F/13400FIRTX5060电...","price":4499,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹 (Colorful) RTX5060 TIUltra配14400F/14490F/...","price":10799,"gb":null,"blocked":false,"official":null},
+        {"name":"AMD锐龙R5-5600台式电脑整 机RTX5060ti光追独显GTA6...","price":3799,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔林树推荐 i5 14600KF/R TX5060Ti主机 5070显卡直...","price":5221.11,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔intel电脑三角洲行动林 树推荐i5 14600KF RTX506...","price":5209,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔 (Intel) 麦晓去定制i5 14600KF RTX5060ti主机林...","price":7332.22,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔 (Intel) AEWio-13900 FIRTX5080/5070ti设计显卡...","price":15229,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹 (Colorful) MEWIS512 400F/13400FIRTX5060电...","price":3599,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔 (Intel) 麦晓去定制i5 14600KF RTX5060tj主机林...","price":7332.22,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔林树推荐 i5 14600KF/R TX5060Ti主机 5070显卡直...","price":5699,"gb":null,"blocked":false,"official":null}
+      ]
+    },
+    {
+      "detected": 12,
+      "rows": [
+        {"name":"七彩虹 (Colorful) MAWIS12 400F113400FIRTX5060电...","price":3499,"gb":null,"blocked":false,"official":null},
+        {"name":"铭森RTX3050 6GB GDDR6 LP 迷你光追 ITX半高刀卡电竟...","price":1909,"gb":6,"blocked":false,"official":null},
+        {"name":"电光S 高性能游戏台式电脑... EEEB srrzov","price":8699,"gb":null,"blocked":false,"official":null},
+        {"name":"七彩虹(Colorful) RTX5060 TI Ultrafic14400F/14490F/-","price":10799,"gb":null,"blocked":false,"official":null},
+        {"name":"14400F RTX5060主机台式组 装电脑电竞游戏整机","price":6989,"gb":null,"blocked":false,"official":null},
+        {"name":"华硕14代酷判i7|RTX4050独显 32G+1.5T","price":4677,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔林树推荐 i5 14600KF/R TX5060Ti主机 5070显卡直...","price":7099,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔林树推荐二 14600KF/R TX5060Ti主机 5070显卡直...","price":6999,"gb":null,"blocked":false,"official":null},
+        {"name":"微星5600/15700X/9600X1650 0XT/307017650gre/1506015...","price":6899,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔Ultra7-270K RTX5070 主机/5060ti 5080短剧ai op...","price":15499,"gb":null,"blocked":false,"official":null},
+        {"name":"华硕ROG全家桶14600KF/RTX 5060Ti组著电脑主机整机英...","price":4899,"gb":null,"blocked":false,"official":null},
+        {"name":"英特尔ii了/RTX5060/4060Ti 台式电脑主机游戏吃鸡三角...","price":1799,"gb":null,"blocked":false,"official":null}
+      ]
+    }
+  ]
+}
