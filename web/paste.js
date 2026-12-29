@@ -41,29 +41,40 @@
     take('screen_inch', /(\d+(?:\.\d+)?)\s*(?:英?寸|inch(?:es)?\b)/gi, 1, 150);
     take('battery_h', /(?:续航|使用时间|电池寿命)\s*[:约]?\s*(\d+(?:\.\d+)?)\s*(?:小时|h\b)/gi, 0.1,500);
     take('fan_count', /(?:^|[^A-Za-z0-9.])([1-9])\s*(?:个)?风?扇/g, 1, 9);
+    // 有些独立板卡标题省略了 RTX。品牌、芯片编号和板卡系列须同时出现。
+    const board=/七彩虹|技嘉|华硕|微星|万丽|影驰|索泰|电竞叛客|铭瑄|铭鑫|映众|耕升|盈通|蓝宝石|迪兰|撼讯|Colorful|Gigabyte|Zotac|Sapphire/i.test(s)
+      && /(?<!\d)[2-5]0[3-9]0(?!\d)/.test(s)
+      && /战斧|DUO|Ultra\s*W|X[23]W|风魔|魔鹰|雪鹰|雪狐|星曜|WINDFORCE|TUF|VENTUS|GAMING\s*OC/i.test(s);
+    const video=board || /显卡|显存|GDDR|VRAM|(?:RTX|GTX|RX)\s*\d/i.test(s);
     const wired = s.replace(/无线(?:快充|充电)?\s*:?\s*\d+\s*W/gi,' ')
       .replace(/\d+\s*W\s*(?:磁吸)?(?:无线|wireless)/gi,' ');
-    if (!/电源|整机功耗|TDP|显卡|RTX|GTX/i.test(wired)) {
+    if (!video && !/电源|整机功耗|TDP/i.test(wired)) {
       const watts = new Set([...wired.matchAll(/(?:^|[^\w.])(\d{1,3})\s*(?:W\b|瓦)/gi)].map(m=>+m[1]).filter(n=>n>0));
       if(watts.size===1) specs.charge_w = [...watts][0];
       if(watts.size>1) warnings.push('充电功率有多种数值，请确认有线功率');
     }
     // 12+256、12 GB + 1 TB、16GB RAM。不能把 5G 网络、显存或型号当作机身容量。
     const pairs = /(?:^|[^\d.])(\d{1,2})\s*(?:GB?)?\s*\+\s*(\d{1,4})\s*(TB?|GB?)?(?![\dA-Za-z])/gi;
-    const video = /显卡|显存|GDDR|RTX\s*\d|GTX\s*\d/i.test(s);
+    if(video && specs.weight_g<=96 && /\dg$/i.test(raw.weight_g.replace(/\s/g,''))){
+      delete specs.weight_g;delete raw.weight_g;
+    }
+    const gpuPair=video && !/笔记本|游戏本|主机|整机|硬盘|储存|内存|SSD|RAM\b/i.test(s) && /(?<![\d.])\d{1,2}\s*GB?\s*\+\s*\d{1,2}\s*GB?\b/i.test(s);
     if(video){
-      // 只在显卡语境中猜独立显存。笔记本同一行还有系统内存和 SSD。
-      const explicit=/(?:显存\s*[:：]?\s*\d+\s*GB?|\d+\s*GB?\s*(?:GDDR|显存|VRAM))/i;
-      const capacities=new Set([...s.matchAll(/(?:^|[^\d.])(\d{1,2})\s*GB?(?![a-z])/gi)].map(m=>+m[1]));
-      if(capacities.size>1 && !/笔记本|游戏本|内存|SSD|RAM\b|整机|laptop|notebook/i.test(s)){
+      // 整机中无法仅按容量区分内存与显存，必须见到明确的显存标签。
+      const system=/笔记本|游戏本|轻薄本|整机|主机|台式机|一体机|工作站|(?<!G)DDR[345]|laptop|notebook|desktop|(?:i[3579]|R[3579])[- ]?\d{4}|内存|(?<!V)RAM\b|SSD|硬盘|存储|\d\s*G[B]?\s*\+/i.test(s);
+      const sizes=new Set([...s.matchAll(/(?<![\d.])(\d{1,2})\s*GB?(?![a-z])/gi)].map(m=>+m[1]));
+      const alternatives=/(?<!\d)\d{1,2}\s*(?:GB?)?\s*(?:\/|、|或)\s*\d{1,2}\s*GB?\b/i.test(s);
+      const explicit=/(?:显存|VRAM)\s*:?\s*\d+\s*GB?|\d+\s*GB?\s*(?:GDDR|显存|VRAM)/i;
+      if((!system && (sizes.size>1 || alternatives)) || gpuPair){
         warnings.push('含多个显存版本，请核实对应报价');
       }else if(explicit.test(s)){
-        take('vram_gb',/(?:显存\s*:?\s*|(?=\d+\s*GB?\s*(?:GDDR|显存|VRAM)))(\d+)\s*GB?/gi,2,96);
-      }else if(!/笔记本|游戏本|轻薄本|laptop|notebook|整机/i.test(s)){
-        take('vram_gb',/(?:^|[^\d.])(\d{1,2})\s*GB?\b(?!\s*(?:\+|内存|RAM|DDR|SSD|硬盘|存储|ROM))/gi,2,96);
+        take('vram_gb',/(?:(?:显存|VRAM)\s*:?\s*|(?<![\d.])(?=\d+\s*GB?\s*(?:GDDR|显存|VRAM)))(\d+)\s*GB?/gi,2,96);
+        if(!specs.vram_gb && warnings.some(w=>w.startsWith('显存'))) warnings.push('含多个显存版本，请核实对应报价');
+      }else if(!system){
+        take('vram_gb',/(?<![\d.])(\d{1,2})\s*GB?\b(?!\s*(?:\+|内存|RAM|DDR|SSD|硬盘|存储|ROM))/gi,2,96);
       }
     }
-    const memory = [...s.matchAll(pairs)].map(m => m[1]+'GB RAM '+m[2]+(m[3]||'GB')+' ROM').join(' ');
+    const memory = gpuPair?'':[...s.matchAll(pairs)].map(m => m[1]+'GB RAM '+m[2]+(m[3]||'GB')+' ROM').join(' ');
     const t = s + ' ' + memory;
     function memoryValue(key, prefix, suffix, low, high) {
       const re = new RegExp('(?:'+prefix+')\\s*:?\\s*(\\d{1,4})\\s*([GT])B?|(?:^|[^\\d.])(\\d{1,4})\\s*([GT])B?\\s*(?:'+suffix+')','gi');
@@ -76,7 +87,7 @@
       }
       if(vals.size>1) warnings.push(METRICS[key][0]+' 有多个版本');
     }
-    memoryValue('ram_gb','运行内存|运存|(?<!机身)内存|RAM','RAM|运行内存|运存|内存|LPDDR',1,512);
+    memoryValue('ram_gb','运行内存|运存|(?<!机身)内存|(?<!V)RAM','RAM|运行内存|运存|内存|LPDDR',1,512);
     memoryValue('storage_gb','存储(?:容量)?|机身内存|硬盘|ROM|SSD','ROM|存储|SSD|硬盘',16,16384);
     if(!video && !memory && !/RAM|运存|内存/i.test(s)){
       take('ram_gb', /(?:^|[^\d.])(\d{1,2})\s*GB\b/gi, 2, 48);
@@ -214,10 +225,17 @@
         title.push(line);
       }
     }
-    const name=title.join(' ').trim();
+    const original=title.join(' ').trim();
+    let name=original;
+    // 只在截图中纠正与板卡上下文互相印证的常见误读，保留原文供人工复核。
+    if(/七彩虹/.test(name) && /(?<!\d)[2-5]0[3-9]0(?!\d)/.test(name))
+      name=name.replace(/战[着荐](?=\s*(?:DUO|豪华版))/i,'战斧');
+    if(/RTX\s*\d/i.test(name))
+      name=name.replace(/(RTX\s*\d{4}(?:\s*Ti)?)\s*0C\s*(?=\d{1,2}\s*GB?\b)/i,'$1 OC ');
     const safe=plausible(name) && !/[¥@]/.test(name);
     const data=extract(safe?name:'');
     const source='本机截图 '+number+' · 第 '+index+' 件';
+    if(safe && original!==name) data.warnings.push('标题含疑似错字，已尝试纠正，请对照原图核实');
     if(!safe) data.warnings.push('名称未读清，请对照小图填写');
     if(!price) data.warnings.push('未读到唯一标价，请核对到手价');
     else data.raw.price=prices[0];

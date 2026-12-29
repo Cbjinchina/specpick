@@ -48,8 +48,18 @@ const LocalOCR = (function(){
         tag.src=blob(main); tag.onload=resolve; tag.onerror=reject;
         document.head.appendChild(tag);
       });
-      // 让识别线程只能从已校验的本机字库加载数据。文件名遵循 Tesseract 的 langPath 约定。
-      const languages={'chi_sim.traineddata.gz':blob(chi),'eng.traineddata.gz':blob(eng)};
+      // file:// 的工作线程可能无法读取页面创建的其他 blob URL。
+      // 已校验的核心和工作脚本一起加载，本地文件模式使用自包含的字库地址。
+      function language(data){
+        if(location.protocol!=='file:') return blob(data);
+        return new Promise((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(reader.result);
+          reader.onerror=()=>reject(reader.error);
+          reader.readAsDataURL(new Blob([data]));
+        });
+      }
+      const languages={'chi_sim.traineddata.gz':await language(chi),'eng.traineddata.gz':await language(eng)};
       const loader=`const localFiles=${JSON.stringify(languages)};
 const loadBlob=self.fetch.bind(self);
 self.fetch=path=>{
@@ -58,8 +68,8 @@ self.fetch=path=>{
   return loadBlob(localFiles[key]);
 };
 `;
-      const api=await Tesseract.createWorker('chi_sim+eng',1,{workerPath:blob([loader,worker]),workerBlobURL:false,
-        corePath:blob(core)+'#core.js',langPath:'./',cacheMethod:'none',errorHandler:()=>{}});
+      const api=await Tesseract.createWorker('chi_sim+eng',1,{workerPath:blob([loader,core,'\n;',worker]),workerBlobURL:false,
+        langPath:'./',cacheMethod:'none',errorHandler:()=>{}});
       await api.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
       return api;
     }finally{

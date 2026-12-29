@@ -143,6 +143,24 @@ async function test(page, file) {
     c.getContext('2d').drawImage(source,90,60,930,521,0,0,c.width,c.height);
     return ['auto','6x2','single'].map(mode=>LocalOCR.layout(c,mode).length);
   },jd),[12,12,0]);
+  // 带字库版在 file:// 下实跑原图，确保离线加载成功，混合显存不自动选版。
+  if(await page.evaluate(()=>LocalOCR.packed)){
+    const gpu=await page.evaluate(async img=>{
+      const data=Uint8Array.from(atob(img),c=>c.charCodeAt(0));
+      const sample=new File([data],'example-jd.jpg',{type:'image/jpeg'});
+      let last=0;
+      const result=await LocalOCR.recognize(sample,status=>{
+        const m=status.match(/^逐件读图 (\d+)/);
+        if(m) last=Number(m[1]);
+      },'auto',()=>last>=5);
+      const row=PasteParser.cardRow(result.cards[4].text,1,5);
+      return [row.name,row.price,row.warnings,OfficialSpecs.match(row.name)];
+    },jd);
+    assert.match(gpu[0],/5060/);
+    assert.equal(gpu[1],4899);
+    assert.ok(gpu[2].some(w=>w.includes('多个显存版本')));
+    assert.equal(gpu[3],null);
+  }
   await page.evaluate(()=>{
     LocalOCR.recognize=async file=>{
       if(file.name==='3.png') throw Error('模拟坏图');

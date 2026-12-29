@@ -90,3 +90,35 @@ test('同一张卡三项都正确才算命中，不能跨商品拼接',()=>{
     assert.equal(rate({...right,...patch}),0);
   }
 });
+
+test('省略 RTX 时按品牌、芯片和板卡系列判断，显存不能当运行内存或克重',()=>{
+  const parser=require('../../web/paste.js');
+  for(const [name,gb] of [['七彩虹 5060 Ti 16G Ultra W DUO OC',16],['七彩虹5060 战斧 DUO 8GB',8],
+    ['七彩虹5060 Ultra W OC 8g',8],['七彩虹5060战斧豪华版8G',8],['技嘉 4070Ti GAMING OC 12 GB',12],['VRAM 8GB',8]]){
+    assert.deepEqual(parser.extract(name).specs,{vram_gb:gb},name);
+  }
+  for(const name of ['荣耀 5060mAh 8GB','七彩虹 5060 笔记本 8GB','华硕 RTX 5060 整机 32GB','技嘉 RTX5060 主机 16GB','七彩虹 5060 Ultra W OC 8GB RAM','七彩虹 5060 Ultra W OC 16GB DDR5']){
+    assert.equal(parser.extract(name).specs.vram_gb,undefined,name);
+  }
+  assert.deepEqual(parser.extract('笔记本 RTX 5060 8GB GDDR7 32GB RAM 1TB SSD').specs,
+    {ram_gb:32,storage_gb:1024,vram_gb:8});
+  assert.deepEqual(parser.extract('笔记本 RTX 5060 16G+512G').specs,{ram_gb:16,storage_gb:512});
+  for(const name of ['七彩虹5060 战斧 DUO 8GB/16GB','技嘉 RTX5060Ti 8/16GB','RTX5060Ti 8G+16G']){
+    const r=parser.extract(name);
+    assert.deepEqual(r.specs,{},name);
+    assert.ok(r.warnings.some(w=>w.includes('多个显存版本')));
+  }
+});
+test('仅在板卡 OCR 上下文尝试纠错，保留原文、标价和冲突',()=>{
+  const parser=require('../../web/paste.js');
+  for(const [raw,expected] of [['七彩虹5060 战荐 DUO 8GB','战斧 DUO'],['万丽 GeForce RTX 50600C8 GB GDDR7','5060 OC 8 GB']]){
+    const src=raw+'\n¥4899';
+    const r=parser.cardRow(src,1,1);
+    assert.ok(r.name.includes(expected));
+    assert.equal(r.evidence,src);
+    assert.ok(r.warnings.some(w=>w.includes('纠正')));
+    assert.equal(r.price,4899);
+    assert.equal(parser.parse(src).rows[0].name,raw);
+  }
+  assert.ok(parser.cardRow('七彩虹5060 战着 DUO 8GB 16GB\n¥4888',1,1).warnings.some(w=>w.includes('多个显存版本')));
+});
