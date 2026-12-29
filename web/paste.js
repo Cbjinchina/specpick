@@ -212,7 +212,14 @@
     return /(?:红米|小米|华为|荣耀|苹果|三星|一加|魅族|真我|手机|笔记本|游戏本|电脑|显卡|耳机|平板|电视|冰箱|相机|显示器|联想|华硕|技嘉|七彩虹|万丽|微星|戴尔|惠普|英特尔|电竞叛客|拯救者|机械革命|iphone|ipad|redmi|xiaomi|oppo|vivo|iqoo|huawei|honor|samsung|oneplus|thinkpad|macbook|geforce|rtx|radeon|rog)/i.test(name)
       || (/[\u4e00-\u9fff]{2,}/.test(name) && /[a-z]{1,8}[- ]?\d{2,4}/i.test(name));
   }
-  function cardRow(text,number,index){
+  // 二读只用标题区。除非同卡两次出现一致的型号线索，否则不替换第一次读数。
+  function titleRetry(text){
+    const first=cardRow(text,1,1);
+    if(!first.name && /(?:Ultra\s*W|DUO|GDDR|GeForce|RTX)/i.test(text)) return 800;
+    if(/^电竞.客/i.test(first.name) && !first.name.startsWith('电竞叛客')) return 440;
+    return 0;
+  }
+  function cardRow(text,number,index,retry=''){
     const lines=text.split(/\r?\n/).map(tidy).filter(Boolean);
     // 价格必须独占一行且有货币标记，不能用型号数字、折扣、销量补价。
     const prices=lines.filter(l=>/^(?:(?:到手价?|券后价?|售价)\s*:?\s*)?(?:¥\s*[\d,]+(?:\.\d{1,2})?\s*元?|[\d,]+(?:\.\d{1,2})?\s*元)$/.test(l));
@@ -226,6 +233,30 @@
       }
     }
     const original=title.join(' ').trim();
+    if(retry && !/[¥￥@]|到手价|售价/.test(retry)){
+      const candidate=cardRow(retry,number,index);
+      const before=lines.slice(0,2).join(' ').toUpperCase().replace(/\s/g,'');
+      const after=candidate.name.toUpperCase().replace(/\s/g,'');
+      const model=after.match(/(?<!\d)([2-5]0[3-9]0(?:TI)?)(?!\d)/);
+      const sizes=t=>[...new Set([...t.matchAll(/(?<![\d.])(\d{1,2})GB?(?![A-Z])/g)].map(m=>m[1]))];
+      const gb=candidate.specs.vram_gb;
+      const prior=sizes(lines.slice(0,2).join(' ').toUpperCase());
+      const same=gb && prior.length===1 && +prior[0]===gb && model &&
+        before.includes(model[1]) && before.includes('TI')===after.includes('TI') &&
+        before.includes('SUPER')===after.includes('SUPER') && !/[\/、或]/.test(before+after);
+      const series=['ULTRAW','DUO','X2W','X3W'].some(k=>before.includes(k) && after.includes(k));
+      const brand=!original || (original.startsWith('电竞') && candidate.name.startsWith('电竞叛客'));
+      if(same && series && brand && !candidate.warnings.some(w=>w.includes('多个显存'))){
+        // 原始标价只从整卡读取，标题重读不提供价格。
+        candidate.price=price||null;
+        candidate.ambiguousPrice=prices.length>1;
+        if(price) candidate.raw.price=prices[0];
+        candidate.evidence=text+'\n标题重读 · '+retry;
+        candidate.warnings=candidate.warnings.filter(w=>!price || !w.includes('未读到唯一标价'));
+        candidate.warnings.push('已重读标题，请对照原图核实商品名和版本');
+        return candidate;
+      }
+    }
     let name=original;
     // 只在截图中纠正与板卡上下文互相印证的常见误读，保留原文供人工复核。
     if(/七彩虹/.test(name) && /(?<!\d)[2-5]0[3-9]0(?!\d)/.test(name))
@@ -268,5 +299,5 @@
         warnings:['已合并图 '+ids+' 的同名同容量商品，请确认版本和店铺',...primary.warnings]}];
     });
   }
-  return {cardRow,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
+  return {cardRow,titleRetry,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });

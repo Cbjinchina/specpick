@@ -177,6 +177,30 @@ async function test(page, file) {
   await click('#shotList button:last-child');
   assert.ok(await page.isDisabled('#readShot'));
   await click('#clearRows');
+  // 跨批核对，不抹掉用户改价，卡片编号连续，清除后迟到的结果不重建预览。
+  await page.evaluate(()=>{
+    LocalOCR.recognize=async(file,progress,mode,stop,{limit,onBatch})=>{
+      const cards=Array.from({length:Math.min(limit,48)},(_,i)=>({text:'技嘉 RTX 5060 8GB\n¥'+(3000+i)}));
+      onBatch(cards.slice(0,20),0);
+      await new Promise(resolve=>{window.finishOCR=resolve;});
+      onBatch(cards.slice(20,40),20);onBatch(cards.slice(40),40);
+      return {cards,count:48};
+    };
+  });
+  await page.setInputFiles('#localShot',shots.slice(0,1));
+  await click('#readShot');
+  assert.equal(await count('.draft-item'),20);
+  await fill('[data-k=price]','3501');
+  await page.evaluate(()=>window.finishOCR());
+  await page.waitForFunction(()=>!document.querySelector('#readShot').disabled);
+  assert.equal(await count('.draft-item'),48);
+  assert.equal(await val('[data-k=price]'),'3501');
+  assert.match(await page.locator('.draft-item').last().textContent(),/第 48 件/);
+  await click('#clearRows');await click('#readShot');
+  await click('#clearRows');await page.evaluate(()=>window.finishOCR());
+  await page.waitForFunction(()=>!document.querySelector('#readShot').disabled);
+  assert.equal(await count('.draft-item'),0);
+  await click('#shotList button:last-child');
   await click('[data-panel=paste]');
   const before=requests;
   await fill('#pasteText','红米 K70 至尊版 12+256 ¥2299\n电池 5000mAh');

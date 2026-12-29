@@ -124,11 +124,11 @@ self.fetch=path=>{
     }
     return cells;
   }
-  async function readCards(api,canvas,cells,progress,stop){
+  async function readCards(api,canvas,cells,progress,stop,offset,total){
     const cards=[];
-    for(const [i,[x,y,w,h]] of cells.slice(0,20).entries()){
+    for(const [i,[x,y,w,h]] of cells.entries()){
       if(stop()) break;
-      progress('逐件读图 '+(i+1)+' / '+Math.min(20,cells.length)+' · 已读取 '+cards.length+' 件'+(cells.length>20?'（限前 20 件）':''));
+      progress('逐件读图 '+(offset+i+1)+' / '+total+' · 第 '+(1+offset/20)+' 批');
       // 上方主图常含满减、旧价和广告，标题与成交价位于下方。
       const top=Math.min(w*1.01,h*.58);
       const part=document.createElement('canvas');
@@ -139,27 +139,35 @@ self.fetch=path=>{
       const thumbnail=document.createElement('canvas');
       thumbnail.width=210;thumbnail.height=Math.round(210*h/w);
       thumbnail.getContext('2d').drawImage(canvas,x,y,w,h,0,0,210,thumbnail.height);
-      let text;
+      let text,retryTitle='';
       try{
         text=clean((await deadline(api.recognize(part),18000)).data.text);
         // 部分字号下人民币符号易误识别，换尺寸重读，禁止把 # 或纯数字直接改作价格。
         if(!stop() && !/(?:^|\n)\s*[¥￥]\s*\d/.test(text)){
-          progress('换尺寸重读第 '+(i+1)+' 件…');
+          progress('换尺寸重读第 '+(offset+i+1)+' 件…');
           part.width=720;part.height=Math.round((h-top)*720/w);
           ctx.drawImage(canvas,x,y+top,w,h-top,0,0,part.width,part.height);
           const retry=clean((await deadline(api.recognize(part),18000)).data.text);
           if(/(?:^|\n)\s*[¥￥]\s*\d/.test(retry)) text=retry;
         }
+        const width=PasteParser.titleRetry(text);
+        if(width && !stop()){
+          progress('单独核对第 '+(offset+i+1)+' 件的标题…');
+          const ht=Math.min(h-top,w*.245);
+          part.width=width;part.height=Math.round(width*ht/w);
+          ctx.drawImage(canvas,x,y+top,w,ht,0,0,width,part.height);
+          retryTitle=clean((await deadline(api.recognize(part),18000)).data.text);
+        }
       }catch(error){
         if(!cards.length) throw error;
         engine=null;api.terminate().catch(()=>{});break;
       }
-      cards.push({text,preview:thumbnail.toDataURL('image/jpeg',.84)});
+      cards.push({text,retryTitle,preview:thumbnail.toDataURL('image/jpeg',.84)});
     }
     return cards;
   }
   function clean(text){return text.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,'$1').trim();}
-  async function recognize(file,progress,mode='auto',stop=()=>false){
+  async function recognize(file,progress,mode='auto',stop=()=>false,{limit=60,onBatch}={}){
     if(!engine) engine=prepare(progress);
     try{
       const api=await deadline(engine,60000);
@@ -173,10 +181,20 @@ self.fetch=path=>{
       ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close();
       const cells=layout(canvas,mode);
-      if(cells.length) return {cards:await readCards(api,canvas,cells,progress,stop),count:cells.length};
+      if(cells.length){
+        const cards=[],total=Math.min(cells.length,limit,60);
+        for(let start=0;start<total && !stop();start+=20){
+          const group=cells.slice(start,Math.min(start+20,total));
+          const part=await readCards(api,canvas,group,progress,stop,start,total);
+          cards.push(...part);
+          if(onBatch && part.length) onBatch(part,start);
+          if(part.length<group.length) break;
+        }
+        return {cards,count:cells.length};
+      }
       const result=await deadline(api.recognize(canvas),45000);
       return result.data.text.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,'$1').trim();
-    }catch(e){ engine.then(api=>api.terminate()).catch(()=>{}); engine=null; throw e; }
+    }catch(e){ engine?.then(api=>api.terminate()).catch(()=>{}); engine=null; throw e; }
   }
   return {packed,recognize,layout};
 })();

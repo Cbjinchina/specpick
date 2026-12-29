@@ -1479,7 +1479,14 @@ html{scroll-padding-top:80px}
     return /(?:红米|小米|华为|荣耀|苹果|三星|一加|魅族|真我|手机|笔记本|游戏本|电脑|显卡|耳机|平板|电视|冰箱|相机|显示器|联想|华硕|技嘉|七彩虹|万丽|微星|戴尔|惠普|英特尔|电竞叛客|拯救者|机械革命|iphone|ipad|redmi|xiaomi|oppo|vivo|iqoo|huawei|honor|samsung|oneplus|thinkpad|macbook|geforce|rtx|radeon|rog)/i.test(name)
       || (/[\u4e00-\u9fff]{2,}/.test(name) && /[a-z]{1,8}[- ]?\d{2,4}/i.test(name));
   }
-  function cardRow(text,number,index){
+  // 二读只用标题区。除非同卡两次出现一致的型号线索，否则不替换第一次读数。
+  function titleRetry(text){
+    const first=cardRow(text,1,1);
+    if(!first.name && /(?:Ultra\s*W|DUO|GDDR|GeForce|RTX)/i.test(text)) return 800;
+    if(/^电竞.客/i.test(first.name) && !first.name.startsWith('电竞叛客')) return 440;
+    return 0;
+  }
+  function cardRow(text,number,index,retry=''){
     const lines=text.split(/\r?\n/).map(tidy).filter(Boolean);
     // 价格必须独占一行且有货币标记，不能用型号数字、折扣、销量补价。
     const prices=lines.filter(l=>/^(?:(?:到手价?|券后价?|售价)\s*:?\s*)?(?:¥\s*[\d,]+(?:\.\d{1,2})?\s*元?|[\d,]+(?:\.\d{1,2})?\s*元)$/.test(l));
@@ -1493,6 +1500,30 @@ html{scroll-padding-top:80px}
       }
     }
     const original=title.join(' ').trim();
+    if(retry && !/[¥￥@]|到手价|售价/.test(retry)){
+      const candidate=cardRow(retry,number,index);
+      const before=lines.slice(0,2).join(' ').toUpperCase().replace(/\s/g,'');
+      const after=candidate.name.toUpperCase().replace(/\s/g,'');
+      const model=after.match(/(?<!\d)([2-5]0[3-9]0(?:TI)?)(?!\d)/);
+      const sizes=t=>[...new Set([...t.matchAll(/(?<![\d.])(\d{1,2})GB?(?![A-Z])/g)].map(m=>m[1]))];
+      const gb=candidate.specs.vram_gb;
+      const prior=sizes(lines.slice(0,2).join(' ').toUpperCase());
+      const same=gb && prior.length===1 && +prior[0]===gb && model &&
+        before.includes(model[1]) && before.includes('TI')===after.includes('TI') &&
+        before.includes('SUPER')===after.includes('SUPER') && !/[\/、或]/.test(before+after);
+      const series=['ULTRAW','DUO','X2W','X3W'].some(k=>before.includes(k) && after.includes(k));
+      const brand=!original || (original.startsWith('电竞') && candidate.name.startsWith('电竞叛客'));
+      if(same && series && brand && !candidate.warnings.some(w=>w.includes('多个显存'))){
+        // 原始标价只从整卡读取，标题重读不提供价格。
+        candidate.price=price||null;
+        candidate.ambiguousPrice=prices.length>1;
+        if(price) candidate.raw.price=prices[0];
+        candidate.evidence=text+'\n标题重读 · '+retry;
+        candidate.warnings=candidate.warnings.filter(w=>!price || !w.includes('未读到唯一标价'));
+        candidate.warnings.push('已重读标题，请对照原图核实商品名和版本');
+        return candidate;
+      }
+    }
     let name=original;
     // 只在截图中纠正与板卡上下文互相印证的常见误读，保留原文供人工复核。
     if(/七彩虹/.test(name) && /(?<!\d)[2-5]0[3-9]0(?!\d)/.test(name))
@@ -1535,7 +1566,7 @@ html{scroll-padding-top:80px}
         warnings:['已合并图 '+ids+' 的同名同容量商品，请确认版本和店铺',...primary.warnings]}];
     });
   }
-  return {cardRow,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
+  return {cardRow,titleRetry,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });
 
 </script>
@@ -2611,11 +2642,11 @@ self.fetch=path=>{
     }
     return cells;
   }
-  async function readCards(api,canvas,cells,progress,stop){
+  async function readCards(api,canvas,cells,progress,stop,offset,total){
     const cards=[];
-    for(const [i,[x,y,w,h]] of cells.slice(0,20).entries()){
+    for(const [i,[x,y,w,h]] of cells.entries()){
       if(stop()) break;
-      progress('逐件读图 '+(i+1)+' / '+Math.min(20,cells.length)+' · 已读取 '+cards.length+' 件'+(cells.length>20?'（限前 20 件）':''));
+      progress('逐件读图 '+(offset+i+1)+' / '+total+' · 第 '+(1+offset/20)+' 批');
       // 上方主图常含满减、旧价和广告，标题与成交价位于下方。
       const top=Math.min(w*1.01,h*.58);
       const part=document.createElement('canvas');
@@ -2626,27 +2657,35 @@ self.fetch=path=>{
       const thumbnail=document.createElement('canvas');
       thumbnail.width=210;thumbnail.height=Math.round(210*h/w);
       thumbnail.getContext('2d').drawImage(canvas,x,y,w,h,0,0,210,thumbnail.height);
-      let text;
+      let text,retryTitle='';
       try{
         text=clean((await deadline(api.recognize(part),18000)).data.text);
         // 部分字号下人民币符号易误识别，换尺寸重读，禁止把 # 或纯数字直接改作价格。
         if(!stop() && !/(?:^|\n)\s*[¥￥]\s*\d/.test(text)){
-          progress('换尺寸重读第 '+(i+1)+' 件…');
+          progress('换尺寸重读第 '+(offset+i+1)+' 件…');
           part.width=720;part.height=Math.round((h-top)*720/w);
           ctx.drawImage(canvas,x,y+top,w,h-top,0,0,part.width,part.height);
           const retry=clean((await deadline(api.recognize(part),18000)).data.text);
           if(/(?:^|\n)\s*[¥￥]\s*\d/.test(retry)) text=retry;
         }
+        const width=PasteParser.titleRetry(text);
+        if(width && !stop()){
+          progress('单独核对第 '+(offset+i+1)+' 件的标题…');
+          const ht=Math.min(h-top,w*.245);
+          part.width=width;part.height=Math.round(width*ht/w);
+          ctx.drawImage(canvas,x,y+top,w,ht,0,0,width,part.height);
+          retryTitle=clean((await deadline(api.recognize(part),18000)).data.text);
+        }
       }catch(error){
         if(!cards.length) throw error;
         engine=null;api.terminate().catch(()=>{});break;
       }
-      cards.push({text,preview:thumbnail.toDataURL('image/jpeg',.84)});
+      cards.push({text,retryTitle,preview:thumbnail.toDataURL('image/jpeg',.84)});
     }
     return cards;
   }
   function clean(text){return text.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,'$1').trim();}
-  async function recognize(file,progress,mode='auto',stop=()=>false){
+  async function recognize(file,progress,mode='auto',stop=()=>false,{limit=60,onBatch}={}){
     if(!engine) engine=prepare(progress);
     try{
       const api=await deadline(engine,60000);
@@ -2660,10 +2699,20 @@ self.fetch=path=>{
       ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.drawImage(img,0,0,canvas.width,canvas.height);img.close();
       const cells=layout(canvas,mode);
-      if(cells.length) return {cards:await readCards(api,canvas,cells,progress,stop),count:cells.length};
+      if(cells.length){
+        const cards=[],total=Math.min(cells.length,limit,60);
+        for(let start=0;start<total && !stop();start+=20){
+          const group=cells.slice(start,Math.min(start+20,total));
+          const part=await readCards(api,canvas,group,progress,stop,start,total);
+          cards.push(...part);
+          if(onBatch && part.length) onBatch(part,start);
+          if(part.length<group.length) break;
+        }
+        return {cards,count:cells.length};
+      }
       const result=await deadline(api.recognize(canvas),45000);
       return result.data.text.replace(/([\u4e00-\u9fff]) +(?=[\u4e00-\u9fff])/g,'$1').trim();
-    }catch(e){ engine.then(api=>api.terminate()).catch(()=>{}); engine=null; throw e; }
+    }catch(e){ engine?.then(api=>api.terminate()).catch(()=>{}); engine=null; throw e; }
   }
   return {packed,recognize,layout};
 })();
@@ -2942,10 +2991,11 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   };
   $('#importMode').onchange=()=>{collect();draw();};
   function clear(){
+    if(reading){stopReading=true;discardBatch=true;}
     rows=[];extraFields=[];$('#draftBudget').value='';draw();
   }
   $('#clearRows').onclick=()=>{ clear();note('已清除预览，当前对比没有变化。'); };
-  function stage(input, source, suggested=[]){
+  function stage(input, source, suggested=[],limit=20){
     collect();
     const state=current();
     if(!rows.length){
@@ -2954,17 +3004,25 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     }
     const n=rows.length;
     for(const r of input){
-      if((!r.name && !r.preview) || rows.length>=20) continue;
+      if((!r.name && !r.preview) || rows.length>=limit) continue;
       const key=JSON.stringify([r.name,r.price,r.specs,r.values,r.url,r.source||source]);
       if(rows.some(x=>x.origKey===key)) continue;
       const observations=(r.observations||[r]).map(x=>ProductSources.observe(x,source));
       rows.push({...r,observations,inputName:r.name,price:r.weakPrice?null:r.price,origKey:key,checked:!r.ocr,source:r.source||source,
         edits:{new:Object.create(null),append:Object.create(null)}});
     }
-    if(rows.length===n) return note(n>=20?'一次最多核对 20 件，请先确认或清除。':'没有新增商品，请检查是否重复或缺少名称。',true);
+    if(rows.length===n) return note(n>=limit?'核对表已满，请先确认或清除。':'没有新增商品，请检查是否重复或缺少名称。',true);
     extraFields.push(...suggested);
+    const active=document.activeElement;
+    const key=active?.dataset.k, cursor=active?.selectionStart;
+    const pos=all('.draft-item').indexOf(active?.closest('.draft-item'));
     draw();
-    note('新增 '+(rows.length-n)+' 件待核对。'+(input.length>rows.length-n?'已跳过重复、无效或超出 20 件的条目。':''));
+    if(pos>=0 && key){
+      const replacement=[...all('.draft-item')[pos].querySelectorAll('[data-k]')].find(el=>el.dataset.k===key);
+      replacement?.focus({preventScroll:true});
+      if(replacement && cursor!=null) replacement.setSelectionRange(cursor,cursor);
+    }
+    note('新增 '+(rows.length-n)+' 件待核对。'+(input.length>rows.length-n?'已跳过重复、无效或超出容量的条目。':''));
     if($('#draft').getBoundingClientRect().top>window.innerHeight-130) $('#draft').scrollIntoView({block:'start'});
   }
 
@@ -3072,7 +3130,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     $('#pasteText').value='示例手机 轻享版 12+256\n重量 186g 120Hz 5000mAh 67W 快充\n到手价 ¥2,199\n\n示例手机 长续航版 16+512\n重量 211g 144Hz 6200mAh 90W 快充\n到手价 ¥2,599';
     paste('虚构示例');
   };
-  $('#ocrInfo').textContent='一次最多选 6 张，可拖入截图或按 Ctrl+V 粘贴。图片只在本机处理。'+
+  $('#ocrInfo').textContent='一次最多选 6 张。多栏图每 20 件显示一批，合计最多 60 件。可拖入截图或按 Ctrl+V 粘贴。图片只在本机处理。'+
     (LocalOCR.packed?'已内置中英文字库，可断网识别。':'点击识别会从 jsDelivr 加载约 9 MB 的程序和字库，需联网。');
   let shots=[], imageUrl='', reading=false;
   const result=$('#shotResult');
@@ -3114,13 +3172,14 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     note('');
   }
   $('#localShot').onchange=function(){if(this.files.length) pick([...this.files]);this.value='';};
-  let stopReading=false;
+  let stopReading=false,discardBatch=false;
   $('#stopShot').onclick=()=>{stopReading=true;result.textContent='正在停止，已读结果会保留。';};
   $('#readShot').onclick=async()=>{
     if(!shots.length || reading) return;
-    reading=true;stopReading=false;preview(0);
+    reading=true;stopReading=false;discardBatch=false;preview(0);
     $('#shotLayout').disabled=true;$('#stopShot').hidden=false;
-    const scans=[],cards=[],failed=[],raw=[];
+    const scans=[],failed=[],raw=[];
+    let added=0,remaining=Math.max(0,60-rows.length);
     let skipped=0;
     const start=Date.now();
     let msg='';
@@ -3129,28 +3188,38 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     try{
       for(const [i,file] of shots.entries()){
         if(stopReading) break;
+        if(!remaining){failed.push((i+1)+'（核对表已满）');continue;}
         const number=i+1;
         const progress=m=>{msg='图 '+number+' / '+shots.length+' · '+m;tick();};
         progress('准备识别…');
         try{
-          const out=await LocalOCR.recognize(file,progress,$('#shotLayout').value,()=>stopReading);
+          const onBatch=(cards,start)=>{
+            if(discardBatch) return;
+            const before=rows.length;
+            const parsed=cards.map(({text,preview,retryTitle},j)=>{
+              raw.push(text);
+              return {...PasteParser.cardRow(text,number,start+j+1,retryTitle),preview};
+            });
+            stage(parsed,'本机截图识别',[],60);
+            added+=rows.length-before;
+            remaining-=cards.length;
+          };
+          const out=await LocalOCR.recognize(file,progress,$('#shotLayout').value,()=>stopReading,
+            {limit:remaining,onBatch});
           if(out.cards){
             skipped+=out.count-out.cards.length;
-            out.cards.forEach(({text,preview},j)=>{
-              cards.push({...PasteParser.cardRow(text,number,j+1),preview});
-              raw.push(text);
-            });
           }else if(out && out.length<=30000){
             raw.push(out);
             scans.push({number,text:out});
           }else failed.push(number);
         }catch(e){failed.push(number+'（'+(e.message==='识别超时'?'超时':'图片或识别组件读取失败')+'）');}
       }
-      const parsed=cards.concat(PasteParser.scanRows(scans,true).map(r=>({...r,ocr:true})));
+      if(discardBatch){result.textContent='已停止后续识别。';return;}
+      const parsed=PasteParser.scanRows(scans,true).map(r=>({...r,ocr:true}));
       if(raw.length) $('#pasteText').value=raw.join('\n\n');
       const before=rows.length;
-      if(parsed.length) stage(parsed,'本机截图识别');
-      const added=rows.length-before;
+      if(parsed.length) stage(parsed,'本机截图识别',[],60);
+      added+=rows.length-before;
       result.textContent=(stopReading?'已停止。':'识别完成。')+
         (added?'新增 '+added+' 件待核对。请对照原图，勾选正确商品后点「确认加入」。':'没有新增商品，请检查重复、裁剪商品区或更换排版。')+
         (skipped?'另有 '+skipped+' 件未读，请分批裁剪。':'')+

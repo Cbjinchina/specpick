@@ -122,3 +122,19 @@ test('仅在板卡 OCR 上下文尝试纠错，保留原文、标价和冲突',(
   }
   assert.ok(parser.cardRow('七彩虹5060 战着 DUO 8GB 16GB\n¥4888',1,1).warnings.some(w=>w.includes('多个显存版本')));
 });
+test('重读只补同卡标题，显存冲突、不同芯片及新报价都不能混入',()=>{
+  const p=require('../../web/paste.js');
+  const raw='+£#2215060 Ultra W OC 8G\n¥4799.00';
+  const retry='七彩虹5060 Ultra W OC 8G';
+  const row=p.cardRow(raw,1,8,retry);
+  assert.equal(row.name,retry);
+  assert.ok(row.evidence.includes(raw));
+  assert.equal(row.price,4799);
+  for(const other of ['七彩虹5070 Ultra W OC 8G','七彩虹5060 Ti Ultra W OC 8G','七彩虹5060 Ultra W OC 16G',retry+'\n¥3599']){
+    const bad=p.cardRow(raw,1,8,other);
+    assert.equal(bad.name,'');
+    assert.equal(bad.price,4799);
+  }
+  assert.equal(p.cardRow(raw+'\n¥3699',1,8,retry).price,null);
+  assert.equal(p.cardRow('技嘉 RTX 5060 Ti 16G 8G\n¥4899',1,5,retry).specs.vram_gb,undefined);
+});
