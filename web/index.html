@@ -1338,9 +1338,9 @@ var CASES = {
       scene:'一页搜索结果里混着显卡、游戏本和台式整机。先只挑独立显卡作为可比集合，按列表标价、显存、散热规模和型号档位做裁决；不追跑分，也不猜券后价。',
       budget:5000, priceWeight:4,
       fields:[
-        {key:'vram_gb',label:'显存 GB',type:'number',direction:'higher',weight:3},
+        {key:'vram_gb',label:'显存 GB',type:'number',direction:'higher',weight:3,values:[8,16]},
         {key:'tier',label:'型号档位（5060=0 / Ti=1）',type:'number',direction:'higher',weight:2,min:0,max:1,integer:true},
-        {key:'fan_count',label:'风扇数',type:'number',direction:'higher',weight:1},
+        {key:'fan_count',label:'风扇数',type:'number',direction:'higher',weight:1,values:[2,3]},
         {key:'source',label:'数据来源',type:'text',direction:'higher',weight:0}
       ],
       hard:[
@@ -1506,6 +1506,7 @@ function normalize(s){
     if(type==='rank') o.ranks = parseRanks(f.ranks);
     if(type==='text') o.weight = 0;
     // 仅保留显式给出的合法数值上下限（如 1-5 量表）；未定义就不猜范围
+    if(type === 'number' && Array.isArray(f.values)) o.values = f.values.slice();
     if(type === 'number' && f.integer === true) o.integer = true;
     if(type === 'number' && typeof f.min === 'number' && isFinite(f.min)) o.min = f.min;
     if(type === 'number' && typeof f.max === 'number' && isFinite(f.max)) o.max = f.max;
@@ -1684,6 +1685,7 @@ function renderFields(){
           '<input class="f-max" data-i="'+i+'" type="number" step="any" aria-label="比较项 '+(i+1)+' 的指标上限" '+
             'placeholder="上限（可留空）" value="'+esc(numText(f.max))+'" style="flex:1;min-width:0">'+
         '</div>'+
+        '<label class="small">可选目标值（如 8,16）<input class="f-values" data-i="'+i+'" value="'+esc((f.values||[]).join(', '))+'" placeholder="可留空，只影响翻盘建议"></label>'+
         '<label><input type="checkbox" class="f-integer" data-i="'+i+'" '+(f.integer?'checked':'')+'> 仅建议整数目标</label>'+
         '<div class="hint">固定量表（如 1–5、1–10）填好上下限，反事实建议不会越界；普通数字指标留空即可，不会按名称猜范围。</div>'+ extra;
     }
@@ -2239,6 +2241,7 @@ function buildCase(){
       var b = {};
       if(typeof f.min === 'number' && isFinite(f.min)) b.min = f.min;
       if(typeof f.max === 'number' && isFinite(f.max)) b.max = f.max;
+      if(Array.isArray(f.values)) b.values=f.values.slice();
       if(f.integer === true) b.integer = true;
       if(Object.keys(b).length) bounds[f.key] = b;
     }
@@ -2730,6 +2733,7 @@ function toToml(){
       var b = n.bounds[k] || {}, parts = [];
       if(typeof b.min === 'number' && isFinite(b.min)) parts.push('min = '+b.min);
       if(typeof b.max === 'number' && isFinite(b.max)) parts.push('max = '+b.max);
+      if(Array.isArray(b.values)) parts.push('values = ['+b.values.join(', ')+']');
       if(b.integer === true) parts.push('integer = true');
       if(parts.length) L.push(tKey(k)+' = { '+parts.join(', ')+' }');
     });
@@ -2814,6 +2818,11 @@ function sync(){
   state.priceWeight = Number($('#fPriceWeight').value)||0;
   Array.prototype.forEach.call(document.querySelectorAll('.f-label'),function(el){ state.fields[+el.dataset.i].label = el.value; });
   Array.prototype.forEach.call(document.querySelectorAll('.f-unit'),function(el){ state.fields[+el.dataset.i].unit = el.value; });
+  document.querySelectorAll('.f-values').forEach(function(el){
+    var f=state.fields[+el.dataset.i], text=el.value.trim();
+    if(!text) delete f.values;
+    else f.values=text.split(/[,，、]/).map(v=>Specpick.toNum(v.trim()));
+  });
   document.querySelectorAll('.f-integer').forEach(function(el){ var f = state.fields[+el.dataset.i]; if(el.checked) f.integer = true; else delete f.integer; });
   Array.prototype.forEach.call(document.querySelectorAll('.f-min,.f-max'),function(el){
     var f = state.fields[+el.dataset.i];
@@ -3001,7 +3010,7 @@ $('#formCard').addEventListener('change', function(e){
   }
   if(e.target.classList.contains('f-tlo') || e.target.classList.contains('f-thi') ||
      e.target.classList.contains('f-ttol') || e.target.classList.contains('f-min') ||
-     e.target.classList.contains('f-max') || e.target.classList.contains('f-integer')){
+     e.target.classList.contains('f-max') || e.target.classList.contains('f-values') || e.target.classList.contains('f-integer')){
     sync(); save(); run(true);
     return;
   }

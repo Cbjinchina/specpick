@@ -16,6 +16,9 @@ tier = "higher"
 fan_count = "higher"
 
 [bounds]
+# 仅试算本场景列出的规格，不代表所有板卡都提供这些版本。
+vram_gb = { values = [8, 16] }
+fan_count = { values = [2, 3] }
 # 型号档位编码：5060 = 0，Ti = 1
 tier = { min = 0, max = 1, integer = true }
 

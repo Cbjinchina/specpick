@@ -102,17 +102,38 @@ class PresetScaleBoundsTests(unittest.TestCase):
             self.assertNotIn("max", by_case[k][key])
         # 内置示例经 buildCase 后的 needs.bounds 与字段 min/max 一致
         self.assertEqual(self.scenarios["laptop_case"]["needs"].get("bounds"), None)
-        self.assertEqual(self.scenarios["gpu_case"]["needs"]["bounds"], {"tier": {"min": 0, "max": 1, "integer": True}})
+        self.assertEqual(self.scenarios["gpu_case"]["needs"]["bounds"], {
+            "tier": {"min": 0, "max": 1, "integer": True},
+            "vram_gb": {"values": [8, 16]},
+            "fan_count": {"values": [2, 3]},
+        })
 
     def test_gpu_integer_target(self):
         needs = dict(title="档位", budget=10, weights={"tier": 2, "x": 1},
                      directions={"tier": "higher", "x": "higher"},
-                     bounds=self.scenarios["gpu_case"]["needs"]["bounds"])
+                     bounds={"tier": self.scenarios["gpu_case"]["needs"]["bounds"]["tier"]})
         items = [dict(id=i, name=i, price=1, tier=t, x=x)
                  for i, t, x in [("A", 1, 0), ("B", 0, 1), ("C", 0, 0)]]
         result, errors = evaluate("tier", needs, items)
         self.assertFalse(errors)
         self.assertEqual([m.target for m in result.moves if m.metric == "tier"], [1])
+
+    def test_gpu_moves_only_use_template_values(self):
+        # 用网页模板的真实边界构造接近档位边缘的输入，确保从 8 直接试到 16。
+        bounds = self.scenarios["gpu_case"]["needs"]["bounds"]
+        for key, current, alternative in (("vram_gb", 8, 16), ("fan_count", 2, 3)):
+            with self.subTest(key=key):
+                needs = dict(title="显卡", budget=10, weights={key: 2, "x": 1},
+                             directions={key: "higher", "x": "higher"}, bounds={key: bounds[key]})
+                items = [dict(id=i, name=i, price=1, x=x, **{key: n})
+                         for i, n, x in [("A", alternative, 0), ("B", current, 1), ("C", current, 0)]]
+                result, errors = evaluate("board", needs, items)
+                self.assertFalse(errors)
+                self.assertEqual([m.target for m in result.moves if m.metric == key], [alternative])
+                items[1][key] = alternative
+                after, errors = evaluate("board", needs, items)
+                self.assertFalse(errors)
+                self.assertEqual(after.winner.item_id, "B")
 
     def test_plan_presets_do_not_turn_weight_range_into_metric_bounds(self):
         # PLAN_PRESETS 里出现的 1–5 是「重要度权重」的可选档位，不是指标取值范围

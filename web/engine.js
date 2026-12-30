@@ -334,7 +334,9 @@
       }
       var hasMin = hasOwn(cfg, 'min'), hasMax = hasOwn(cfg, 'max');
       if (hasOwn(cfg, 'integer') && typeof cfg.integer !== 'boolean') errors.push('bounds.' + metric + '.integer 必须是布尔值');
-      if (!hasMin && !hasMax && cfg.integer !== true) {
+      if (hasOwn(cfg, 'values') && !validChoices(cfg.values))
+        errors.push('bounds.' + metric + '.values 必须是包含 1 至 64 个有限数字的数组');
+      if (!hasMin && !hasMax && cfg.integer !== true && !hasOwn(cfg, 'values')) {
         errors.push('bounds.' + metric + ' 至少需要 min 或 max');
         return;
       }
@@ -664,10 +666,16 @@
     return Math.min(9, p);
   }
 
+  function validChoices(values) {
+    return Array.isArray(values) && values.length>0 && values.length<=64 &&
+      values.every(v=>Number.isFinite(v) && Math.abs(v)<=MAX_ABS);
+  }
+
   function domainBounds(raw) {
     // 只认显式声明的 min / max，不拿候选池极值当硬范围；配置非法返回 null 让调用方保守跳过。
     if (raw === null || raw === undefined) return [null, null];
-    if (!isTable(raw) || (!hasOwn(raw, 'min') && !hasOwn(raw, 'max') && raw.integer !== true)) return null;
+    if (!isTable(raw) || (!hasOwn(raw, 'min') && !hasOwn(raw, 'max') && raw.integer !== true && !hasOwn(raw,'values'))) return null;
+    if (hasOwn(raw,'values') && !validChoices(raw.values)) return null;
     if (hasOwn(raw, 'min') && (typeof raw.min !== 'number' || !isFinite(raw.min) || Math.abs(raw.min) > MAX_ABS)) return null;
     if (hasOwn(raw, 'max') && (typeof raw.max !== 'number' || !isFinite(raw.max) || Math.abs(raw.max) > MAX_ABS)) return null;
     var lo = hasOwn(raw, 'min') ? Number(raw.min) : null;
@@ -721,6 +729,7 @@
       // 合法目标门：数值合法 + 显式上下限/非负价格 + hardReasons 为空 + 可推荐且完整重评分第一。
       if (typeof value !== 'number' || !isFinite(value) || Math.abs(value) > MAX_ABS) return [false, null];
       var v = Number(value);
+      if (boundsAll[metric] && hasOwn(boundsAll[metric],'values') && !boundsAll[metric].values.includes(v)) return [false,null];
       if (boundsAll[metric] && boundsAll[metric].integer === true && !Number.isInteger(v)) return [false, null];
       if (domainLo !== null && v < domainLo) return [false, null];
       if (domainHi !== null && v > domainHi) return [false, null];
@@ -792,66 +801,78 @@
       var known = allKnown.filter(function (v) { return v !== null; });
       var integerOnly = boundsAll[metric] && boundsAll[metric].integer === true;
       var precision = integerOnly ? 0 : metricPrecision(allKnown);
-      var direction, bad, good;
-
-      if (shape === 'target') {
-        var lo = meta.lo, hi = meta.hi;
-        if (current >= lo && current <= hi) return;
-        direction = current < lo ? 1 : -1;
-        var bound = current < lo ? lo : hi;
-        if (!rescoreWith(metric, bound)[0]) return;
-        bad = current; good = bound;
-      } else {
-        direction = directions[metric] === 'higher' ? 1 : -1;
-        var useLog = !!meta.log;
-        var lowLimit = useLog ? 1e-12 : -MAX_ABS;
-        var highLimit = MAX_ABS;
-        if (domainLo !== null) lowLimit = Math.max(lowLimit, domainLo);
-        if (domainHi !== null) highLimit = Math.min(highLimit, domainHi);
-        if (lowLimit > highLimit) return;
-        var valueMin = known.length ? Math.min.apply(null, known) : current;
-        var valueMax = known.length ? Math.max.apply(null, known) : current;
-        var probe;
-        if (direction > 0) {
-          probe = valueMax > current ? valueMax
-            : current + Math.max(valueMax - valueMin, Math.max(Math.abs(current) * 0.01, 1e-6));
-        } else {
-          probe = valueMin < current ? valueMin
-            : current - Math.max(valueMax - valueMin, Math.max(Math.abs(current) * 0.01, 1e-6));
-        }
-        probe = Math.max(lowLimit, Math.min(highLimit, probe));
-        var okProbe = probe !== current && rescoreWith(metric, probe)[0];
-        var dist = Math.abs(probe - current);
-        var guard = 0;
-        while (!okProbe && guard < 120) {
-          guard += 1;
-          if (dist <= 0) dist = Math.max(Math.abs(current) * 0.01, 1e-6);
-          dist *= 2.0;
-          probe = current + direction * dist;
-          if (direction > 0 && probe > highLimit) {
-            if (probe !== highLimit) probe = highLimit; else break;
-          }
-          if (direction < 0 && probe < lowLimit) {
-            if (probe !== lowLimit) probe = lowLimit; else break;
-          }
-          okProbe = rescoreWith(metric, probe)[0];
-          if (probe === (direction > 0 ? highLimit : lowLimit) && !okProbe) break;
-        }
-        if (!okProbe) return;
-        bad = current; good = probe;
-      }
-
-      // 二分逼近分数阈值（仅对已确认单调的 span/log/target 使用）
-      for (var iter = 0; iter < 80; iter++) {
-        var mid = bad + (good - bad) / 2.0;
-        if (mid === bad || mid === good) break;
-        if (rescoreWith(metric, mid)[0]) good = mid; else bad = mid;
-      }
-
       var finalTarget = null, finalRescored = null;
-      for (var extra = 0; extra < (integerOnly ? 1 : 4); extra++) {
-        var q = quantizeVerified(metric, good, direction, precision + extra, domainLo, domainHi);
-        if (q[0] !== null) { finalTarget = q[0]; finalRescored = q[1]; break; }
+      var choices = boundsAll[metric] && boundsAll[metric].values;
+      if (!choices && (metric==='vram_gb' || metric==='fan_count')) return;
+      if (Array.isArray(choices)) {
+        // 与 Python 一致，优先尝试改动幅度最小的明确选项。
+        var options = Array.from(new Set(choices)).sort((a,b)=>Math.abs(a-current)-Math.abs(b-current) || a-b);
+        for (var option of options) {
+          if (option === current) continue;
+          var verified = verifyWith(metric, option, domainLo, domainHi);
+          if (verified[0]) { finalTarget=option; finalRescored=verified[1]; break; }
+        }
+      } else {
+        var direction, bad, good;
+
+        if (shape === 'target') {
+          var lo = meta.lo, hi = meta.hi;
+          if (current >= lo && current <= hi) return;
+          direction = current < lo ? 1 : -1;
+          var bound = current < lo ? lo : hi;
+          if (!rescoreWith(metric, bound)[0]) return;
+          bad = current; good = bound;
+        } else {
+          direction = directions[metric] === 'higher' ? 1 : -1;
+          var useLog = !!meta.log;
+          var lowLimit = useLog ? 1e-12 : -MAX_ABS;
+          var highLimit = MAX_ABS;
+          if (domainLo !== null) lowLimit = Math.max(lowLimit, domainLo);
+          if (domainHi !== null) highLimit = Math.min(highLimit, domainHi);
+          if (lowLimit > highLimit) return;
+          var valueMin = known.length ? Math.min.apply(null, known) : current;
+          var valueMax = known.length ? Math.max.apply(null, known) : current;
+          var probe;
+          if (direction > 0) {
+            probe = valueMax > current ? valueMax
+              : current + Math.max(valueMax - valueMin, Math.max(Math.abs(current) * 0.01, 1e-6));
+          } else {
+            probe = valueMin < current ? valueMin
+              : current - Math.max(valueMax - valueMin, Math.max(Math.abs(current) * 0.01, 1e-6));
+          }
+          probe = Math.max(lowLimit, Math.min(highLimit, probe));
+          var okProbe = probe !== current && rescoreWith(metric, probe)[0];
+          var dist = Math.abs(probe - current);
+          var guard = 0;
+          while (!okProbe && guard < 120) {
+            guard += 1;
+            if (dist <= 0) dist = Math.max(Math.abs(current) * 0.01, 1e-6);
+            dist *= 2.0;
+            probe = current + direction * dist;
+            if (direction > 0 && probe > highLimit) {
+              if (probe !== highLimit) probe = highLimit; else break;
+            }
+            if (direction < 0 && probe < lowLimit) {
+              if (probe !== lowLimit) probe = lowLimit; else break;
+            }
+            okProbe = rescoreWith(metric, probe)[0];
+            if (probe === (direction > 0 ? highLimit : lowLimit) && !okProbe) break;
+          }
+          if (!okProbe) return;
+          bad = current; good = probe;
+        }
+
+        // 二分逼近分数阈值（仅对已确认单调的 span/log/target 使用）
+        for (var iter = 0; iter < 80; iter++) {
+          var mid = bad + (good - bad) / 2.0;
+          if (mid === bad || mid === good) break;
+          if (rescoreWith(metric, mid)[0]) good = mid; else bad = mid;
+        }
+
+        for (var extra = 0; extra < (integerOnly ? 1 : 4); extra++) {
+          var q = quantizeVerified(metric, good, direction, precision + extra, domainLo, domainHi);
+          if (q[0] !== null) { finalTarget = q[0]; finalRescored = q[1]; break; }
+        }
       }
       if (finalTarget === null || finalRescored === null) return;
       // 写入 Move 前独立完整验证一次（含预算、全部硬约束、范围、完整度与重评分第一）

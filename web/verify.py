@@ -807,6 +807,20 @@ def synthetic() -> list[tuple[str, dict, list[dict]]]:
          {"id": "B", "name": "乙", "price": 50, "m": 2}],
     ))
 
+    for key, bounds, hard in [
+        ("closest", {"values": [24, 16, 8]}, []),
+        ("no_move", {"values": [8, 12]}, []),
+        ("integer", {"integer": True, "values": [12.5, 16]}, []),
+        ("blocked", {"values": [16, 24]}, [{"field": "v", "op": "!=", "value": 16, "label": "排除16"}]),
+        ("invalid", {"values": [True]}, []),
+    ]:
+        out.append((
+            "cf_values_" + key,
+            {"title": "明确可选值", "budget": 10, "weights": {"v": 1}, "directions": {"v": "higher"},
+             "bounds": {"v": bounds}, "hard": hard},
+            [{"id": "A", "name": "甲", "price": 10, "v": 12},
+             {"id": "B", "name": "乙", "price": 10, "v": 8}],
+        ))
     return out
 
 

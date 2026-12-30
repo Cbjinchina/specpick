@@ -122,7 +122,9 @@ function buildScenarios() {
   });
 
   list.push({ name: 'laptop_case', state: clone(makeApi().CASES.laptop.data), expectedBounds: {} });
-  list.push({ name: 'gpu_case', state: clone(makeApi().CASES.gpu.data), expectedBounds: { tier: { min: 0, max: 1, integer: true } } });
+  list.push({ name: 'gpu_case', state: clone(makeApi().CASES.gpu.data), expectedBounds: {
+    tier: { min: 0, max: 1, integer: true }, vram_gb: { values: [8, 16] }, fan_count: { values: [2, 3] }
+  } });
 
   list.push({
     name: 'custom_mixed_bounds',

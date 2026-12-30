@@ -17,6 +17,14 @@ const tierCase = Specpick.decide({title:'档位',budget:10,weights:{tier:2,x:1},
   [['A',1,0],['B',0,1],['C',0,0]].map(([id,tier,x])=>({id,name:id,price:1,tier,x})), 'tier');
 const tiers = tierCase.result.moves.filter(m=>m.metric==='tier');
 check('显卡档位只能从 0 升到 1', tiers.length===1 && tiers[0].target===1);
+const valueItems=deepFreeze([{id:'A',name:'甲',price:10,v:12},{id:'B',name:'乙',price:10,v:8}]);
+const choices=(bounds,hard=[])=>Specpick.decide(deepFreeze({title:'明确选项',budget:10,weights:{v:1},
+  directions:{v:'higher'},bounds:{v:bounds},hard}),valueItems,'values');
+check('无序且重复的目标取改动最小的合法赢家',choices({values:[24,16,8,16]}).result.moves[0].target===16);
+check('最近选项违规时跳过',choices({values:[24,16]},[{field:'v',op:'!=',value:16,label:'排除16'}]).result.moves[0].target===24);
+check('整数选项同时生效',choices({integer:true,values:[12.5,16]}).result.moves[0].target===16);
+check('显式选项都不合适时无解',choices({values:[8,12,16],max:12}).result.moves.length===0);
+check('非法选项拦截',[[],[true],['16'],null,[Infinity]].every(values=>choices({values}).errors.length));
 function check(name, cond, detail) {
   if (cond) { pass++; console.log('  [OK]   ' + name); }
   else { fail++; console.log('  [FAIL] ' + name + (detail ? ' -> ' + detail : '')); }
@@ -184,6 +192,17 @@ const uiApi = new Function('Specpick', 'priceUnit', `
   return { normalize: normalize, buildCase: buildCase, blank: blank, toToml: toToml,
     setState: function (s) { state = s; } };
 `)(Specpick, function () { return { k: 1 }; });
+
+const choicesState = {title:'试算',budget:100,priceWeight:0,priceUnit:'cny',hard:[],
+  fields:[{key:'vram_gb',type:'number',direction:'higher',weight:3,label:'显存 GB',values:[8,16]}],
+  items:[{id:'A',name:'甲',price:10,vram_gb:12},{id:'B',name:'乙',price:10,vram_gb:8}]};
+uiApi.normalize(choicesState);
+uiApi.setState(choicesState);
+const choiceCase=uiApi.buildCase();
+check('可选值从网页进入规则',JSON.stringify(choiceCase.needs.bounds.vram_gb.values)==='[8,16]');
+check('可选值随 TOML 导出',JSON.stringify(uiApi.toToml()).includes('values = [8, 16]'));
+delete choiceCase.needs.bounds;
+check('未声明可选显存不生成连续目标',Specpick.decide(choiceCase.needs,choiceCase.items,'board').result.moves.length===0);
 
 const uiState = {
   title: '量表测试', scene: '', budget: 1000, priceWeight: 0, priceUnit: 'cny',

@@ -50,7 +50,7 @@
 
 **实测截图识别**　[京东 48 张商品卡的标注、复现步骤和识别结果](tests/ocr/README.md)。分别统计整图覆盖、分批读数和多版本报价，漏识别也计入分母。
 
-**核对两端计算**。运行 `python web/verify.py` 比对 84 个裁决案例、5 个营养案例及 29 个舍入值。另用 `node web/paste_test.js` 和 `node web/sources_test.js` 验证资料提取。浏览器测试和可选的离线字库构建见 [资料录入说明](docs/INTAKE.md)。
+**核对两端计算**。运行 `python web/verify.py` 比对 89 个裁决案例、5 个营养案例及 29 个舍入值。另用 `node web/paste_test.js` 和 `node web/sources_test.js` 验证资料提取。浏览器测试和可选的离线字库构建见 [资料录入说明](docs/INTAKE.md)。
 
 ---
 

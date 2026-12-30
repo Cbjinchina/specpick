@@ -100,10 +100,11 @@ function buildFromState(s) {
       needs.directions[f.key] = f.type === 'rank' ? 'higher' : f.direction;
     }
     if (f.weight > 0 && f.type === 'number' &&
-        (typeof f.min === 'number' || typeof f.max === 'number' || f.integer === true)) {
+        (typeof f.min === 'number' || typeof f.max === 'number' || f.integer === true || Array.isArray(f.values))) {
       const b = {};
       if (typeof f.min === 'number') b.min = f.min;
       if (typeof f.max === 'number') b.max = f.max;
+      if (Array.isArray(f.values)) b.values = f.values.slice();
       if (f.integer === true) b.integer = true;
       bounds[f.key] = b;
     }

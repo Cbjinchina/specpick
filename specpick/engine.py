@@ -375,7 +375,9 @@ def validate_case(needs: dict[str, Any], items: list[dict[str, Any]]) -> list[st
         has_min, has_max = "min" in cfg, "max" in cfg
         if "integer" in cfg and not isinstance(cfg["integer"], bool):
             errors.append(f"bounds.{metric}.integer 必须是布尔值")
-        if not has_min and not has_max and cfg.get("integer") is not True:
+        if "values" in cfg and not _valid_choices(cfg["values"]):
+            errors.append(f"bounds.{metric}.values 必须是包含 1 至 64 个有限数字的数组")
+        if not has_min and not has_max and cfg.get("integer") is not True and "values" not in cfg:
             errors.append(f"bounds.{metric} 至少需要 min 或 max")
             continue
         bad_num = False
@@ -779,6 +781,10 @@ def _metric_precision(values: list[float | None]) -> int:
     return min(9, p)
 
 
+def _valid_choices(values: Any) -> bool:
+    return isinstance(values, list) and 1 <= len(values) <= 64 and all(_valid_number(v) for v in values)
+
+
 def _domain_bounds(raw: Any) -> tuple[float | None, float | None] | None:
     """读取显式声明的指标上下限（needs['bounds'][metric] 的 min / max）。
 
@@ -787,7 +793,9 @@ def _domain_bounds(raw: Any) -> tuple[float | None, float | None] | None:
     """
     if raw is None:
         return (None, None)
-    if not isinstance(raw, dict) or not ("min" in raw or "max" in raw or raw.get("integer") is True):
+    if not isinstance(raw, dict) or not ("min" in raw or "max" in raw or raw.get("integer") is True or "values" in raw):
+        return None
+    if "values" in raw and not _valid_choices(raw["values"]):
         return None
     if "min" in raw and not _valid_number(raw["min"]):
         return None
@@ -877,7 +885,10 @@ def counterfactual(
         if not _valid_number(value):
             return False, None
         v = float(value)
-        if (bounds_all.get(metric) or {}).get("integer") is True and not v.is_integer():
+        limits = bounds_all.get(metric) or {}
+        if "values" in limits and v not in limits["values"]:
+            return False, None
+        if limits.get("integer") is True and not v.is_integer():
             return False, None
         if domain_lo is not None and v < domain_lo:
             return False, None
@@ -974,84 +985,98 @@ def counterfactual(
         integer_only = (bounds_all.get(metric) or {}).get("integer") is True
         precision = 0 if integer_only else _metric_precision(all_known)
 
-        # 确认区间是否单调、找分数上的可行上界（good）与不可行下界（bad）
-        if shape == "target":
-            lo, hi = meta["lo"], meta["hi"]
-            if lo <= current <= hi:
-                continue  # 已经在最舒服区间，再改也加不了分
-            if current < lo:
-                direction, bound = 1, lo
-            else:
-                direction, bound = -1, hi
-            ok_bound, _ = rescore_with(metric, bound)
-            if not ok_bound:
-                continue  # 单改这项到满分也赢不了
-            bad, good = current, bound
-        else:
-            direction = 1 if directions.get(metric) == "higher" else -1
-            use_log = bool(meta.get("log"))
-            low_limit = 1e-12 if use_log else -MAX_ABS
-            high_limit = MAX_ABS
-            if domain_lo is not None:
-                low_limit = max(low_limit, domain_lo)
-            if domain_hi is not None:
-                high_limit = min(high_limit, domain_hi)
-            if low_limit > high_limit:
-                continue
-            value_min = min(known) if known else current
-            value_max = max(known) if known else current
-            if direction > 0:
-                probe = value_max if value_max > current else current + max(
-                    value_max - value_min, max(abs(current) * 0.01, 1e-6))
-            else:
-                probe = value_min if value_min < current else current - max(
-                    value_max - value_min, max(abs(current) * 0.01, 1e-6))
-            probe = max(low_limit, min(high_limit, probe))
-            ok_probe, _ = rescore_with(metric, probe) if probe != current else (False, None)
-            dist = abs(probe - current)
-            guard = 0
-            while not ok_probe and guard < 120:
-                guard += 1
-                if dist <= 0:
-                    dist = max(abs(current) * 0.01, 1e-6)
-                dist *= 2.0
-                probe = current + direction * dist
-                if direction > 0 and probe > high_limit:
-                    if probe != high_limit:
-                        probe = high_limit
-                    else:
-                        break
-                if direction < 0 and probe < low_limit:
-                    if probe != low_limit:
-                        probe = low_limit
-                    else:
-                        break
-                ok_probe, _ = rescore_with(metric, probe)
-                if probe == (high_limit if direction > 0 else low_limit) and not ok_probe:
+        choices = (bounds_all.get(metric) or {}).get("values")
+        if choices is None and metric in {'vram_gb', 'fan_count'}:
+            continue  # 未声明可选板卡规格时不生成连续数值
+        if choices is not None:
+            # 离散选项只试算列出的数值。先试改动最小者，冲突时继续检查其余选项。
+            final_target, final_rescored = None, None
+            for value in sorted(set(choices), key=lambda v: (abs(v - current), v)):
+                if value == current:
+                    continue
+                ok, result = verify_with(metric, value, domain_lo, domain_hi)
+                if ok:
+                    final_target, final_rescored = value, result
                     break
-            if not ok_probe:
-                continue  # 搜索到可表达/合法数值边界仍无法让挑战者分数胜出
-            bad, good = current, probe
-
-        # 二分：在 [bad(分数不可行), good(分数可行)] 之间逼近阈值（仅 shape 已确认单调）
-        for _ in range(80):
-            mid = bad + (good - bad) / 2.0
-            if mid == bad or mid == good:
-                break
-            ok_mid, _ = rescore_with(metric, mid)
-            if ok_mid:
-                good = mid
+        else:
+            # 确认区间是否单调、找分数上的可行上界（good）与不可行下界（bad）
+            if shape == "target":
+                lo, hi = meta["lo"], meta["hi"]
+                if lo <= current <= hi:
+                    continue  # 已经在最舒服区间，再改也加不了分
+                if current < lo:
+                    direction, bound = 1, lo
+                else:
+                    direction, bound = -1, hi
+                ok_bound, _ = rescore_with(metric, bound)
+                if not ok_bound:
+                    continue  # 单改这项到满分也赢不了
+                bad, good = current, bound
             else:
-                bad = mid
+                direction = 1 if directions.get(metric) == "higher" else -1
+                use_log = bool(meta.get("log"))
+                low_limit = 1e-12 if use_log else -MAX_ABS
+                high_limit = MAX_ABS
+                if domain_lo is not None:
+                    low_limit = max(low_limit, domain_lo)
+                if domain_hi is not None:
+                    high_limit = min(high_limit, domain_hi)
+                if low_limit > high_limit:
+                    continue
+                value_min = min(known) if known else current
+                value_max = max(known) if known else current
+                if direction > 0:
+                    probe = value_max if value_max > current else current + max(
+                        value_max - value_min, max(abs(current) * 0.01, 1e-6))
+                else:
+                    probe = value_min if value_min < current else current - max(
+                        value_max - value_min, max(abs(current) * 0.01, 1e-6))
+                probe = max(low_limit, min(high_limit, probe))
+                ok_probe, _ = rescore_with(metric, probe) if probe != current else (False, None)
+                dist = abs(probe - current)
+                guard = 0
+                while not ok_probe and guard < 120:
+                    guard += 1
+                    if dist <= 0:
+                        dist = max(abs(current) * 0.01, 1e-6)
+                    dist *= 2.0
+                    probe = current + direction * dist
+                    if direction > 0 and probe > high_limit:
+                        if probe != high_limit:
+                            probe = high_limit
+                        else:
+                            break
+                    if direction < 0 and probe < low_limit:
+                        if probe != low_limit:
+                            probe = low_limit
+                        else:
+                            break
+                    ok_probe, _ = rescore_with(metric, probe)
+                    if probe == (high_limit if direction > 0 else low_limit) and not ok_probe:
+                        break
+                if not ok_probe:
+                    continue  # 搜索到可表达/合法数值边界仍无法让挑战者分数胜出
+                bad, good = current, probe
 
-        # 按指标精度量化并用完整合法门验证；精度不够时逐级提高
-        final_target = None
-        final_rescored = None
-        for extra in range(1 if integer_only else 4):
-            final_target, final_rescored = quantize_verified(
-                metric, good, direction, precision + extra, domain_lo, domain_hi)
-            if final_target is not None:
-                break
+            # 二分：在 [bad(分数不可行), good(分数可行)] 之间逼近阈值（仅 shape 已确认单调）
+            for _ in range(80):
+                mid = bad + (good - bad) / 2.0
+                if mid == bad or mid == good:
+                    break
+                ok_mid, _ = rescore_with(metric, mid)
+                if ok_mid:
+                    good = mid
+                else:
+                    bad = mid
+
+            # 按指标精度量化并用完整合法门验证；精度不够时逐级提高
+            final_target = None
+            final_rescored = None
+            for extra in range(1 if integer_only else 4):
+                final_target, final_rescored = quantize_verified(
+                    metric, good, direction, precision + extra, domain_lo, domain_hi)
+                if final_target is not None:
+                    break
         if final_target is None or final_rescored is None:
             continue
         # 写入 Move 前最后一次独立完整验证（不是只看分数排序）
