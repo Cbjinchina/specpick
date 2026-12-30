@@ -6,7 +6,7 @@ const rows=require('../tests/ocr/prices-2026-12-30.json').auto.rows;
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    const page=await browser.newPage();
+    const page=await browser.newPage({viewport:{width:375,height:812}});
     page.setDefaultTimeout(5000);
     await page.route('**/*',r=>r.request().url()==='http://localhost/'?
       r.fulfill({path:__dirname+'/specpick.html',contentType:'text/html'}):r.abort());
@@ -25,6 +25,16 @@ const rows=require('../tests/ocr/prices-2026-12-30.json').auto.rows;
     await page.click('[data-panel=image]');
     await page.setInputFiles('#localShot',{name:'mock.png',mimeType:'image/png',buffer:Buffer.from('mock')});
     await page.click('#readShot');
+    const first=page.locator('.draft-item').first();
+    const review=first.locator('.ocr-review');
+    assert.match(await review.innerText(),/显卡品牌未核实/);
+    assert.equal(await review.locator('details[open] pre').innerText(),texts[0]);
+    assert.ok(await first.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    for(const key of ['name','price']){
+      await review.locator('[data-edit-shot="'+key+'"]').click();
+      assert.equal(await page.evaluate(()=>document.activeElement.dataset.k),key);
+    }
+    assert.equal(await first.locator('input[type=checkbox]').isChecked(),false);
     for(const box of await page.locator('.draft-item input[type=checkbox]').all()) await box.check();
     await page.selectOption('#importMode','new');
     await page.fill('#draftBudget','5000');

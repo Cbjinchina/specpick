@@ -113,20 +113,29 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       const choose=versions && fields.some(f=>f.key==='storage_gb') && fields.some(f=>f.key==='ram_gb');
       const model=!r.variants && !r.supplement && ProductSources.matchTitle(r.name);
       const source = r.url ? '<a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">'+esc(r.source)+' ↗</a>' : esc(r.source);
+      const reasons=[...r.warnings,mismatch].filter(Boolean);
+      if(r.ocr && r.ambiguousPrice) reasons.push('报价有歧义，请核实版本和到手价');
+      const warning='<div class="small review-warn">'+esc(reasons.join(' · '))+'</div>';
+      const evidence='<details'+(r.ocr && reasons.length?' open':'')+'><summary>查看原文与来源</summary>'+
+        '<div class="origin">'+source+' · '+today()+'</div><pre>'+esc(r.evidence)+'</pre></details>';
+      const review=r.ocr?'<div class="ocr-review">'+warning+evidence+
+        '<div class="capture-line"><button type="button" class="mini" data-edit-shot="name">修正名称</button>'+
+        '<button type="button" class="mini" data-edit-shot="price">修正到手价</button></div>'+
+        '<div class="small">核对版本和价格后勾选。勾选不会解除待核价状态。</div></div>':'';
       return '<div class="draft-item">'+
         (r.preview?'<div class="small">'+esc(r.source)+' · 请核对名称和价格再勾选</div><img alt="商品截图局部" style="max-width:100%;max-height:190px" src="'+esc(r.preview)+'">':'')+
-        '<div class="name-price">'+
+        review+'<div class="name-price">'+
         '<input type="checkbox" aria-label="选择第 '+(i+1)+' 件" '+(r.checked?'checked':'')+'>'+
         '<input data-k="name" aria-label="名称 '+(i+1)+'" value="'+esc(r.name)+'">'+
         '<input data-k="price" inputmode="decimal" aria-label="价格 '+(i+1)+' '+unit+'" placeholder="'+unit+' 到手价" value="'+esc(r.price)+'"></div>'+
         (choose?'<div class="capture-line"><span class="small">按版本填写</span>'+versions+'<button class="mini" type="button" data-copy>再比一个版本</button></div>':'')+
-        '<div class="spec-grid">'+controls+'</div><div class="small review-warn">'+esc([...r.warnings,mismatch].filter(Boolean).join(' · '))+'</div>'+
+        '<div class="spec-grid">'+controls+'</div>'+(r.ocr?'':warning)+
         '<div class="official-panel">'+officialPanel(r)+'</div>'+
         '<div class="disputes review-warn small">'+disputeView(r)+'</div>'+
         '<div class="model-fill">'+lookupControl(model)+'</div>'+
         (r.supplement?'<div class="origin"><a href="'+esc(r.supplement)+'" target="_blank" rel="noopener noreferrer">查看补充规格来源 ↗</a></div>':'')+
         '<div class="checks">'+evidenceView(evidenceFor(r),shown,fields)+'</div>'+
-        '<details><summary>查看原文与来源</summary><div class="origin">'+source+' · '+today()+'</div><pre>'+esc(r.evidence)+'</pre></details></div>';
+        (r.ocr?'':evidence)+'</div>';
     }).join('');
   }
   function redraw(){
@@ -396,6 +405,13 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   }
   $('#draftRows').addEventListener('change',refreshChecks);
   $('#draftRows').onclick=e=>{
+    const edit=e.target.closest('[data-edit-shot]');
+    if(edit){
+      const input=edit.closest('.draft-item').querySelector('[data-k="'+edit.dataset.editShot+'"]');
+      input.focus();
+      input.select();
+      return;
+    }
     const b=e.target.closest('[data-variant],[data-copy],[data-lookup],[data-official],[data-resolve]');
     if(!b) return;
     const card=b.closest('.draft-item');
