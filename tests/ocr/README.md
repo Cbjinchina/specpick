@@ -2,7 +2,24 @@
 
 用仓库已有的[京东列表截图](../../web/example-jd.jpg)检查本机识图。样本来自一张 1100 × 2144 的图，包含 8 行 × 6 列商品卡。同款多次出现，结果只能说明这张图上的表现。没有测云端识图、官网补全或下单价。
 
-## 2026-12-30 复测
+## 2026-12-30 标价与标题重读
+
+同一张图分别按整图和四批识别。[保留读数](prices-2026-12-30.json)包含脚本摘要和每张商品卡的读数。复用上轮标注、计分器和浏览器版本，未改动命中条件。
+
+| 指标 | 上轮整图 | 本轮整图 | 本轮四批 |
+|---|---:|---:|---:|
+| 标价 | 44/47 | 47/47 | 47/47 |
+| 显卡型号关键字 | 10/13 | 11/13 | 11/13 |
+| 单版本显存 | 11/12 | 12/12 | 12/12 |
+| 型号、显存、标价同时正确 | 9/12 | 10/12 | 10/12 |
+| 多版本拦截 | 1/1 | 1/1 | 1/1 |
+| 无价留空 | 1/1 | 1/1 | 1/1 |
+
+第 30 张的小数部分读成字母，第 42 张的小数点前多了空格，第 47 张的货币符号读成井号。现在三张的标价均与列表一致。程序要求明确的金额行，残缺数字只能用于核对。第 5 张仍保留 4899 元列表标价，未分配给 8G 或 16G 版本。
+
+整图第 26、38 张的品牌仍未命中。板卡型号关键字、显存和标价需逐卡核实，识别出的列表价不能证明具体规格的到手价。本图同时用于定位问题，成绩只描述本样本。另有 6 张合成手机卡通过离线识图检查，复现方法见下文。
+
+## 2026-12-30 首轮复测
 
 用同一张图、同一套标注、浏览器和字库重新识别。整图模式自动分批处理，标题不清时单独重读。[本次读数](measured-2026-12-30.json)和[原始基线](baseline.json)都保留，漏读仍计入分母。
 
@@ -34,7 +51,7 @@
 | 同卡型号关键字、显存和标价均正确 | 2/12 | 2/9 | 1/12 |
 | 多版本拦截 | 1/1 | 1/1 | 1/1 |
 
-**优先排查显存字段和标题提取。** 分批识别的第 1 张标题包含 16G，结构化显存却为空。第 7、16 张中「战斧」被识别成「战荐」，用当前 PasteParser.extract 重放这两个标题会把 8GB 填入运行内存。第 2、8 张有价格但没有读出商品名。第 5 张技嘉保留列表标价 4899，检测到两种容量，未绑定某个显存版本。
+**优先排查显存字段和标题提取。** 分批识别的第 1 张标题包含 16G，结构化显存却为空。第 7、16 张中「战斧」被识别成「战荐」，用基线的 PasteParser.extract 重放这两个标题会把 8GB 填入运行内存。第 2、8 张有价格但没有读出商品名。第 5 张技嘉保留列表标价 4899，检测到两种容量，未绑定某个显存版本。
 
 基线整图识别到 48 个位置，受当时本机识图一次处理前 20 张卡的限制，余下 28 张没有进入提取过程。分批能覆盖后续卡片，但这次型号关键字命中更少。不能用标价一项代替整件商品识别效果。
 
@@ -51,12 +68,13 @@
 
 ## 复现
 
-从仓库根目录运行。快速检查只需要 Node.js 20 或更新版本。CI 检查计分规则、样本绑定和基线标题的显存提取，不会下载字库跑完整识图。
+从仓库根目录运行。快速检查只需要 Node.js 20 或更新版本。CI 检查计分规则、样本绑定、保留标题的显存提取和重读冲突处理，不会下载字库跑完整识图。
 
 ```sh
 node --test tests/ocr/score_test.js
 node tests/ocr/score.js tests/ocr/baseline.json
 node tests/ocr/score.js tests/ocr/measured-2026-12-30.json
+node tests/ocr/score.js tests/ocr/prices-2026-12-30.json
 ```
 
 重新识图需要 Python 3、Playwright 和 Chromium。若已有 Chromium，可以通过 CHROMIUM_PATH 指定可执行文件并跳过浏览器安装。依赖下载完成后，测试只加载本机打包文件，浏览器离线执行识图。
@@ -65,8 +83,13 @@ node tests/ocr/score.js tests/ocr/measured-2026-12-30.json
 npm install --no-save --ignore-scripts --prefix build playwright@1.62.1 tesseract.js@6.0.1 tesseract.js-core@6.0.0 @tesseract.js-data/chi_sim@1.0.0 @tesseract.js-data/eng@1.0.0
 node build/node_modules/playwright/cli.js install chromium
 python web/bundle_ocr.py build/node_modules build/SpecPick.html
+export NODE_PATH="$PWD/build/node_modules"
 node tests/ocr/run.js build/SpecPick.html > build/measured.json
 node tests/ocr/score.js build/measured.json
 ```
+
+Windows PowerShell 中用 `$env:NODE_PATH = (Resolve-Path build/node_modules).Path` 代替上面的 export 命令。
+
+另可运行 `node tests/ocr/run.js build/SpecPick.html --phones`。浏览器会在本地绘制两排三列的模拟手机卡，再用内置字库识别，检查型号、运存、存储、4 个明确标价和 2 个应留空的位置（预约商品、起售价）。本次使用 Noto Sans CJK SC，其他字体或浏览器可能影响渲染。模拟卡只检查识图和本地型号匹配，不计入京东原图成绩，也不能推算真实手机购物截图的准确率。
 
 新增分栏截图时，可在本地 build 目录按样例制作标注文件。image 使用相对标注文件的路径，sha256 为原图摘要，prices 每行对应一排，暂无价格写 null，没有显卡时 gpu 写 {}。只测整图可省略 batches。分批测试每项为覆盖两行六列的矩形，依次填左边距、上边距、宽度、高度，单位为原图像素。分别把标注文件路径作为 run.js 和 score.js 的第二个参数。私有图片、标题和读数放在已忽略的 build 目录中。

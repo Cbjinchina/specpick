@@ -124,6 +124,15 @@ self.fetch=path=>{
     }
     return cells;
   }
+  // 最后一次只处理仍读不清的标题。压低彩色促销角标的影响，突出深色字。
+  function enhanceTitle(ctx,w,h){
+    const frame=ctx.getImageData(0,0,w,h), pixels=frame.data;
+    for(let i=0;i<pixels.length;i+=4){
+      const max=Math.max(pixels[i],pixels[i+1],pixels[i+2]);
+      pixels[i]=pixels[i+1]=pixels[i+2]=2*max-160;
+    }
+    ctx.putImageData(frame,0,0);
+  }
   async function readCards(api,canvas,cells,progress,stop,offset,total){
     const cards=[];
     for(const [i,[x,y,w,h]] of cells.entries()){
@@ -140,29 +149,37 @@ self.fetch=path=>{
       thumbnail.width=210;thumbnail.height=Math.round(210*h/w);
       thumbnail.getContext('2d').drawImage(canvas,x,y,w,h,0,0,210,thumbnail.height);
       let text,retryTitle='';
+      const priceReads=[];
       try{
         text=clean((await deadline(api.recognize(part),18000)).data.text);
-        // 部分字号下人民币符号易误识别，换尺寸重读，禁止把 # 或纯数字直接改作价格。
-        if(!stop() && !/(?:^|\n)\s*[¥￥]\s*\d/.test(text)){
-          progress('换尺寸重读第 '+(offset+i+1)+' 件…');
-          part.width=720;part.height=Math.round((h-top)*720/w);
-          ctx.drawImage(canvas,x,y+top,w,h-top,0,0,part.width,part.height);
-          const retry=clean((await deadline(api.recognize(part),18000)).data.text);
-          if(/(?:^|\n)\s*[¥￥]\s*\d/.test(retry)) text=retry;
+        // 只复核同卡下方标价，不能用第二次读出的标题覆盖初读的版本。
+        for(const width of [720,640]){
+          if(stop() || !PasteParser.cardQuote(text,priceReads).retry) break;
+          progress('换尺寸核对第 '+(offset+i+1)+' 件的标价…');
+          const ht=width===720?h-top:height;
+          part.width=width;part.height=Math.round(ht*width/w);
+          ctx.drawImage(canvas,x,y+top,w,ht,0,0,part.width,part.height);
+          priceReads.push(clean((await deadline(api.recognize(part),18000)).data.text));
         }
-        const width=PasteParser.titleRetry(text);
-        if(width && !stop()){
+        // 首次仅有型号碎片时再扩大标题区，已有可用读数就停止。
+        for(const width of PasteParser.titleRetry(text)){
+          if(stop()) break;
           progress('单独核对第 '+(offset+i+1)+' 件的标题…');
-          const ht=Math.min(h-top,w*.245);
+          const ht=Math.min(h-top,w*(width===960 ? .24 : .245));
           part.width=width;part.height=Math.round(width*ht/w);
           ctx.drawImage(canvas,x,y+top,w,ht,0,0,width,part.height);
           retryTitle=clean((await deadline(api.recognize(part),18000)).data.text);
+          if(PasteParser.cardRow(text,1,1,retryTitle).name) break;
+          if(width===960 && !stop()){
+            enhanceTitle(ctx,part.width,part.height);
+            retryTitle=clean((await deadline(api.recognize(part),18000)).data.text);
+          }
         }
       }catch(error){
         if(!cards.length) throw error;
         engine=null;api.terminate().catch(()=>{});break;
       }
-      cards.push({text,retryTitle,preview:thumbnail.toDataURL('image/jpeg',.84)});
+      cards.push({text,retryTitle,priceReads,preview:thumbnail.toDataURL('image/jpeg',.84)});
     }
     return cards;
   }

@@ -639,9 +639,9 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
           const onBatch=(cards,start)=>{
             if(discardBatch) return;
             const before=rows.length;
-            const parsed=cards.map(({text,preview,retryTitle},j)=>{
+            const parsed=cards.map(({text,preview,retryTitle,priceReads},j)=>{
               raw.push(text);
-              return {...PasteParser.cardRow(text,number,start+j+1,retryTitle),preview};
+              return {...PasteParser.cardRow(text,number,start+j+1,retryTitle,priceReads),preview};
             });
             stage(parsed,'本机截图识别',[],60);
             added+=rows.length-before;

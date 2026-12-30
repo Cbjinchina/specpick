@@ -62,10 +62,13 @@ test('其他分栏图可不设分批裁剪，不报告虚构的分批结果',()=
   assert.ok(!('batches' in result));
   assert.equal(result.auto.stats['无价留空'].correct,1);
 });
-for(const [label,baseline] of [['基线',require('./baseline.json')],['复测',require('./measured-2026-12-30.json')]]){
+for(const [label,baseline] of [
+  ['基线',require('./baseline.json')],['首轮复测',require('./measured-2026-12-30.json')],
+  ['标价重读',require('./prices-2026-12-30.json')]
+]){
   test(label+'标题重放需保留原有正确显存，混合版本不得误补',()=>{
     const result=score(baseline,truth);
-    if(label==='复测') assert.equal(result.auto.processed,result.auto.cards);
+    if(label!=='基线') assert.equal(result.auto.processed,result.auto.cards);
     assert.equal(result.batches.processed,result.batches.cards);
     const parser=require('../../web/paste.js');
     const official=require('../../web/official.js');
@@ -141,4 +144,84 @@ test('重读只补同卡标题，显存冲突、不同芯片及新报价都不�
   }
   assert.equal(p.cardRow(raw+'\n¥3699',1,8,retry).price,null);
   assert.equal(p.cardRow('技嘉 RTX 5060 Ti 16G 8G\n¥4899',1,5,retry).specs.vram_gb,undefined);
+});
+
+test('标价独占一行，修复小数点两边的空格，保留原始金额',()=>{
+  const P=require('../../web/paste.js');
+  for(const [raw,expected] of [['¥4677 .00',4677],['￥1,234. 56',1234.56],['123 . 45 元',123.45],['到手价：¥ 2999.9',2999.9]]){
+    const row=P.cardRow('测试手机\n'+raw,1,1);
+    assert.equal(row.price,expected,raw);
+    assert.ok(row.evidence.includes(raw));
+    assert.equal(P.cardQuote(raw).retry,false);
+  }
+  for(const raw of ['¥1,23','¥2 399','¥1.234','¥.88','原价 ¥2999','定金\n¥50','每期\n¥88.00',
+    '¥1299起','¥2999-3299','Y2999起','定金 2999','¥3999\n¥5999','¥999\n优惠券 ¥200','¥66/月','¥1999.00 12期','预约商品\n¥99']){
+    assert.equal(P.cardQuote(raw).price,null,raw);
+    assert.equal(P.cardQuote(raw,['¥2999']).price,null,raw);
+  }
+});
+
+test('重读需要明确货币和一致的金额线索，不拼凑两次读数',()=>{
+  const P=require('../../web/paste.js');
+  const card=(raw,reads)=>P.cardRow('手机 12+256\n'+raw,1,2,'',reads);
+  for(const [raw,reads,amount] of [['#4899.00',['#4899.00','¥4899.00'],4899],['¥5221.n',['¥5221.11'],5221.11]]){
+    const row=card(raw,reads);
+    assert.equal(row.price,amount);
+    assert.equal(row.raw.price,reads.at(-1));
+    assert.ok(row.evidence.includes(raw) && row.evidence.includes('标价重读'));
+    assert.ok(row.warnings.some(w=>w.includes('同卡重读')));
+    assert.equal(row.name,'手机 12+256');
+  }
+  for(const [raw,reads] of [['#4899.00',[]],['#4899.00',['#4899.00','4899']],['¥5221.n',['¥5221']],
+    ['¥5221.n',['¥5227.11']],['#4899',['¥4199']],['#4899',['#4199','¥4899']],['¥3999',['¥4999']],
+    ['#4899',['¥4899\n¥4999']],['#4899',['¥4899起']],['预约商品',['¥4899']],['#4899',['¥4899/月']]]){
+    assert.equal(card(raw,reads).price,null,JSON.stringify([raw,reads]));
+  }
+});
+
+test('重读中发现型号或容量冲突，原始商品不套用新报价',()=>{
+  const P=require('../../web/paste.js');
+  for(const [first,second] of [['红米 K70 Pro 12+256','Redmi K70 至尊版 12+256'],
+    ['iPhone 16','iPhone 16 Pro'],['iPhone 16 128GB','iPhone 16 256GB'],['测试手机 12+256','测试手机 16+512'],
+    ['技嘉 RTX 5060 Ti 16GB','技嘉 RTX 5060 16GB'],['技嘉 RTX 5060 Ti 16GB','技嘉 RTX 5060 Ti 8GB']]){
+    const row=P.cardRow(first+'\n#2399',1,3,'',[second+'\n¥2399']);
+    assert.equal(row.price,null,second);
+    assert.ok(row.ambiguousPrice);
+    assert.equal(row.name,first);
+  }
+  assert.equal(P.cardQuote('红米 K70 至尊版 12+256\n#2299',['Redmi K70 Ultra 12+256\n¥2299']).price,2299);
+});
+
+test('手机别名仅用于识图，区分同一前缀和多款混排，保留真实版本',()=>{
+  const P=require('../../web/paste.js'),O=require('../../web/official.js');
+  for(const [name,official] of [['小米 Redmi K70 至尊版 12+256','Redmi K70 至尊版'],
+    ['红米 REDMI K70 Pro 16+512','Redmi K70 Pro'],['小米红米 K70 8+256','Redmi K70'],
+    ['苹果 Apple iPhone 16 Pro 256GB','iPhone 16 Pro']]){
+    const text=name+'\n¥2299';
+    for(const row of [P.cardRow(text,1,1),P.scanRows([{number:1,text}],true)[0]]){
+      assert.equal(O.match(row.name)?.name,official,name);
+      assert.ok(row.evidence.includes(name));
+      assert.equal(row.price,2299);
+    }
+    assert.equal(P.parse(text).rows[0].name,name);
+  }
+  for(const mixed of ['REDMI K70 Note 14','红米 REDMI K70 华为 P60','小米 Redmi K70 K70 Pro','REDMI Turbo5 Note 14 Note 18 ProMax']){
+    assert.equal(P.cardRow(mixed+'\n¥1999',1,1).name,'');
+  }
+  const unknown=P.cardRow('铭栖RTX3050 6GB GDDR6 LP\n¥1909',1,2);
+  assert.ok(unknown.warnings.some(w=>w.includes('品牌未核实')));
+  assert.equal(O.match(unknown.name),null);
+});
+
+test('标题乱码里混入货币符号不算报价，重读仍需独立标价与明确品牌',()=>{
+  const P=require('../../web/paste.js');
+  const raw='+£¥415060 Ultra WOC 8G';
+  const title='七彩虹5060 Ultra W OC 8G';
+  assert.equal(P.cardRow(raw,1,2,title).price,null);
+  const card=P.cardRow(raw+'\n¥4799.00',1,2,title);
+  assert.equal(card.price,4799);
+  assert.equal(card.specs.vram_gb,8);
+  assert.ok(card.evidence.includes(raw));
+  assert.equal(P.cardRow(raw+'\n¥4799.00',1,2,'七彩氏5060 Ultra W OC 8G').name,'');
+  assert.equal(P.cardRow(raw+'\n¥4799.00\n¥3999',1,2,title).price,null);
 });

@@ -185,6 +185,8 @@ async function test(page, file) {
   await page.evaluate(()=>{
     LocalOCR.recognize=async(file,progress,mode,stop,{limit,onBatch})=>{
       const cards=Array.from({length:Math.min(limit,48)},(_,i)=>({text:'技嘉 RTX 5060 8GB\n¥'+(3000+i)}));
+      cards[1]={text:'红米 REDMI K70 至尊版 12+256\n#2299',priceReads:['Redmi K70 Ultra 12+256\n¥2299']};
+      cards[2]={text:'技嘉 RTX 5060 Ti 8GB\n#3999',priceReads:['技嘉 RTX 5060 Ti 16GB\n¥3999']};
       onBatch(cards.slice(0,20),0);
       await new Promise(resolve=>{window.finishOCR=resolve;});
       onBatch(cards.slice(20,40),20);onBatch(cards.slice(40),40);
@@ -194,6 +196,14 @@ async function test(page, file) {
   await page.setInputFiles('#localShot',shots.slice(0,1));
   await click('#readShot');
   assert.equal(await count('.draft-item'),20);
+  const phoneCard=page.locator('.draft-item').nth(1);
+  assert.equal(await phoneCard.locator('[data-k=price]').inputValue(),'2299');
+  assert.equal(await phoneCard.locator('[data-k=name]').inputValue(),'Redmi K70 至尊版 12+256');
+  assert.equal(await phoneCard.locator('input[type=checkbox]').isChecked(),false);
+  assert.match(await phoneCard.locator('pre').textContent(),/#2299[\s\S]*标价重读[\s\S]*¥2299/);
+  assert.match(await phoneCard.locator('.official-panel').textContent(),/官网快照/);
+  assert.match(await phoneCard.locator('.review-warn').first().textContent(),/标价来自同卡重读/);
+  assert.equal(await page.locator('.draft-item').nth(2).locator('[data-k=price]').inputValue(),'');
   await fill('[data-k=price]','3501');
   await page.evaluate(()=>window.finishOCR());
   await page.waitForFunction(()=>!document.querySelector('#readShot').disabled);
