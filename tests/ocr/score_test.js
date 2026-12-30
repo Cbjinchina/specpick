@@ -62,26 +62,30 @@ test('其他分栏图可不设分批裁剪，不报告虚构的分批结果',()=
   assert.ok(!('batches' in result));
   assert.equal(result.auto.stats['无价留空'].correct,1);
 });
-test('冻结的标题重放需保留原有正确显存，混合版本不得误补',()=>{
-  const baseline=require('./baseline.json');
-  const parser=require('../../web/paste.js');
-  const official=require('../../web/official.js');
-  const engine=require('../../web/engine.js');
-  for(const rows of [baseline.auto.rows,baseline.batches.flatMap(part=>part.rows)]){
-    rows.forEach((row,index)=>{
-      const gpu=truth.gpu[index+1];
-      if(!gpu) return;
-      const {specs,warnings}=parser.extract(row.name);
-      if(gpu.gb.length>1){
-        assert.equal(specs.vram_gb,undefined);
-        assert.equal(official.match(row.name),null);
-        assert.ok(engine.quoteIssue(row) || warnings.some(w=>w.includes('多个显存版本')));
-      }else if(row.gb===gpu.gb[0] || specs.vram_gb!=null){
-        assert.equal(specs.vram_gb,gpu.gb[0],row.name);
-      }
-    });
-  }
-});
+for(const [label,baseline] of [['基线',require('./baseline.json')],['复测',require('./measured-2026-12-30.json')]]){
+  test(label+'标题重放需保留原有正确显存，混合版本不得误补',()=>{
+    const result=score(baseline,truth);
+    if(label==='复测') assert.equal(result.auto.processed,result.auto.cards);
+    assert.equal(result.batches.processed,result.batches.cards);
+    const parser=require('../../web/paste.js');
+    const official=require('../../web/official.js');
+    const engine=require('../../web/engine.js');
+    for(const rows of [baseline.auto.rows,baseline.batches.flatMap(part=>part.rows)]){
+      rows.forEach((row,index)=>{
+        const gpu=truth.gpu[index+1];
+        if(!gpu) return;
+        const {specs,warnings}=parser.extract(row.name);
+        if(gpu.gb.length>1){
+          assert.equal(specs.vram_gb,undefined);
+          assert.equal(official.match(row.name),null);
+          assert.ok(engine.quoteIssue(row) || warnings.some(w=>w.includes('多个显存版本')));
+        }else if(row.gb===gpu.gb[0] || specs.vram_gb!=null){
+          assert.equal(specs.vram_gb,gpu.gb[0],row.name);
+        }
+      });
+    }
+  });
+}
 test('同一张卡三项都正确才算命中，不能跨商品拼接',()=>{
   const right={name:'七彩虹 5060 Ultra W OC 8G',price:4799,gb:8};
   const rate=row=>evaluate([row],one(single,4799)).stats['型号、显存、标价同时正确'].correct;
