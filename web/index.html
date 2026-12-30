@@ -693,7 +693,7 @@ html{scroll-padding-top:80px}
 #draftRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));gap:12px;margin:14px 0;align-items:start}
 .draft-item{min-width:0;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .draft-item .name-price{display:grid;grid-template-columns:auto 1fr minmax(96px,26%);gap:8px;align-items:center}
-.draft-item input[type=checkbox]{accent-color:var(--accent);height:18px;width:18px;min-height:0}
+.draft-item input[type=checkbox],#autoOfficial{accent-color:var(--accent);height:18px;width:18px;min-height:0}
 .draft-item .spec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}
 .draft-item label{font-size:12px;color:var(--muted);display:block;overflow-wrap:anywhere}
 .draft-item input{font-size:14px;min-width:0;padding:7px 9px;min-height:36px}
@@ -873,7 +873,7 @@ html{scroll-padding-top:80px}
       <li><strong>能丢张截图让 AI 自动对比吗？</strong>能识别，但只识别「名称 + 参数 + 价格」：选「读截图」或按 <b>Ctrl+V</b>，再点「在本机识别」。也可在正式应用选择云端 AI 识图。模型不打分、不排序、不推荐，数字仍要你核对，结论由纯规则算。</li>
       <li><strong>不知道该比什么？</strong>在「对比主题」里写一句要买的东西（比如「27 寸显示器」），切到「需求与权重」，点「✦ AI 定比较项」。它会给你 3–6 个能算的比较项、各自的权重和比法，以及该卡死的条件；你可以整套用、只补缺的，或者换一套。它只给方法，不写型号和价格，也不替你选。</li>
       <li><strong>「让 AI 说说」会不会改结论？</strong>不会。谁赢、分数、价格都是规则算好的，AI 只把它们改写成一段人话，不允许换冠军或补事实。数字以报告为准；报告一重算，旧解释就收起。写完还能接着追问一句（「B 差在哪」「要是我更在意续航呢」），回答同样只许引用这份报告里的数字。要联网，本地文件和 GitHub Pages 那份没有这个按钮。</li>
-      <li><strong>填的东西会上传吗？</strong>手动表单默认保存在本机。本机识图不上传图片，普通版需下载识别组件。点击读取型号或链接会访问 jsDelivr、GitHub 或商品网站。使用云端 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
+      <li><strong>填的东西会上传吗？</strong>手动表单默认保存在本机。本机识图不上传图片，普通版需下载识别组件。点击读取型号或链接会访问 jsDelivr、GitHub 或商品网站。开启自动查官网或点击联网复核会访问对应型号的厂商页面，不会向厂商发送截图、原始标题和报价。使用云端 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
       <li><strong>换手机怎么办？</strong>点「导出备份」存一个 .json，新设备点「导入备份」。</li>
       <li><strong>买完以后，能回头看当时判断准不准吗？</strong>能。顶部的「买后回访」记三条：会不会再买、每周真用几次、一句教训。攒几条会自动算出「重来还会买」的比例，并把基本没用的东西点出来；命令行版用 <code>python -m specpick review</code> 得到同一份复盘。</li>
       <li><strong>手机上报告在哪？</strong>生成报告后会自动跳转，点「返回编辑」回到清单。买后回访在顶部导航。</li>
@@ -990,6 +990,12 @@ html{scroll-padding-top:80px}
           </select>
           <label id="draftBudgetLabel">预算 ¥ <input id="draftBudget" inputmode="decimal" placeholder="填写实际预算"></label>
         </div>
+        <div class="capture-line">
+          <label><input type="checkbox" id="autoOfficial" autocomplete="off"> 自动查官网并补齐缺项</label>
+          <button type="button" id="snapshotFill" class="mini" hidden>用带日期的官网快照补缺</button>
+        </div>
+        <div class="small">仅本次核对。厂商可看到访问的型号页，不发送原图、标题、价格或预算。只补固定规格，售价和可选配置请自行核对。</div>
+        <div id="autoStatus" class="small" role="status"></div>
         <div id="draftRows"></div>
         <div class="capture-line"><button class="primary" id="acceptRows">确认加入</button>
           <button class="mini" id="clearRows">清除预览</button><span class="small" id="modeHint"></span></div>
@@ -1733,14 +1739,16 @@ function evidenceView(facts,item,fields){
     if(!check.entries.length) return '';
     var conflict=check.status==='资料冲突';
     if(conflict) conflicts++;
-    var details=check.entries.map(function(entry){
+    var first=ProductSources.preferred(check.entries,f,item.name);
+    var entries=first?[first,...check.entries.filter(e=>e!==first)]:check.entries;
+    var details=entries.map(function(entry){
       var source=esc(entry.source);
       if(entry.url) source='<a href="'+esc(entry.url)+'" target="_blank" rel="noopener noreferrer">'+source+' ↗</a>';
-      return '<li>'+source+' · '+esc(entry.raw)+(entry.raw!==entry.value?' → '+esc(entry.value):'')+
+      return '<li>'+(entry===first?'<b>优先参考</b> · ':'')+source+' · '+esc(entry.raw)+(entry.raw!==entry.value?' → '+esc(entry.value):'')+
         ' · <time title="'+esc(entry.time)+'">'+esc(entry.time.slice(0,10))+'</time></li>';
     }).join('');
     return '<div><b>'+esc(f.label)+'</b> · <span class="'+(conflict?'review-warn':'')+'">'+check.status+
-      (check.changed?' · 当前值已改':'')+'</span><ul>'+details+'</ul></div>';
+      (check.changed?' · 当前值已改':'')+'</span>'+(conflict && f.key==='price'?' · 请核对同一版本的实际结算价':'')+'<ul>'+details+'</ul></div>';
   }).join('');
   return '<details class="evidence small"><summary'+(conflicts?' class="review-warn"':'')+'>逐项核对'+
     (conflicts?' · '+conflicts+' 项资料冲突，请核实':'')+'</summary>'+lines+

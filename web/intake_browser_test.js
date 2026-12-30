@@ -15,13 +15,17 @@ async function test(page, file) {
     offers:{priceCurrency:'CNY',price:'2399.50'},additionalProperty:[{name:'电池容量',value:'5400',unitText:'mAh'}]};
   const html='<script type="application/ld+json">'+JSON.stringify(fixture)+'</script>'+
     '<img src="https://img.example.org/tracker"><script>window.stolen=true</script>';
-  let network='ok', requests=0, officialRequests=0;
+  let network='ok', requests=0, officialRequests=0, finishRequest;
   await page.route(/^https?:/,route=>{
     const url=route.request().url();
     const reply=body=>route.fulfill({body,headers:{'access-control-allow-origin':'*'}});
     if(url==='https://shop.example.org/product?private=token') return reply(html);
     if(url==='https://www.mi.com/prod/redmi-k70-ultra/specs'){
       officialRequests++;
+      if(network==='late') return new Promise(resolve=>{
+        finishRequest=()=>resolve(reply('<title>Redmi K70 至尊版</title><main>120W + 5500mAh</main>'));
+      });
+      if(network==='mixed') return reply('<title>Redmi K70 至尊版</title><main>电池 5000mAh 推荐产品 120W + 5500mAh</main>');
       if(network==='off') return route.abort();
       return reply('<title>Redmi K70 '+(network==='wrong'?'Pro':'至尊版')+'</title><main>120W + 5500mAh</main>');
     }
@@ -286,6 +290,108 @@ async function test(page, file) {
   await click('#acceptRows');
   assert.match(await page.innerText('#draftError'),/旧的官网参数/);
   await click('#clearRows');
+  // 同一型号的两个版本只查一次。只补空缺，原报价和冲突证据均保留。
+  const addPhone=async(value='红米 K70 至尊版 12+256 ¥2299')=>{
+    await fill('#pasteText',value);await click('#btnPasteGo');
+    await page.selectOption('#importMode','new');
+  };
+  const query=async mode=>{
+    network=mode;
+    await click('#autoOfficial');
+    await page.waitForFunction(()=>!document.querySelector('#acceptRows').disabled);
+  };
+  await addPhone('红米 K70 至尊版 12+256 ¥2299\n电池 5000mAh\n\n红米 K70 至尊版 16+512 ¥2599');
+  const start=officialRequests;
+  await query('ok');
+  assert.equal(officialRequests,start+1);
+  assert.match(await page.innerText('#autoStatus'),/在线复核通过 2 件/);
+  assert.equal(await val('[data-k=battery_mah]'),'5000');
+  assert.equal(await val('[data-k=charge_w]'),'120');
+  assert.equal(await page.locator('[data-k=battery_mah]').nth(1).inputValue(),'5500');
+  assert.equal(await page.locator('[data-k=storage_gb]').nth(1).inputValue(),'512');
+  assert.match(await page.locator('.checks').first().textContent(),/优先参考 · 官网在线复核/);
+  await fill('#draftBudget','3000');
+  await click('#acceptRows');
+  assert.match(await page.innerText('#draftError'),/官网参数的差异/);
+  await click('[data-resolve=keep]');
+  assert.equal(await count('[data-resolve]'),0);
+  await fill('[data-k=battery_mah]','5050');
+  await page.keyboard.press('Tab');
+  await click('[data-resolve=use]');
+  assert.equal(await val('[data-k=battery_mah]'),'5500');
+  assert.equal(await val('[data-k=price]'),'2299');
+  assert.match(await page.locator('.checks').first().textContent(),/资料冲突/);
+  await fill('[data-k=charge_w]','');
+  await page.selectOption('#importMode','append');
+  await page.selectOption('#importMode','new');
+  assert.equal(await val('[data-k=charge_w]'),'');
+  assert.equal(officialRequests,start+1);
+  await click('#clearRows');
+  assert.equal(await page.isChecked('#autoOfficial'),false);
+  await addPhone();
+  await query('off');
+  assert.equal(await count('[data-k=charge_w]'),0);
+  await click('#snapshotFill');
+  assert.equal(await val('[data-k=charge_w]'),'120');
+  assert.equal(await val('[data-k=price]'),'2299');
+  assert.match(await page.locator('.checks').textContent(),/优先参考 · 官网快照 2026-12-28/);
+  assert.doesNotMatch(await page.innerText('.official-panel'),/在线复核通过/);
+  network='mixed';
+  await click('[data-official=live]');
+  await page.getByText(/在线核对未通过，暂停补全/).waitFor();
+  await fill('#draftBudget','3000');await click('#acceptRows');
+  assert.match(await page.innerText('#draftError'),/官网复核未通过/);
+  await click('#clearRows');
+  await addPhone();
+  await query('mixed');
+  assert.match(await page.innerText('#autoStatus'),/未通过 1 件/);
+  assert.equal(await page.isVisible('#snapshotFill'),false);
+  assert.equal(await count('[data-official=local]'),0);
+  assert.equal(await count('[data-k=charge_w]'),0);
+  await click('#clearRows');
+  await addPhone();
+  network='late';
+  await click('#autoOfficial');
+  await page.waitForFunction(()=>document.querySelector('#acceptRows').disabled);
+  await fill('[data-k=price]','2288');
+  await fill('[data-k=name]','另一台手机');
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(()=>!document.querySelector('#acceptRows').disabled);
+  await finishRequest();
+  assert.equal(await val('[data-k=price]'),'2288');
+  assert.equal(await count('[data-k=charge_w]'),0);
+  await click('#clearRows');
+  await addPhone('红米 K70 至尊版 12+256 ¥2299\n电池 5000mAh 5500mAh');
+  await query('ok');
+  assert.equal(await val('[data-k=battery_mah]'),'');
+  await click('#clearRows');
+  await addPhone('红米 K70 至尊版 ¥2299');
+  await fill('[data-k=m1]','4');
+  await query('ok');
+  assert.equal(await val('[data-k=m1]'),'4');
+  assert.equal(await val('[data-k=price]'),'2299');
+  await click('#clearRows');
+  await addPhone();
+  network='late';
+  const delayedRequest=page.waitForRequest('https://www.mi.com/prod/redmi-k70-ultra/specs');
+  await click('#autoOfficial');await delayedRequest;
+  await click('#autoOfficial');
+  await finishRequest();
+  await page.waitForFunction(()=>!document.querySelector('#acceptRows').disabled);
+  assert.equal(await count('[data-k=charge_w]'),0);
+  await click('#clearRows');
+  const verifyRegions=await page.evaluate(()=>{
+    const record=OfficialSpecs.match('红米 K70 至尊版');
+    return ['<main>120W + 5500mAh</main><aside>5000mAh</aside>',
+      '<main>120W</main><aside>5500mAh</aside>', '<main>120W</main><main>5500mAh</main>',
+      '<main>120W<em hidden>5500mAh</em></main>', '<main><h1>Redmi K70 Pro</h1>120W + 5500mAh</main>',
+      '<main>120W<script>5500mAh</script><img src="https://tracker.example.org/"></main>'].map(html=>{
+      const t=document.createElement('template');
+      t.innerHTML='<title>Redmi K70 至尊版</title>'+html;
+      return OfficialSpecs.confirmPage(record,t.content);
+    });
+  });
+  assert.deepEqual(verifyRegions,[true,false,false,false,false,false]);
   await page.selectOption('#caseSel','gpu');
   const gpuRows=page.locator('#report table.score tr');
   const vram=async name=>gpuRows.filter({hasText:name}).locator('td').nth(2).innerText();
@@ -317,6 +423,6 @@ async function test(page, file) {
   try {
     const page=await browser.newPage({viewport:{width:1366,height:840}});
     await test(page,process.argv[2]?resolve(process.argv[2]):join(__dirname,'specpick.html'));
-    console.log('OK Chromium · 价格、查型号、网页、预览、来源、追加、撤销、单文件、移动端');
+    console.log('OK Chromium · 价格、查型号、官网复核与冲突处理、网页、预览、来源、追加、撤销、单文件、移动端');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

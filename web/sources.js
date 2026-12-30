@@ -1,8 +1,8 @@
 /* 资料入口。外部请求只在用户主动读取时发出，不携带表单、登录信息或来源页。 */
 (function(root, factory) {
-  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'));
-  else root.ProductSources=factory(ModelIndex, PasteParser);
-})(typeof self!=='undefined' ? self : this, function(index, parser) {
+  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'), require('./official.js'));
+  else root.ProductSources=factory(ModelIndex, PasteParser, OfficialSpecs);
+})(typeof self!=='undefined' ? self : this, function(index, parser, official) {
   'use strict';
   const normalize = name => name.normalize('NFKC').toLowerCase()
     .replace(/红米/g,'redmi').replace(/小米/g,'xiaomi').replace(/一加/g,'oneplus')
@@ -78,16 +78,24 @@
     } finally{clearTimeout(timer);}
   }
   async function verifyOfficial(name){
-    const record=OfficialSpecs.match(name);
+    const record=official.match(name);
     if(!record) throw Error('型号不明确');
     const temp=document.createElement('template');
     temp.innerHTML=await read(record.url,9000);
-    const dom=temp.content;
-    dom.querySelectorAll('script,style,noscript,template,nav,footer').forEach(el=>el.remove());
-    const title=dom.querySelector('title')?.textContent || dom.querySelector('h1')?.textContent;
-    const body=dom.textContent;
-    if(!title || !OfficialSpecs.confirm(record,title,body)) return null;
-    return OfficialSpecs.observation(record,true);
+    return official.confirmPage(record,temp.content)?official.observation(record,true):null;
+  }
+  // 自定义单位、重命名指标、价格、可选配置均不套用白名单的数值。
+  function fixedField(record,field){
+    return !!record && field.type==='number' && !field.unit &&
+      parser.fieldsFor([record]).some(f=>f.key===field.key && f.label===field.label);
+  }
+  function preferred(facts,field,name){
+    const record=official.match(name);
+    if(!fixedField(record,field)) return null;
+    const matches=facts.filter(f=>f.key===field.key && f.url===record.url &&
+      f.value===String(record.specs[field.key]));
+    return matches.find(f=>f.source==='官网在线复核') ||
+      matches.find(f=>f.source==='官网快照 '+record.checked) || null;
   }
   const plain = s => String(s ?? '').slice(0,2000).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   function deviceRow(json, model){
@@ -251,5 +259,5 @@
     const status=values.size>1?'资料冲突':sources.size>1?'多处一致':sources.size?'单一来源':entries.length?'手动录入':'无来源记录';
     return {entries,status,changed};
   }
-  return {verifyOfficial,identity,observe,cleanFacts,factsFor,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+  return {verifyOfficial,fixedField,preferred,identity,observe,cleanFacts,factsFor,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
 });

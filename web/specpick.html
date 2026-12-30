@@ -693,7 +693,7 @@ html{scroll-padding-top:80px}
 #draftRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));gap:12px;margin:14px 0;align-items:start}
 .draft-item{min-width:0;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .draft-item .name-price{display:grid;grid-template-columns:auto 1fr minmax(96px,26%);gap:8px;align-items:center}
-.draft-item input[type=checkbox]{accent-color:var(--accent);height:18px;width:18px;min-height:0}
+.draft-item input[type=checkbox],#autoOfficial{accent-color:var(--accent);height:18px;width:18px;min-height:0}
 .draft-item .spec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}
 .draft-item label{font-size:12px;color:var(--muted);display:block;overflow-wrap:anywhere}
 .draft-item input{font-size:14px;min-width:0;padding:7px 9px;min-height:36px}
@@ -873,7 +873,7 @@ html{scroll-padding-top:80px}
       <li><strong>能丢张截图让 AI 自动对比吗？</strong>能识别，但只识别「名称 + 参数 + 价格」：选「读截图」或按 <b>Ctrl+V</b>，再点「在本机识别」。也可在正式应用选择云端 AI 识图。模型不打分、不排序、不推荐，数字仍要你核对，结论由纯规则算。</li>
       <li><strong>不知道该比什么？</strong>在「对比主题」里写一句要买的东西（比如「27 寸显示器」），切到「需求与权重」，点「✦ AI 定比较项」。它会给你 3–6 个能算的比较项、各自的权重和比法，以及该卡死的条件；你可以整套用、只补缺的，或者换一套。它只给方法，不写型号和价格，也不替你选。</li>
       <li><strong>「让 AI 说说」会不会改结论？</strong>不会。谁赢、分数、价格都是规则算好的，AI 只把它们改写成一段人话，不允许换冠军或补事实。数字以报告为准；报告一重算，旧解释就收起。写完还能接着追问一句（「B 差在哪」「要是我更在意续航呢」），回答同样只许引用这份报告里的数字。要联网，本地文件和 GitHub Pages 那份没有这个按钮。</li>
-      <li><strong>填的东西会上传吗？</strong>手动表单默认保存在本机。本机识图不上传图片，普通版需下载识别组件。点击读取型号或链接会访问 jsDelivr、GitHub 或商品网站。使用云端 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
+      <li><strong>填的东西会上传吗？</strong>手动表单默认保存在本机。本机识图不上传图片，普通版需下载识别组件。点击读取型号或链接会访问 jsDelivr、GitHub 或商品网站。开启自动查官网或点击联网复核会访问对应型号的厂商页面，不会向厂商发送截图、原始标题和报价。使用云端 AI 功能（识图、起手、拆规则、解读）时，当次所需内容才会发送到云端；手机号登录信息与发送给模型的内容是两回事，登录不会把你的对比数据上传。</li>
       <li><strong>换手机怎么办？</strong>点「导出备份」存一个 .json，新设备点「导入备份」。</li>
       <li><strong>买完以后，能回头看当时判断准不准吗？</strong>能。顶部的「买后回访」记三条：会不会再买、每周真用几次、一句教训。攒几条会自动算出「重来还会买」的比例，并把基本没用的东西点出来；命令行版用 <code>python -m specpick review</code> 得到同一份复盘。</li>
       <li><strong>手机上报告在哪？</strong>生成报告后会自动跳转，点「返回编辑」回到清单。买后回访在顶部导航。</li>
@@ -990,6 +990,12 @@ html{scroll-padding-top:80px}
           </select>
           <label id="draftBudgetLabel">预算 ¥ <input id="draftBudget" inputmode="decimal" placeholder="填写实际预算"></label>
         </div>
+        <div class="capture-line">
+          <label><input type="checkbox" id="autoOfficial" autocomplete="off"> 自动查官网并补齐缺项</label>
+          <button type="button" id="snapshotFill" class="mini" hidden>用带日期的官网快照补缺</button>
+        </div>
+        <div class="small">仅本次核对。厂商可看到访问的型号页，不发送原图、标题、价格或预算。只补固定规格，售价和可选配置请自行核对。</div>
+        <div id="autoStatus" class="small" role="status"></div>
         <div id="draftRows"></div>
         <div class="capture-line"><button class="primary" id="acceptRows">确认加入</button>
           <button class="mini" id="clearRows">清除预览</button><span class="small" id="modeHint"></span></div>
@@ -2204,27 +2210,27 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
   else root.OfficialSpecs=factory();
 })(typeof self!=='undefined'?self:this,function(){
   'use strict';
-  const date='2026-12-28';
   const catalog=[];
-  function add(name,match,url,specs,heading,checks){
-    catalog.push({name,match,url,specs,heading,checks});
+  function add(name,match,url,specs,heading,checked='2026-12-28'){
+    catalog.push({name,match,url,specs,heading,checked});
   }
   for(const [suffix,path,capacity] of [['','redmi-k70',5000],['Pro','redmi-k70-pro',5000],['至尊版','prod/redmi-k70-ultra',5500]]){
     const version=suffix==='至尊版'?'(?:至尊版|ultra)':suffix.toLowerCase();
     add(('Redmi K70 '+suffix).trim(),new RegExp('^(?:xiaomi)?redmik70'+version+'$'),
       'https://www.mi.com/'+path+'/specs',{battery_mah:capacity,charge_w:120},
-      new RegExp('^redmik70'+version+'(?:$|[-_|])'),
-      [new RegExp('(?:^|[^0-9.])120w(?:\\+|有线快充)'),new RegExp('(?:^|[^0-9.])'+capacity+'mah')]);
+      new RegExp('^redmik70'+version+'(?:$|[-_|](?:技术规格|规格|参数|小米|redmi官网))'));
   }
-  add('iPhone 16',/^(?:apple)?iphone16$/,'https://www.apple.com.cn/iphone-16/specs/',
-    {weight_g:170,screen_inch:6.1},/^iphone16-技术规格/,[/重量[:：]170克/,/(?:^|[^0-9.])6\.1英寸\(对角线\)/]);
+  for(const [model,id,weight,screen] of [['15',111831,171,6.1],['15 Pro',111829,187,6.1],['16',121029,170,6.1],['16 Pro',121031,199,6.3]]){
+    const key='iphone'+model.replace(' ','').toLowerCase();
+    add('iPhone '+model,new RegExp('^(?:apple)?'+key+'$'),'https://support.apple.com/zh-cn/'+id,
+      {weight_g:weight,screen_inch:screen},new RegExp('^'+key+'-技术规格(?:$|-官方apple支持)'),'2026-12-30');
+  }
   for(const [size,screen,kg,id] of [[13,13.6,1.24,122209],[15,15.3,1.51,122210]]){
     const inch='(?:'+size+'|'+String(screen).replace('.','\\.')+')(?:英寸|寸|inch)?';
     add('MacBook Air '+size+' 英寸 M4（2025）',
-      new RegExp('^(?:apple)?macbookair(?:'+inch+'m4|m4'+inch+')(?:2025年?)?$'),
+      new RegExp('^(?:apple)?macbookair(?:'+inch+'m4|m4'+inch+')(?:2025年?|\\(2025年?\\))?$'),
       'https://support.apple.com/zh-cn/'+id,{weight_g:Math.round(kg*1000),screen_inch:screen},
-      new RegExp('^macbookair\\('+size+'英寸,m4,2025年\\)'),
-      [new RegExp('重量[:：]'+String(kg).replace('.','\\.')+'千克'),new RegExp('(?:^|[^0-9.])'+String(screen).replace('.','\\.')+'英寸\\(对角线\\)')]);
+      new RegExp('^macbookair\\('+size+'英寸,m4,2025年\\)(?:$|-技术规格)'));
   }
   for(const [series,sku,gb,mm] of [['WINDFORCE','WF2OC',16,208],['WINDFORCE','WF2OC',8,208],['GAMING','GAMING-OC',16,281]]){
     const code='GV-N506T'+sku+'-'+gb+'GD';
@@ -2232,37 +2238,67 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
     add('技嘉 '+code,new RegExp('^(?:技嘉)?(?:gigabyte)?(?:'+code.toLowerCase()+'|'+full+')$'),
       'https://www.gigabyte.com/'+(sku==='WF2OC'&&gb===16?'eu/':'')+'Graphics-Card/'+code+'/sp',
       {vram_gb:gb,card_length_mm:mm},
-      new RegExp('^geforcertx(?:tm)?5060ti'+series.toLowerCase()+'oc'+gb+'g(?:graphicscard|$)'),
-      [new RegExp('memorysize'+gb+'gb'),new RegExp('cardsizel='+mm+'w=')]);
+      new RegExp('^geforcertx(?:tm)?5060ti'+series.toLowerCase()+'oc'+gb+'g(?:graphicscard|$)'));
   }
   function match(name){
-    const key=String(name).normalize('NFKC').toLowerCase().trim()
-      .replace(/^【(?:京东自营|官方正品|官方标配)】/,'')
-      .replace(/(?:\s+|\()(?:\d{1,2}\s*(?:gb?)?\s*\+\s*)?(?:64|128|256|512|1024|2048|[12]tb)\s*(?:gb?)?\)?$/,'')
-      .replace(/苹果/g,'apple').replace(/小米/g,'xiaomi').replace(/红米/g,'redmi')
+    const input=String(name).normalize('NFKC').toLowerCase().trim().replace(/^【(?:京东自营|官方正品|官方标配)】\s*/,'');
+    const stripColor=s=>s.replace(/\s+(?:黑|白|蓝|绿|粉|银|金|紫|灰)色$/,'');
+    const base=stripColor(stripColor(input)
+      .replace(/(?:\s+|\()(?:\d{1,2}\s*(?:gb?)?\s*\+\s*)?(?:64|128|256|512|1024|2048|[12]tb)\s*(?:gb?)?\)?$/,''));
+    const key=base.replace(/苹果/g,'apple').replace(/小米/g,'xiaomi').replace(/红米/g,'redmi')
       .replace(/\s+/g,'').replace(/rtxtm/,'rtx');
-    return catalog.find(record=>record.match.test(key))||null;
+    return catalog.find(r=>r.match.test(key) && (!r.specs.vram_gb || base===input))||null;
   }
+  const clean=t=>String(t).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  // 必须找到每个字段，且同字段的所有读数一致，避免把另一款的数值拼进来。
+  const anchors={
+    battery_mah:/(\d+(?:\.\d+)?)mah/g,charge_w:/(\d+(?:\.\d+)?)w(?!h)/g,
+    weight_g:/重量:(\d+(?:\.\d+)?)(千克|克)/g,screen_inch:/(\d+(?:\.\d+)?)英寸\(对角线\)/g,
+    vram_gb:/memorysize:?(\d+(?:\.\d+)?)gb/g,card_length_mm:/cardsize:?l=(\d+(?:\.\d+)?)w=/g
+  };
   function confirm(record,heading,body){
-    const clean=t=>String(t).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
-    const title=clean(heading), text=clean(body);
-    return catalog.includes(record) && record.heading.test(title) && record.checks.every(re=>re.test(text));
+    const text=clean(body);
+    if(!catalog.includes(record) || !record.heading.test(clean(heading)) ||
+       /推荐商品|推荐产品|其他型号|相关推荐|othermodel|relatedproduct/.test(text)) return false;
+    return Object.entries(record.specs).every(([key,expected])=>{
+      const hits=[...text.matchAll(anchors[key])];
+      return hits.length>0 && hits.every(m=>Number(m[1])*(m[2]==='千克'?1000:1)===expected);
+    });
+  }
+  function confirmPage(record,dom){
+    dom.querySelectorAll('script,style,noscript,template,nav,footer,aside,svg,[hidden],[aria-hidden="true"],.recommendations,.related-products').forEach(el=>el.remove());
+    const titles=Array.from(dom.querySelectorAll('title,h1'),el=>el.textContent);
+    if(!titles.length || !titles.every(t=>record.heading.test(clean(t)))) return false;
+    const mains=dom.querySelectorAll('main,[role=main]');
+    if(mains.length>1) return false;
+    const scope=mains[0]||dom;
+    const blocks=scope.querySelectorAll('[data-specifications],#specs,.specifications');
+    if(blocks.length>1) return false;
+    const articles=scope.querySelectorAll('article');
+    if(articles.length>1) return false;
+    const body=blocks[0]||articles[0]||mains[0];
+    if(!body) return false;
+    // 不把相邻标签两边的数字拼成一个读数。
+    const walker=dom.ownerDocument.createTreeWalker(body,4);
+    const parts=[];
+    while(walker.nextNode()) parts.push(walker.currentNode.textContent);
+    return confirm(record,titles[0],parts.join(' ').replace(/(\d)\s+(?=\d)/g,'$1|'));
   }
   function observation(record,live=false){
+    const source=live?'官网在线复核':'官网快照 '+record.checked;
     return {name:record.name,price:null,specs:{...record.specs},raw:{},variants:[],
-      source:live?'官网在线复核':'官网快照 '+date,url:record.url,
-      evidence:record.name+' · '+(live?'官网在线复核':'官网快照 '+date)};
+      source,url:record.url,evidence:record.name+' · '+source};
   }
-  return {match,confirm,observation,date};
+  return {match,confirm,confirmPage,observation};
 });
 
 </script>
 <script>
 /* 资料入口。外部请求只在用户主动读取时发出，不携带表单、登录信息或来源页。 */
 (function(root, factory) {
-  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'));
-  else root.ProductSources=factory(ModelIndex, PasteParser);
-})(typeof self!=='undefined' ? self : this, function(index, parser) {
+  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'), require('./official.js'));
+  else root.ProductSources=factory(ModelIndex, PasteParser, OfficialSpecs);
+})(typeof self!=='undefined' ? self : this, function(index, parser, official) {
   'use strict';
   const normalize = name => name.normalize('NFKC').toLowerCase()
     .replace(/红米/g,'redmi').replace(/小米/g,'xiaomi').replace(/一加/g,'oneplus')
@@ -2338,16 +2374,24 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
     } finally{clearTimeout(timer);}
   }
   async function verifyOfficial(name){
-    const record=OfficialSpecs.match(name);
+    const record=official.match(name);
     if(!record) throw Error('型号不明确');
     const temp=document.createElement('template');
     temp.innerHTML=await read(record.url,9000);
-    const dom=temp.content;
-    dom.querySelectorAll('script,style,noscript,template,nav,footer').forEach(el=>el.remove());
-    const title=dom.querySelector('title')?.textContent || dom.querySelector('h1')?.textContent;
-    const body=dom.textContent;
-    if(!title || !OfficialSpecs.confirm(record,title,body)) return null;
-    return OfficialSpecs.observation(record,true);
+    return official.confirmPage(record,temp.content)?official.observation(record,true):null;
+  }
+  // 自定义单位、重命名指标、价格、可选配置均不套用白名单的数值。
+  function fixedField(record,field){
+    return !!record && field.type==='number' && !field.unit &&
+      parser.fieldsFor([record]).some(f=>f.key===field.key && f.label===field.label);
+  }
+  function preferred(facts,field,name){
+    const record=official.match(name);
+    if(!fixedField(record,field)) return null;
+    const matches=facts.filter(f=>f.key===field.key && f.url===record.url &&
+      f.value===String(record.specs[field.key]));
+    return matches.find(f=>f.source==='官网在线复核') ||
+      matches.find(f=>f.source==='官网快照 '+record.checked) || null;
   }
   const plain = s => String(s ?? '').slice(0,2000).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   function deviceRow(json, model){
@@ -2511,7 +2555,7 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
     const status=values.size>1?'资料冲突':sources.size>1?'多处一致':sources.size?'单一来源':entries.length?'手动录入':'无来源记录';
     return {entries,status,changed};
   }
-  return {verifyOfficial,identity,observe,cleanFacts,factsFor,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+  return {verifyOfficial,fixedField,preferred,identity,observe,cleanFacts,factsFor,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
 });
 
 </script>
@@ -2752,7 +2796,10 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     });
   }
   function autoFields(){
-    const list=PasteParser.fieldsFor(rows);
+    const list=PasteParser.fieldsFor([...rows,...rows.map(applied).filter(Boolean)]);
+    if(rows.some(r=>r.edits.new.m1) && !list.some(f=>f.key==='m1')){
+      list.push({key:'m1',label:'综合评分（1-5）',type:'number',min:1,max:5,weight:3,direction:'higher'});
+    }
     for(const f of extraFields){
       if(!list.some(g=>g.key===f.key)) list.push(f);
     }
@@ -2766,11 +2813,15 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     if(!record) return '<div class="small">暂无对应官网资料，请核对完整型号或厂商料号。</div>';
     const data=OfficialSpecs.observation(record);
     const values=PasteParser.fieldsFor([data]).map(f=>f.label+' '+data.specs[f.key]).join(' · ');
-    const label=row.invalidRecord===record?'在线核对未通过，暂停补全':row.liveRecord===record?'官网在线复核通过':'官网快照 '+OfficialSpecs.date;
+    if(row.officialUsed && row.officialUsed!==record) return '<div class="small review-warn">已有其他型号的官网参数，请恢复原型号或重新录入。</div>';
+    const label=row.invalidRecord===record?'在线核对未通过，暂停补全':row.liveRecord===record?'官网在线复核通过':
+      (row.unavailable===record?'无法在线读取 · ':'')+'官网快照 '+record.checked;
+    const filled=Object.keys(row.filled[selectedMode]).filter(k=>row.edits[selectedMode][k]===row.filled[selectedMode][k]);
     return '<div class="small"><a href="'+esc(record.url)+'" target="_blank" rel="noopener noreferrer">'+
       esc(record.name)+' ↗</a> · <span class="official-state">'+label+'</span><br>'+esc(values)+'</div>'+
+      (filled.length && row.officialUsed===record && row.invalidRecord!==record?'<div class="small">已补 '+filled.length+' 项固定规格</div>':'')+
       '<button type="button" class="mini" data-official="live">联网复核官网</button>'+
-      (row.officialUsed?'':'<button type="button" class="mini" data-official="local">核对并补缺项</button>')+
+      (row.invalidRecord===record || row.officialUsed?'':'<button type="button" class="mini" data-official="local">核对并补缺项</button>')+
       '<div role="status" class="small"></div>';
   }
   function evidenceFor(row){
@@ -2806,6 +2857,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     const state=current();
     fields=newMode()?autoFields():state.fields;
     if(newMode() && !fields.length) fields=[{key:'m1',label:'综合评分（1-5）',type:'number',min:1,max:5,weight:3,direction:'higher'}];
+    if(auto.checked) for(const r of rows) fillMissing(r);
     base=JSON.stringify([state.caseId,state.priceUnit,state.fields]);
     $('#draftBudgetLabel').hidden=!newMode();
     $('#modeHint').textContent=newMode()?'新建会替换当前对比，保留回访。缺价商品暂不参加推荐。':
@@ -2816,7 +2868,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       const match=fields.some(f=>PasteParser.project(r,f)!=null);
       const mismatch=!newMode() && !match && Object.keys(r.specs).length
         ? '当前比较项与识别到的规格不匹配。可改为新建对比，或按现有指标补填。' : '';
-      const shown={price:r.price};
+      const shown={price:r.price,name:r.name};
       const controls=fields.map(f=>{
         const value=r.edits[selectedMode][f.key] ?? PasteParser.project(r,f) ?? '';
         shown[f.key]=value;
@@ -2835,12 +2887,154 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
         (choose?'<div class="capture-line"><span class="small">按版本填写</span>'+versions+'<button class="mini" type="button" data-copy>再比一个版本</button></div>':'')+
         '<div class="spec-grid">'+controls+'</div><div class="small review-warn">'+esc([...r.warnings,mismatch].filter(Boolean).join(' · '))+'</div>'+
         '<div class="official-panel">'+officialPanel(r)+'</div>'+
+        '<div class="disputes review-warn small">'+disputeView(r)+'</div>'+
         '<div class="model-fill">'+lookupControl(model)+'</div>'+
         (r.supplement?'<div class="origin"><a href="'+esc(r.supplement)+'" target="_blank" rel="noopener noreferrer">查看补充规格来源 ↗</a></div>':'')+
         '<div class="checks">'+evidenceView(evidenceFor(r),shown,fields)+'</div>'+
         '<details><summary>查看原文与来源</summary><div class="origin">'+source+' · '+today()+'</div><pre>'+esc(r.evidence)+'</pre></details></div>';
     }).join('');
   }
+  function redraw(){
+    const active=document.activeElement;
+    const key=active?.dataset.k, cursor=active?.selectionStart;
+    const pos=all('.draft-item').indexOf(active?.closest('.draft-item'));
+    draw();
+    if(pos>=0 && key){
+      const replacement=[...all('.draft-item')[pos].querySelectorAll('[data-k]')].find(el=>el.dataset.k===key);
+      replacement?.focus({preventScroll:true});
+      if(replacement && cursor!=null) replacement.setSelectionRange(cursor,cursor);
+    }
+    lockLookup();
+  }
+
+  // 同一批共用一次查询。重新输入、关闭开关或清空时，过期结果不得写回表单。
+  const auto=$('#autoOfficial'), status=$('#autoStatus'), fallback=$('#snapshotFill');
+  let generation=0, pending=false;
+  const requests=new Map();
+  function lockLookup(){
+    $('#acceptRows').disabled=pending;
+    all('.draft-item [data-official],.draft-item [data-lookup]').forEach(b=>b.disabled=pending);
+  }
+  function cancelBatch(){
+    generation++;
+    pending=false;
+    requests.clear();
+    status.textContent='';
+    fallback.hidden=true;
+    lockLookup();
+  }
+  function applied(row){
+    const record=OfficialSpecs.match(row.name);
+    return record && row.autoRecord===record && row.invalidRecord!==record &&
+      (!row.officialUsed || row.officialUsed===record)?record:null;
+  }
+  function fillMissing(row){
+    const record=applied(row);
+    if(!record) return;
+    const edits=row.edits[selectedMode], facts=evidenceFor(row);
+    for(const f of fields){
+      const k=f.key;
+      if(!ProductSources.fixedField(record,f) || edits[k] || row.touched[selectedMode].has(k) ||
+        PasteParser.project(row,f)!=null || row.warnings.some(w=>w.includes(f.label) && w.includes('多种')) ||
+        ProductSources.summarize(facts,k,'').status==='资料冲突') continue;
+      edits[k]=row.filled[selectedMode][k]=String(record.specs[k]);
+      row.officialUsed=record;
+    }
+  }
+  function dispute(row){
+    const record=applied(row), edits=row.edits[selectedMode];
+    if(!record) return null;
+    const value=f=>edits[f.key]??PasteParser.project(row,f);
+    const diff=fields.filter(f=>ProductSources.fixedField(record,f) && value(f)!=null && value(f)!=='' &&
+      Number(value(f))!==record.specs[f.key]);
+    const signature=JSON.stringify([selectedMode,row.name,diff.map(f=>[f.key,value(f)])]);
+    return diff.length && signature!==row.kept?{record,diff,signature}:null;
+  }
+  function disputeView(row){
+    const issue=dispute(row);
+    if(!issue) return '';
+    const list=issue.diff.map(f=>f.label+' 当前 '+(row.edits[selectedMode][f.key]??PasteParser.project(row,f))+'，官网 '+issue.record.specs[f.key]);
+    return esc(list.join(' · '))+'<div class="capture-line">'+
+      '<button class="mini" type="button" data-resolve="use">采用以上官网值</button>'+
+      '<button class="mini" type="button" data-resolve="keep">已核对，保留当前值</button></div>';
+  }
+  async function verifyBatch(){
+    if(!auto.checked || !rows.length) return;
+    const ticket=++generation;
+    const matches=rows.map(r=>OfficialSpecs.match(r.name));
+    const unique=new Set(matches.filter(Boolean));
+    pending=unique.size>0;
+    lockLookup();
+    fallback.hidden=true;
+    status.textContent=pending?'正在核对 '+unique.size+' 个型号…':'未匹配到完整型号，请补充版本或厂商料号。';
+    if(!pending) return;
+    for(const record of unique){
+      if(!requests.has(record)) requests.set(record,ProductSources.verifyOfficial(record.name)
+        .then(data=>data?{time:new Date().toISOString()}:'invalid',()=>'unavailable'));
+    }
+    const results=new Map(await Promise.all([...unique].map(async r=>[r,await requests.get(r)])));
+    if(ticket!==generation) return;
+    collect();
+    let live=0, invalid=0, unavailable=0;
+    rows.forEach((row,i)=>{
+      const record=matches[i];
+      if(!record || record!==OfficialSpecs.match(row.name)) return;
+      const result=results.get(record);
+      row.unavailable=null;
+      if(result.time){
+        row.liveRecord=row.autoRecord=record;
+        row.liveTime=result.time;
+        row.invalidRecord=null;
+        live++;
+      }else if(result==='invalid' || row.invalidRecord===record){
+        row.invalidRecord=record;
+        row.liveRecord=row.autoRecord=null;
+        invalid++;
+      }else{
+        row.unavailable=record;
+        unavailable++;
+      }
+    });
+    pending=false;
+    status.textContent='在线复核通过 '+live+' 件 · 无法读取 '+unavailable+' 件 · 未通过 '+invalid+' 件 · 未匹配 '+(rows.length-live-unavailable-invalid)+' 件';
+    fallback.hidden=!unavailable;
+    redraw();
+  }
+  auto.onchange=()=>{
+    cancelBatch();
+    if(auto.checked){collect();verifyBatch();}
+  };
+  fallback.onclick=()=>{
+    collect();
+    for(const row of rows){
+      const record=OfficialSpecs.match(row.name);
+      if(record && row.unavailable===record && row.invalidRecord!==record) row.autoRecord=record;
+    }
+    fallback.hidden=true;
+    status.textContent+='。已按各行日期使用快照，仅补标准字段的空缺。';
+    redraw();
+  };
+  $('#draftRows').addEventListener('input',e=>{
+    const key=e.target.dataset.k;
+    if(!key) return;
+    const card=e.target.closest('.draft-item');
+    const row=rows[all('.draft-item').indexOf(card)];
+    if(!row) return;
+    if(key==='name'){
+      row.liveRecord=row.autoRecord=row.unavailable=null;
+      row.kept=null;
+      row.name=e.target.value.trim();
+      // 编辑时立即更新本地匹配，避免失焦后按钮移动，联网仍等编辑结束。
+      card.querySelector('.official-panel').innerHTML=officialPanel(row);
+      card.querySelector('.model-fill').innerHTML=lookupControl(!row.variants && !row.supplement && ProductSources.matchTitle(row.name));
+      card.querySelector('.disputes').replaceChildren();
+      card.querySelector('.checks').innerHTML=evidenceView(evidenceFor(row),{name:row.name,price:row.price,...row.edits[selectedMode]},fields);
+    }else{
+      row.touched[selectedMode].add(key);
+      delete row.filled[selectedMode][key];
+    }
+  });
+
   // 查询只发送索引中的公开型号路径。每次确认都重新核对表单，避免异步回包盖掉编辑。
   function compatible(variants,edits,specs){
     const ram=edits.ram_gb??specs.ram_gb, storage=edits.storage_gb??specs.storage_gb;
@@ -2865,6 +3059,8 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       if(action==='live'){
         data=await ProductSources.verifyOfficial(original);
         if(!button.isConnected || name()!==original) return;
+        requests.delete(model);
+        row.unavailable=null;
         if(!data){
           row.invalidRecord=model;row.liveRecord=null;
           panel.querySelector('.official-state').textContent='在线核对未通过，暂停补全';
@@ -2900,7 +3096,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       const targets=newMode()?PasteParser.fieldsFor([data]):fields;
       for(const field of targets){
         const k=field.key;
-        if(k==='ram_gb'||k==='storage_gb') continue;
+        if(k==='ram_gb'||k==='storage_gb' || (action && !ProductSources.fixedField(model,field))) continue;
         const value=PasteParser.project(data,field);
         if(value==null) continue;
         const before=edits[k]??PasteParser.project(row,field);
@@ -2909,7 +3105,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
           continue;
         }
         // 原行中已有的参数即使被手动清空，也不再从网络恢复。
-        if(PasteParser.project(row,field)!=null) continue;
+        if(PasteParser.project(row,field)!=null || row.touched[selectedMode].has(k)) continue;
         if(newMode()) additions[k]=value;
         writes[k]=String(value);
         lines.push(field.label+' '+value);
@@ -2951,47 +3147,62 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     review();
   }
   $('#draftRows').addEventListener('change',e=>{
-    if(e.target.dataset.k!=='name') return;
-    const card=e.target.closest('.draft-item');
-    const row=rows[all('.draft-item').indexOf(card)];
-    if(!row) return;
-    if(e.target.value.trim()!==row.name){
-      row.name=e.target.value.trim();
-      row.liveRecord=null;
-      card.querySelector('.official-panel').innerHTML=officialPanel(row);
-      card.querySelector('.model-fill').innerHTML=lookupControl(!row.variants && !row.supplement && ProductSources.matchTitle(row.name));
-    }
+    if(e.target.dataset.k==='name') verifyBatch();
   });
   function refreshChecks(){
     collect();
     all('.draft-item').forEach((card,i)=>{
       const r=rows[i], box=card.querySelector('.checks');
       const expanded=box.querySelector('details[open]');
-      box.innerHTML=evidenceView(evidenceFor(r),{price:r.price,...r.edits[selectedMode]},fields);
+      box.innerHTML=evidenceView(evidenceFor(r),{price:r.price,name:r.name,...r.edits[selectedMode]},fields);
+      card.querySelector('.disputes').innerHTML=disputeView(r);
       if(expanded && box.firstElementChild) box.firstElementChild.open=true;
     });
   }
   $('#draftRows').addEventListener('change',refreshChecks);
   $('#draftRows').onclick=e=>{
-    const b=e.target.closest('[data-variant],[data-copy],[data-lookup],[data-official]');
+    const b=e.target.closest('[data-variant],[data-copy],[data-lookup],[data-official],[data-resolve]');
     if(!b) return;
     const card=b.closest('.draft-item');
     const row=rows[all('.draft-item').indexOf(card)];
-    if(b.matches('[data-lookup],[data-official]')) return supplement(card,row,b);
+    if(b.matches('[data-lookup],[data-official]')){
+      if(pending) return;
+      if(auto.checked && b.dataset.official==='live'){
+        requests.delete(OfficialSpecs.match(row.name));
+        return verifyBatch();
+      }
+      return supplement(card,row,b);
+    }
+    if(b.dataset.resolve){
+      collect();
+      const issue=dispute(row);
+      if(!issue) return;
+      if(b.dataset.resolve==='keep') row.kept=issue.signature;
+      else{
+        for(const f of issue.diff) row.edits[selectedMode][f.key]=String(issue.record.specs[f.key]);
+        row.officialUsed=issue.record;
+      }
+      redraw();return;
+    }
     if(b.hasAttribute('data-copy')){
       if(rows.length>=20) return message('一次最多核对 20 件。');
       collect();
-      rows.push({...row,checked:true,price:'',edits:{new:Object.create(null),append:Object.create(null)}});
-      draw();note('请为新行选择版本，填写对应的到手价。');return;
+      rows.push({...row,checked:true,price:'',...emptyEdits()});
+      redraw();verifyBatch();note('请为新行选择版本，填写对应的到手价。');return;
     }
     const variant=row.variants[Number(b.dataset.variant)];
     card.querySelector('[data-k="ram_gb"]').value=variant.ram;
     card.querySelector('[data-k="storage_gb"]').value=variant.storage;
     refreshChecks();
   };
-  $('#importMode').onchange=()=>{collect();draw();};
+  function emptyEdits(){
+    return {edits:{new:Object.create(null),append:Object.create(null)},
+      touched:{new:new Set(),append:new Set()},filled:{new:Object.create(null),append:Object.create(null)}};
+  }
+  $('#importMode').onchange=()=>{collect();redraw();};
   function clear(){
     if(reading){stopReading=true;discardBatch=true;}
+    auto.checked=false;cancelBatch();
     rows=[];extraFields=[];$('#draftBudget').value='';draw();
   }
   $('#clearRows').onclick=()=>{ clear();note('已清除预览，当前对比没有变化。'); };
@@ -3009,24 +3220,18 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       if(rows.some(x=>x.origKey===key)) continue;
       const observations=(r.observations||[r]).map(x=>ProductSources.observe(x,source));
       rows.push({...r,observations,inputName:r.name,price:r.weakPrice?null:r.price,origKey:key,checked:!r.ocr,source:r.source||source,
-        edits:{new:Object.create(null),append:Object.create(null)}});
+        ...emptyEdits()});
     }
     if(rows.length===n) return note(n>=limit?'核对表已满，请先确认或清除。':'没有新增商品，请检查是否重复或缺少名称。',true);
     extraFields.push(...suggested);
-    const active=document.activeElement;
-    const key=active?.dataset.k, cursor=active?.selectionStart;
-    const pos=all('.draft-item').indexOf(active?.closest('.draft-item'));
-    draw();
-    if(pos>=0 && key){
-      const replacement=[...all('.draft-item')[pos].querySelectorAll('[data-k]')].find(el=>el.dataset.k===key);
-      replacement?.focus({preventScroll:true});
-      if(replacement && cursor!=null) replacement.setSelectionRange(cursor,cursor);
-    }
+    redraw();
+    verifyBatch();
     note('新增 '+(rows.length-n)+' 件待核对。'+(input.length>rows.length-n?'已跳过重复、无效或超出容量的条目。':''));
     if($('#draft').getBoundingClientRect().top>window.innerHeight-130) $('#draft').scrollIntoView({block:'start'});
   }
 
   $('#acceptRows').onclick=()=>{
+    if(pending) return;
     collect();
     const state=current();
     if(base!==JSON.stringify([state.caseId,state.priceUnit,state.fields])){
@@ -3043,6 +3248,9 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       fields.every(f=>String(a[f.key]??'')===String(b[f.key]??''));
     for(const r of rows.filter(row=>row.checked)){
       const price=readPrice(r.price);
+      if(r.officialUsed && r.officialUsed===r.invalidRecord)
+        return message('「'+r.name+'」的官网复核未通过，请重新核实或清除后录入。');
+      if(dispute(r)) return message('请先处理「'+r.name+'」与官网参数的差异。');
       if(r.officialUsed && OfficialSpecs.match(r.name)!==r.officialUsed)
         return message('商品型号已变更，不能沿用旧的官网参数，请恢复型号或重新录入。');
       if(r.matchedModel && ProductSources.matchTitle(r.name)!==r.matchedModel)
@@ -5065,14 +5273,16 @@ function evidenceView(facts,item,fields){
     if(!check.entries.length) return '';
     var conflict=check.status==='资料冲突';
     if(conflict) conflicts++;
-    var details=check.entries.map(function(entry){
+    var first=ProductSources.preferred(check.entries,f,item.name);
+    var entries=first?[first,...check.entries.filter(e=>e!==first)]:check.entries;
+    var details=entries.map(function(entry){
       var source=esc(entry.source);
       if(entry.url) source='<a href="'+esc(entry.url)+'" target="_blank" rel="noopener noreferrer">'+source+' ↗</a>';
-      return '<li>'+source+' · '+esc(entry.raw)+(entry.raw!==entry.value?' → '+esc(entry.value):'')+
+      return '<li>'+(entry===first?'<b>优先参考</b> · ':'')+source+' · '+esc(entry.raw)+(entry.raw!==entry.value?' → '+esc(entry.value):'')+
         ' · <time title="'+esc(entry.time)+'">'+esc(entry.time.slice(0,10))+'</time></li>';
     }).join('');
     return '<div><b>'+esc(f.label)+'</b> · <span class="'+(conflict?'review-warn':'')+'">'+check.status+
-      (check.changed?' · 当前值已改':'')+'</span><ul>'+details+'</ul></div>';
+      (check.changed?' · 当前值已改':'')+'</span>'+(conflict && f.key==='price'?' · 请核对同一版本的实际结算价':'')+'<ul>'+details+'</ul></div>';
   }).join('');
   return '<details class="evidence small"><summary'+(conflicts?' class="review-warn"':'')+'>逐项核对'+
     (conflicts?' · '+conflicts+' 项资料冲突，请核实':'')+'</summary>'+lines+

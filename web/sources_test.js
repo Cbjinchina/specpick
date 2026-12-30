@@ -116,7 +116,7 @@ eq(O.match('MacBook Air 15 英寸 M4 16+512').specs.weight_g,1510);
 eq(O.match('技嘉 GV-N506TWF2OC-16GD').specs.vram_gb,16);
 eq(O.match('技嘉 GeForce RTX 5060 Ti WINDFORCE OC 8GB').specs.vram_gb,8);
 eq(O.match('GV-N506TGAMING-OC-16GD').specs.card_length_mm,281);
-for(const name of ['Redmi K70E','Redmi K70 Ultra 海外版','苹果 iPhone 16 Pro','iPhone 16 Plus',
+for(const name of ['Redmi K70E','Redmi K70 Ultra 海外版','苹果 iPhone 16 Pro Max','iPhone 16 Plus','iPhone 15 Pro 保护壳','GV-N506TWF2OC-16GD 128GB',
   'MacBook Air M4','MacBook Air 13 M3','技嘉 RTX 5060 Ti 16G','GV-N506TWF2OC-16GD rev 2','红米 K70 手机壳']){
   eq(O.match(name),null);
 }
@@ -126,4 +126,36 @@ eq(O.confirm(k70,'Redmi K70 至尊版','120W + 15500mAh'),false);
 eq(O.confirm(k70,'Redmi K70 Pro','120W + 5500mAh'),false);
 eq(O.confirm(k70,'Redmi K70 至尊版','120W + 5000mAh'),false);
 eq(O.confirm(O.match('GV-N506TWF2OC-16GD'),'GeForce RTX™ 5060 Ti WINDFORCE OC 16G Graphics Card','Memory Size 16 GB Card Size L=208 W=120 H=40 mm'),true);
+eq(O.match('【京东自营】红米 K70 至尊版 12+256 黑色'),k70);
+eq(O.match('苹果 iPhone 16 Pro 256GB').specs,{weight_g:199,screen_inch:6.3});
+eq(O.match('iPhone 15 Pro 蓝色 512GB').specs.weight_g,187);
+eq(O.match('iPhone 15').url,'https://support.apple.com/zh-cn/111831');
+for(const title of ['红米 K70','红米 K70 至尊版','红米 K70 Pro','iPhone 15','iPhone 15 Pro','iPhone 16','iPhone 16 Pro',
+  'MacBook Air 13 M4','MacBook Air 15 M4','GV-N506TWF2OC-16GD','GV-N506TWF2OC-8GD','GV-N506TGAMING-OC-16GD']){
+  const record=O.match(title);
+  eq(O.match(record.name),record);
+}
+for(const text of ['5000mAh + 120W + 5500mAh','120W + 5500mAh 90W','5000mAh 推荐产品 120W + 5500mAh',
+  '120Wh + 5500mAh','120W + 5500mAh 其他型号','仅 120W']){
+  eq(O.confirm(k70,'Redmi K70 至尊版',text),false);
+}
+eq(O.confirm(O.match('GV-N506TWF2OC-16GD'),'GeForce RTX™ 5060 Ti WINDFORCE OC 16G Graphics Card',
+  'Memory Size 8 GB Card Size L=208 W=120 mm Memory Size 16 GB'),false);
+const pro=O.match('iPhone 16 Pro');
+const body='重量：199 克，6.3 英寸 (对角线) OLED 全面屏';
+eq(O.confirm(pro,'iPhone 16 Pro - 技术规格',body),true);
+eq(O.confirm(pro,'iPhone 16 - 技术规格',body),false);
+eq(O.confirm(pro,'iPhone 16 Pro - 技术规格',body+' 重量:170 克'),false);
+const battery=P.fieldsFor([k70]).find(f=>f.key==='battery_mah');
+const [snap,live]=[false,true].map(online=>S.factsFor([O.observation(k70,online)],[battery])[0]);
+const other={...live,url:'https://example.org/'};
+eq(S.preferred([other,snap,live],battery,k70.name),live);
+eq(S.preferred([other,snap],battery,k70.name),snap);
+for(const f of [other,{...live,value:'5000'},{...live,source:'商家'}, {...snap,source:'官网快照 2000-01-01'}]){
+  eq(S.preferred([f],battery,k70.name),null);
+}
+for(const field of [{...battery,label:'续航'}, {...battery,unit:'Ah'}, {...battery,type:'text'}, {key:'price',type:'number'}]){
+  eq(S.preferred([live],field,k70.name),null);
+}
+eq(S.preferred([live],battery,'红米 K70 Pro'),null);
 console.log('OK · '+n+' 项资料提取与来源检查');
