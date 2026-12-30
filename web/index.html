@@ -3036,10 +3036,12 @@ $('#formCard').addEventListener('click', function(e){
       renderForm();
       $('.i-price[data-i="'+b.dataset.i+'"]').focus();
     }else{
-      var issue=Specpick.quoteIssue(it);
+      var identity=String(it._quote).startsWith('显卡身份待核实');
+      var issue=Specpick.quoteIssue(it) || (identity && PasteParser.boardConflict(it.name));
       if(issue) return toast(issue);
       if(!it.name.trim() || !(it.price>0)) return toast('请填写商品版本和实际到手价');
       if(it._quote==='gpu-example' && ![8,16].includes(Specpick.toNum(it.vram_gb))) return toast('请先选择 8 GB 或 16 GB');
+      if(identity && !confirm('已对照原图核实品牌、型号、显存和到手价？\n'+it.name+'\n如有误，请取消并修改商品信息。')) return;
       it._quoteKey=Specpick.quoteKey(it,state.fields,state.priceUnit);
     }
     run(true);

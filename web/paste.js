@@ -20,6 +20,16 @@
   }
 
   const boardBrand=/七彩虹|技嘉|华硕|微星|万丽|影驰|索泰|电竞叛客|铭瑄|铭鑫|映众|耕升|盈通|蓝宝石|迪兰|撼讯|Colorful|Gigabyte|Zotac|Sapphire/i;
+  const boardBrands=[/七彩虹|Colorful/i,/技嘉|Gigabyte/i,/华硕|ASUS/i,/微星|MSI/i,
+      /万丽|Manli/i,/影驰|Galax/i,/索泰|Zotac/i,/电竞叛客|AXGaming/i,/铭瑄|Maxsun/i,
+      /铭鑫/,/映众|Inno3D/i,/耕升|Gainward/i,/盈通|Yeston/i,/蓝宝石|Sapphire/i,/迪兰/,/撼讯|PowerColor/i];
+  // 只核对独立显卡标题。同一厂商的中英文并列不算冲突。
+  function boardConflict(name){
+    if(boardBrands.filter(re=>re.test(name)).length>1) return '标题含多个显卡品牌，请只保留实际购买的品牌';
+    const chips=new Set(Array.from(name.matchAll(/(?:RTX|GTX|RX)\s*\d{4}(?:\s*Ti)?(?:\s*Super|\s*XTX?\b)?/gi),
+      m=>m[0].toUpperCase().replace(/\s/g,'')));
+    return chips.size>1?'标题含多个显卡型号，请只保留实际购买的型号':'';
+  }
   const tidy = v => String(v ?? '').normalize('NFKC').replace(/[ \t]+/g,' ').trim();
   function extract(text) {
     const s = tidy(text);
@@ -328,8 +338,14 @@
     const safe=plausible(name) && !/[¥@]/.test(name);
     const data=extract(safe?name:'');
     const source='本机截图 '+number+' · 第 '+index+' 件';
-    if(safe && data.specs.vram_gb && !boardBrand.test(name) && !/笔记本|主机|整机|游戏本/i.test(name))
-      data.warnings.push('显卡品牌未核实，请对照原图确认型号');
+    if(safe && data.specs.vram_gb && !/笔记本|主机|整机|游戏本|laptop|notebook/i.test(name)){
+      const issue=boardConflict(name) || (!boardBrands.some(re=>re.test(name))
+        ?'显卡品牌未核实，请对照原图确认型号':'');
+      if(issue){
+        data.warnings.push(issue);
+        data.quoteNote='显卡身份待核实 · '+issue+' · '+name;
+      }
+    }
     if(safe && original!==name) data.warnings.push('标题含疑似错字，已尝试纠正，请对照原图核实');
     if(!safe) data.warnings.push('名称未读清，请对照小图填写');
     if(!price) data.warnings.push('未读到唯一标价，请核对到手价');
@@ -364,5 +380,5 @@
         warnings:['已合并图 '+ids+' 的同名同容量商品，请确认版本和店铺',...primary.warnings]}];
     });
   }
-  return {cardQuote,cardRow,titleRetry,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
+  return {boardConflict,cardQuote,cardRow,titleRetry,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });

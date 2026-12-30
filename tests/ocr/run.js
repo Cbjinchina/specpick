@@ -25,7 +25,7 @@ async function capture(page,rect,mode) {
     if(!result.cards) throw Error('未能按商品卡分栏，不能按原图位置计分');
     return {detected:result.count,rows:result.cards.map(({text,retryTitle,priceReads},i)=>{
       const row=PasteParser.cardRow(text,1,i+1,retryTitle,priceReads);
-      const blocked=!!(row.ambiguousPrice || Specpick.quoteIssue({name:row.name}) ||
+      const blocked=!!(row.quoteNote || row.ambiguousPrice || Specpick.quoteIssue({name:row.name}) ||
         row.warnings.some(w=>w.includes('多个显存版本')));
       return {name:row.name,price:row.price,gb:row.specs.vram_gb??null,
         blocked,official:OfficialSpecs.match(row.name)?.name??null};
