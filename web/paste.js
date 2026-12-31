@@ -291,7 +291,8 @@
           conflict || condition || (broken?'标价有残缺，请核实完整金额':'') || (card.ambiguous || values.size>1?'报价不唯一，请核实实际总价':'');
         holdQuote(row,reason || (rank===0?'纯数字不能确认是价格，请核实金额':''));
         if(!row.quoteNote && rank===2) row.quoteNote='请核实实际到手价';
-      }else if(condition && !row.quoteNote) row.quoteNote=condition;
+      }else if(broken) holdQuote(row,'标价有残缺，请核实完整金额');
+      else if(condition && !row.quoteNote) row.quoteNote=condition;
       row.guessed={};
       fields.forEach(f=>{const n=project(row,f); if(n!=null) row.guessed[f.key]=n;});
       const k=JSON.stringify([row.name.replace(/\s/g,''),row.price,row.specs,ocr?row.evidence:'']);
@@ -303,7 +304,7 @@
       if(!line){ if(ocr || card?.offers.length) finish(); lead=null; priceFirst=false; prefix=[]; continue; }
       // 条件词、起价和首付等可能只占一行，不要当成商品名或作为噪声丢弃。
       const label=!!saleReason(line) && !plausible(line) && (ocr ||
-        /^(?:券|领券|用券|优惠|会员|专享|学生|新人|首单|国补|补贴|以旧换新|换新|满|立减|返现|折后|拼团|限时|预估|预计|参考|低至|最低|预售|活动|到手|起|月付|每月|月供|每期|首付|尾款|[定订]金|分期|预付|运费|原价|划线|建议|预约|暂无|暂未|¥|\d)/.test(line));
+        /^(?:需|享|限|含|旧机|已减|券|领券|用券|优惠|会员|专享|学生|新人|首单|国补|补贴|以旧换新|换新|满|立减|返现|折后|拼团|限时|预估|预计|参考|低至|最低|预售|活动|到手|起|月付|每月|月供|每期|首付|尾款|[定订]金|分期|预付|运费|原价|划线|建议|预约|暂无|暂未|¥|\d)/.test(line));
       const p=prices(line);
       if(label && !card && !p.list.length){ prefix.push(line); continue; }
       if(!label && /^(?:\d+期免息|综合|销量|已售|月销|京东$|淘宝$|天猫$|拼多多$|搜索$|筛选$|首页$|购物车|包邮|分期|领券立减|加入购物车|立即购买|满\d|[\d.+万]+人(?:付款|购买|已购))|(?:旗舰店|专卖店|专营店)$/.test(line)){noiseLines++;continue;}

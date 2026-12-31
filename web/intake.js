@@ -684,8 +684,17 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     read(async()=>ProductSources.fromPage(await file.text()),'文件里没有可读的商品资料，请改用粘贴商品文字。');
   };
 
+  // 切到“粘贴文字”后原样重读，应沿用分栏、重读证据及图号，不能将其当成手填的新报价。
+  // 只在原文仍可见时保留文字记录，不保留图片缩略图或用户填入的核价链接。
+  let lastScan=null;
+  $('#pasteText').addEventListener('input',()=>{lastScan=null;});
   function paste(source='本机粘贴'){
     const txt=$('#pasteText').value.trim();
+    if(lastScan && lastScan.text===txt && lastScan.rows.length){
+      stage(lastScan.rows,'本机截图识别',[],60);
+      return;
+    }
+    lastScan=null;
     if(!txt || txt.length>30000 || txt.split(/\r?\n/).some(l=>l.length>2000)) return note('请粘贴商品文字，每行不超过 2000 字，每次不超过 3 万字。',true);
     if(/^https?:\/\/\S+$/i.test(txt)){
       panel('page');$('#productLink').value=txt;note('请核对地址，点击「读取商品页」才会访问。');return;
@@ -695,7 +704,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     stage(result.rows,source);
   }
   $('#btnPasteGo').onclick=()=>paste();
-  $('#btnPasteClear').onclick=()=>{$('#pasteText').value='';note('');};
+  $('#btnPasteClear').onclick=()=>{lastScan=null;$('#pasteText').value='';note('');};
   $('#btnPasteSample').onclick=()=>{
     $('#pasteText').value='示例手机 轻享版 12+256\n重量 186g 120Hz 5000mAh 67W 快充\n到手价 ¥2,199\n\n示例手机 长续航版 16+512\n重量 211g 144Hz 6200mAh 90W 快充\n到手价 ¥2,599';
     paste('虚构示例');
@@ -748,7 +757,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     if(!shots.length || reading) return;
     reading=true;stopReading=false;discardBatch=false;preview(0);
     $('#shotLayout').disabled=true;$('#stopShot').hidden=false;
-    const scans=[],failed=[],raw=[];
+    const scans=[],failed=[],raw=[],replay=[];
     let added=0,remaining=Math.max(0,60-rows.length);
     let skipped=0;
     const start=Date.now();
@@ -770,6 +779,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
               raw.push(text);
               return {...PasteParser.cardRow(text,number,start+j+1,retryTitle,priceReads),preview};
             });
+            replay.push(...parsed.map(({preview,...row})=>row));
             stage(parsed,'本机截图识别',[],60);
             added+=rows.length-before;
             remaining-=cards.length;
@@ -786,7 +796,10 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       }
       if(discardBatch){result.textContent='已停止后续识别。';return;}
       const parsed=PasteParser.scanRows(scans,true).map(r=>({...r,ocr:true}));
-      if(raw.length) $('#pasteText').value=raw.join('\n\n');
+      if(raw.length){
+        $('#pasteText').value=raw.join('\n\n');
+        lastScan={text:$('#pasteText').value.trim(),rows:replay.concat(parsed)};
+      }
       const before=rows.length;
       if(parsed.length) stage(parsed,'本机截图识别',[],60);
       added+=rows.length-before;
