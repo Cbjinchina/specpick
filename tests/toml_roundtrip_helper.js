@@ -10,6 +10,8 @@ const path = require('path');
 const rootDir = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(rootDir, 'web', 'index.html'), 'utf8');
 const Specpick = require(path.join(rootDir, 'web', 'engine.js'));
+const PasteParser = require(path.join(rootDir, 'web', 'paste.js'));
+const ProductSources = require(path.join(rootDir, 'web', 'sources.js'));
 
 function grabBalanced(startIdx) {
   const open = html[startIdx];
@@ -43,7 +45,7 @@ function grabVar(name) {
 }
 
 function makeApi() {
-  const sandbox = new Function('Specpick', '$', 'window', `
+  const sandbox = new Function('Specpick', 'PasteParser', 'ProductSources', '$', 'window', `
     var state = null;
     var PRICE_UNITS = ${grabVar('PRICE_UNITS')};
     var CASES = ${grabVar('CASES')};
@@ -63,6 +65,8 @@ function makeApi() {
     ${grabFunc('rankList')}
     ${grabFunc('normalize')}
     ${grabFunc('blank')}
+    ${grabFunc('quoteIssue')}
+    ${grabFunc('quotePending')}
     ${grabFunc('buildCase')}
     ${grabFunc('tStr')}
     ${grabFunc('tVal')}
@@ -80,7 +84,7 @@ function makeApi() {
       getState: function(){ return state; },
       setState: function(s){ state = s; }
     };
-  `)(Specpick, function () { return null; }, { innerWidth: 1200 });
+  `)(Specpick, PasteParser, ProductSources, function () { return null; }, { innerWidth: 1200 });
   return sandbox;
 }
 

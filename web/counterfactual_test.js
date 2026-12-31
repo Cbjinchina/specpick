@@ -174,7 +174,7 @@ function grabFunc(name) {
   }
   throw new Error('函数括号不配对：' + name);
 }
-const uiApi = new Function('Specpick', 'priceUnit', `
+const uiApi = new Function('Specpick', 'PasteParser', 'ProductSources', 'priceUnit', `
   var state = null;
   function parseRanks(v){
     var arr = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[,，>＞→\\/|]+/);
@@ -183,6 +183,8 @@ const uiApi = new Function('Specpick', 'priceUnit', `
   function rankList(f){ var r = f.ranks; if(!r || !r.length) r = ['低','中','高']; return r; }
   ${grabFunc('readPrice')}
   ${grabFunc('normalize')}
+  ${grabFunc('quoteIssue')}
+  ${grabFunc('quotePending')}
   ${grabFunc('buildCase')}
   ${grabFunc('blank')}
   ${grabFunc('tStr')}
@@ -191,7 +193,13 @@ const uiApi = new Function('Specpick', 'priceUnit', `
   ${grabFunc('toToml')}
   return { normalize: normalize, buildCase: buildCase, blank: blank, toToml: toToml,
     setState: function (s) { state = s; } };
-`)(Specpick, function () { return { k: 1 }; });
+`)(Specpick, require('./paste.js'), require('./sources.js'), function () { return { k: 1 }; });
+
+const mixedQuote = uiApi.blank();
+mixedQuote.items = [{id:'A', name:'AirPods 4 标准版/降噪版', price:899, _origin:{label:'本机截图 1',ocr:true}}];
+uiApi.setState(uiApi.normalize(mixedQuote));
+check('截图版本冲突时保留待核价标记', uiApi.buildCase().items[0].quote_pending === true &&
+  uiApi.toToml().items.includes('quote_pending = true'));
 
 const choicesState = {title:'试算',budget:100,priceWeight:0,priceUnit:'cny',hard:[],
   fields:[{key:'vram_gb',type:'number',direction:'higher',weight:3,label:'显存 GB',values:[8,16]}],
