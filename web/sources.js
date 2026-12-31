@@ -54,6 +54,8 @@
   function citation(value){
     const u=publicUrl(value);
     if(!u) return '';
+    // 七彩虹产品 ID 在查询串中。仅保留逐字匹配目录的公开固定链接。
+    if(official.isCatalogUrl(u.href)) return u.href;
     u.search='';
     return u.href;
   }
@@ -89,10 +91,25 @@
     return !!record && field.type==='number' && !field.unit &&
       parser.fieldsFor([record]).some(f=>f.key===field.key && f.label===field.label);
   }
+  function partConflict(item,fields){
+    const record=official.match(item.name);
+    if(!record?.specs.vram_gb) return '';
+    const conflict=fields.some(f=>parser.metric(f)==='vram_gb' && String(item[f.key]??'').trim() &&
+      Number(String(item[f.key]).replace(/\s*GB?$/i,''))!==record.specs.vram_gb);
+    return conflict?'厂商料号对应 '+record.specs.vram_gb+' GB 显存，请核对料号与显存':'';
+  }
+  // 信任只沿内置查询产生的对象传递。导入的 JSON 即使伪造同一来源、数值和 URL 也没有复核资格。
+  const origins=new WeakMap();
+  function inherit(row,copy){
+    const proof=official.origin(row)||origins.get(row);
+    if(proof) origins.set(copy,proof);
+    return copy;
+  }
   function preferred(facts,field,name){
     const record=official.match(name);
     if(!fixedField(record,field)) return null;
-    const matches=facts.filter(f=>f.key===field.key && f.url===record.url &&
+    const matches=facts.filter(f=>origins.get(f)?.record===record && origins.get(f).source===f.source &&
+      f.key===field.key && f.url===record.url &&
       f.value===String(record.specs[field.key]));
     return matches.find(f=>f.source==='官网在线复核') ||
       matches.find(f=>f.source==='官网快照 '+record.checked) || null;
@@ -224,28 +241,34 @@
       return JSON.stringify(['gpu',title.replace(/(\d+)gb\b/g,'$1g'),s.vram_gb]);
     return null;
   }
-  function observe(r,source){
-    return {name:r.name,price:r.weakPrice?null:r.price,specs:{...r.specs},raw:r.raw||{},values:r.values,
-      source:r.source||source,url:citation(r.url),time:new Date().toISOString()};
+  function observe(r,source,time=new Date().toISOString()){
+    return inherit(r,{name:r.name,price:r.weakPrice?null:r.price,specs:{...r.specs},raw:r.raw||{},values:r.values,
+      source:r.source||source,url:citation(r.url),time});
   }
   function cleanFacts(facts){
     if(!Array.isArray(facts)) return [];
     return facts.slice(0,400).filter(f=>f && typeof f.key==='string' && typeof f.value==='string')
-      .map(f=>({key:f.key.slice(0,100),value:f.value.slice(0,160),raw:String(f.raw??f.value).slice(0,160),
-        source:String(f.source||'未标注').slice(0,80),time:String(f.time||'').slice(0,24),url:citation(f.url)}));
+      .map(f=>{
+        let source=String(f.source||'未标注');
+        if(/^官网/.test(source) && !origins.has(f)) source='保存记录（未复核）· '+source;
+        return inherit(f,{key:f.key.slice(0,100),value:f.value.slice(0,160),raw:String(f.raw??f.value).slice(0,160),
+          source:source.slice(0,80),time:String(f.time||'').slice(0,24),url:citation(f.url)});
+      });
   }
   function factsFor(observations,fields){
     const facts=[], seen=new Set();
     for(const obs of observations){
+      const origin=origins.get(obs)||official.origin(obs);
       for(const field of [{key:'price'},...fields]){
+        if(origin && !fixedField(origin.record,field)) continue;
         const key=field.key;
         const v=key==='price'?obs.price:parser.project(obs,field);
         if(v==null || v==='') continue;
         const raw=obs.raw?.[key==='price'?key:parser.metric(field)]??v;
-        const id=JSON.stringify([key,v,obs.source,obs.url,raw]);
+        const id=JSON.stringify([key,v,obs.source,obs.url,raw,!!origin]);
         if(seen.has(id)) continue;
         seen.add(id);
-        facts.push({key,value:String(v),raw:String(raw),source:obs.source,time:obs.time,url:obs.url});
+        facts.push(inherit(obs,{key,value:String(v),raw:String(raw),source:obs.source,time:obs.time,url:obs.url}));
       }
     }
     return cleanFacts(facts);
@@ -268,5 +291,5 @@
     const status=values.size>1?'资料冲突':sources.size>1?'多处一致':sources.size?'单一来源':entries.length?'手动录入':'无来源记录';
     return {entries,status,changed};
   }
-  return {verifyOfficial,fixedField,preferred,identity,observe,cleanFacts,factsFor,quoteFact,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+  return {verifyOfficial,fixedField,partConflict,preferred,identity,observe,cleanFacts,factsFor,quoteFact,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
 });

@@ -679,7 +679,10 @@ html{scroll-padding-top:80px}
 .quick-models button{font-size:12px;color:var(--accent);min-height:26px;border-radius:7px;background:var(--accent-bg);padding:4px 10px}
 .quick-models span{margin-left:auto}
 .quick-models button:hover,.desk-btn:hover{filter:brightness(.94)}
-#matches{display:flex;flex-wrap:wrap;gap:8px}
+#matches,#officialMatches{display:flex;flex-wrap:wrap;gap:8px}
+#officialMatches:not(:empty){margin-top:12px;max-height:320px;overflow:auto;padding:3px}
+#officialMatches button{max-width:100%;min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#officialMatches .small{flex-basis:100%}
 #matches:not(:empty),#pasteNote:not(:empty),#draftError:not(:empty){margin-top:12px}
 #pasteNote,#draftError{font-size:13px;overflow-wrap:anywhere;color:var(--accent)}
 .official-panel{padding:9px 0;overflow-wrap:anywhere}
@@ -957,12 +960,14 @@ html{scroll-padding-top:80px}
       </div>
       <div id="modelPanel">
         <form class="capture-line" id="searchForm">
-          <input id="modelQuery" aria-label="搜索手机型号" type="search" maxlength="100" placeholder="输入型号，如 红米 K70 至尊版" autocomplete="off">
+          <input id="modelQuery" aria-label="搜索型号或厂商料号" type="search" maxlength="100" placeholder="手机、笔记本型号或显卡料号" autocomplete="off">
           <button class="primary" type="submit">查找型号</button>
         </form>
         <div class="quick-models">试试 <button data-q="红米 K70">红米 K70</button>
-          <button data-q="iPhone 16">iPhone 16</button><button data-q="小米 15">小米 15</button>
-          <span>本机搜索 · 选中型号后从 jsDelivr 或 GitHub 读取第三方规格</span></div>
+          <button data-q="iPhone 16">iPhone 16</button><button data-q="RTX 5060 Ti">RTX 5060 Ti</button>
+          <button data-q="MacBook">MacBook</button><button data-q="">全部官网型号</button>
+          <span>本机查目录 · 选择官网快照后可另行联网复核</span></div>
+        <div id="officialMatches" aria-live="polite"></div>
         <div id="matches" aria-live="polite"></div>
       </div>
       <div id="pagePanel" hidden>
@@ -1319,6 +1324,7 @@ html{scroll-padding-top:80px}
      同步脚本会把整页 JS 堵死（连生成报告都点不动），这是必须避免的 -->
 <script src="paste.js"></script>
 <script src="models.js"></script>
+<script src="official_catalog.js"></script>
 <script src="official.js"></script>
 <script src="sources.js"></script>
 <script src="local_ocr.js"></script>
@@ -1821,7 +1827,7 @@ function quoteIssue(it,fields=state.fields){
     const conflict=PasteParser.boardConflict(it.name);
     if(conflict) return conflict;
   }
-  return Specpick.quoteIssue(it) || (it._origin?.ocr?PasteParser.selectionIssue(it,fields):'');
+  return Specpick.quoteIssue(it) || ProductSources.partConflict(it,fields) || (it._origin?.ocr?PasteParser.selectionIssue(it,fields):'');
 }
 function quotePending(it){
   return !!(quoteIssue(it) || (it._quote && it._quoteKey!==Specpick.quoteKey(it,state.fields,state.priceUnit)));

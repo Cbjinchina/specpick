@@ -1,4 +1,4 @@
-/* node web/sources_test.js · 全部本地合成输入，独立于外部网站与账号。 */
+/* node web/sources_test.js · 本地合成输入和官网字段节选，独立于外部网站与账号。 */
 'use strict';
 const assert=require('node:assert/strict');
 const P=require('./paste.js');
@@ -158,4 +158,45 @@ for(const field of [{...battery,label:'续航'}, {...battery,unit:'Ah'}, {...bat
   eq(S.preferred([live],field,k70.name),null);
 }
 eq(S.preferred([live],battery,'红米 K70 Pro'),null);
+eq(O.count,34);
+eq(new Set(O.search('').map(r=>r.url)).size,O.count);
+for(const record of O.search('')){
+  eq(O.match(record.name),record);
+  eq(S.citation(record.url),record.url);
+  eq(O.observation(record).price,null);
+  eq(P.fieldsFor([record]).length,Object.keys(record.specs).length);
+}
+eq(O.search('RTX 5060 Ti').length,6);
+eq(O.match('苹果 iPhone 17 Pro Max 512GB 国行').specs.weight_g,231);
+eq(O.match('MacBook Pro M5 14.2英寸').specs.weight_g,1550);
+eq(O.match('ASUS DUAL-RTX5060TI-O8G').specs.vram_gb,8);
+eq(O.match('PKB110'),O.match('OPPO Find X8 国行 12+256'));
+eq(O.match('一加 13 国行').specs.battery_mah,6000);
+eq(O.match('小米 15 Ultra 国行').specs.battery_mah,6000);
+eq(O.match('技嘉 GV-N5070GAMING-OC-12GD').specs.card_length_mm,327);
+for(const bad of ['iPhone 17 Pro 国行','iPhone 17 美版','小米15 国行','OPPO Find X8','OPPO Find X8 Pro PKB110',
+  '一加 13T 国行','OnePlus 13 海外版','MacBook Pro 14 M5 Pro','MacBook Air 15 M5','RTX 5060 Ti',
+  '华硕 DUAL-RTX5060TI-O8G 16GB','技嘉 DUAL-RTX5060TI-O8G','七彩虹 iGame RTX 5060 Ti Ultra OC 8GB',
+  '七彩虹 iGame RTX 5070 Ultra W OC 12GB','技嘉 GV-N5070WF3OC-12GD rev 2']) eq(O.match(bad),null);
+// 2026-12-31 厂商规格页的短节选。错误版本和矛盾数字是合成的反例。
+const asus=O.match('DUAL-RTX5060TI-O16G');
+const asusTitle='ASUS Dual GeForce RTX™ 5060 Ti 16GB GDDR7 OC Edition - Tech Specs';
+const asusBody='Model DUAL-RTX5060TI-O16G Graphic Engine NVIDIA® GeForce RTX™ 5060 Ti Video Memory 16GB GDDR7 Dimensions 229 x 120 x 50mm';
+eq(O.confirm(asus,asusTitle,asusBody),true);
+for(const bad of [asusBody.replace('O16G','O8G'),asusBody.replace('229','230'),asusBody.replace('mm','cm'),asusBody+' Video Memory 8GB']){
+  eq(O.confirm(asus,asusTitle,bad),false);
+}
+eq(S.partConflict({name:asus.name,vram_gb:8},P.fieldsFor([asus])).includes('16 GB'),true);
+const x8=O.match('PKB110');
+const x8Body='入网型号：PKB110 重量 约 193 克 显示 尺寸 6.59 英寸（对角线） 电池容量 5630 mAh/21.79 Wh（典型值） 5490 mAh/21.25 Wh（额定值）';
+eq(O.confirm(x8,'Find X8',x8Body),true);
+eq(O.confirm(x8,'Find X8 Pro',x8Body),false);
+eq(O.confirm(x8,'Find X8',x8Body.replace('PKB110','PKC110')),false);
+eq(O.confirm(x8,'Find X8',x8Body.replace('典型值','额定值')),false);
+const color=O.match('七彩虹 iGame RTX 5060 Ti Ultra OC 16GB');
+eq(O.confirm(color,'七彩虹官网-产品-iGame GeForce RTX 5060 Ti Ultra OC 16GB','iGame GeForce RTX 5060 Ti Ultra OC 16GB'),true);
+eq(S.citation(color.url+'&private=1'),'https://www.colorful.cn/home/product');
+eq(S.preferred([JSON.parse(JSON.stringify(live))],battery,k70.name),null);
+eq(S.preferred(S.cleanFacts([live]),battery,k70.name)?.source,'官网在线复核');
+eq(S.preferred(S.factsFor([{...O.observation(k70,true)}],[battery]),battery,k70.name),null);
 console.log('OK · '+n+' 项资料提取与来源检查');

@@ -81,7 +81,7 @@ Tesseract.js 和核心的上游许可、附加依赖声明及数据包署名随�
 
 ## 厂商官网核对
 
-四种录入方式共用核对表。先在本机按完整名称或料号匹配 12 个型号或版本。匹配快照无需联网或登录。可逐行点「联网复核官网」，也可勾选「自动查官网并补齐缺项」。开关默认关闭，本批新增或改名的商品也会核对，同型号共用查询结果。确认加入或清除预览后开关关闭。
+四种录入方式共用核对表。先在本机按完整名称或料号匹配 34 个型号或版本。匹配快照无需联网或登录。可逐行点「联网复核官网」，也可勾选「自动查官网并补齐缺项」。开关默认关闭，本批新增或改名的商品也会核对，同型号共用查询结果。确认加入或清除预览后开关关闭。
 
 联网只向下列对应厂商的固定网址发起匿名请求。厂商可看到访问的型号页，工具不发送原图、原始标题、报价或预算。浏览器不跟随重定向，读取上限 3 MB。只有页面标题与可用的主标题匹配，且规格区域内每个收录参数都找到一致读数，才算在线复核通过。
 
@@ -92,16 +92,47 @@ Tesseract.js 和核心的上游许可、附加依赖声明及数据包署名随�
 
 ### 收录的厂商规格
 
-iPhone 快照核对日期为 2026-12-30，其余为 2026-12-28。
+原有 12 项中，iPhone 快照核对日期为 2026-12-30，其余为 2026-12-28。
 
 - [Redmi K70](https://www.mi.com/redmi-k70/specs)、[K70 Pro](https://www.mi.com/redmi-k70-pro/specs)、[K70 至尊版](https://www.mi.com/prod/redmi-k70-ultra/specs) 核对电池容量和充电功率。
 - [iPhone 15](https://support.apple.com/zh-cn/111831)、[15 Pro](https://support.apple.com/zh-cn/111829)、[16](https://support.apple.com/zh-cn/121029)、[16 Pro](https://support.apple.com/zh-cn/121031) 核对重量和屏幕标称尺寸。
 - MacBook Air M4 [13 英寸](https://support.apple.com/zh-cn/122209) 和 [15 英寸](https://support.apple.com/zh-cn/122210) 核对重量和屏幕对角线。机型名中的尺寸为约数。
 - 技嘉 RTX 5060 Ti 核对显存和卡长。支持 WINDFORCE OC [8G](https://www.gigabyte.com/Graphics-Card/GV-N506TWF2OC-8GD/sp)、[16G](https://www.gigabyte.com/eu/Graphics-Card/GV-N506TWF2OC-16GD/sp) 及 GAMING OC [16G](https://www.gigabyte.com/Graphics-Card/GV-N506TGAMING-OC-16GD/sp)。只写「技嘉 RTX 5060 Ti 16G」无法确定具体板卡，需补充完整系列或料号，例如 GV-N506TWF2OC-16GD。
 
+### 2026-12-31 新增的 22 项
+
+在「查型号」中按品牌、机型或厂商料号搜索，也可浏览全部官网型号。点击一条快照只录入该型号的固定规格。模糊搜索结果只供选取，不自动套用。新增手机需写明国行或表中对应的进网型号。屏幕为标称尺寸，重量为厂商标称值，个体存在差异。未从可选配置推算 CPU、GPU、功耗或售价。公开规格页能在浏览器打开也可能不允许网页跨域读取。
+
+| 厂商原页与精确型号 | 固定读数 | 核对位置 |
+| --- | --- | --- |
+| [iPhone 17 国行](https://support.apple.com/zh-cn/125089) | 重量 177 g，屏幕 6.3 英寸 | 中国技术规格 · 重量（克）和显示屏标称对角线（英寸） |
+| [iPhone 17 Pro Max 国行](https://support.apple.com/zh-cn/125091) | 重量 231 g，屏幕 6.9 英寸 | 中国技术规格 · 重量（克）和显示屏标称对角线（英寸） |
+| [MacBook Air 13 英寸 M5](https://support.apple.com/zh-cn/126320) | 重量 1230 g，屏幕 13.6 英寸 | 中国技术规格 · 重量 1.23 千克换算为克，显示屏标称对角线（英寸） |
+| [MacBook Pro 14 英寸 M5](https://support.apple.com/zh-cn/125405) | 重量 1550 g，屏幕 14.2 英寸 | 中国技术规格 · 重量 1.55 千克换算为克，显示屏标称对角线（英寸） |
+| [OPPO Find X8 PKB110](https://www.oppo.com/cn/smartphones/series-find-x/find-x8/specs/) | 重量 193 g，屏幕 6.59 英寸，电池 5630 mAh | 中国进网型号 PKB110 · 约重（克）、显示尺寸（英寸）、电池典型值（mAh，非额定容量） |
+| [OPPO Find X8 Pro PKC110](https://www.oppo.com/cn/smartphones/series-find-x/find-x8-pro/specs/) | 重量 215 g，屏幕 6.78 英寸，电池 5910 mAh | 中国进网型号 PKC110 · 约重（克）、显示尺寸（英寸）、电池典型值（mAh，非额定容量） |
+| [OPPO Find X9 PLJ110](https://www.oppo.com/cn/smartphones/series-find-x/find-x9/specs/) | 重量 203 g，屏幕 6.59 英寸，电池 7025 mAh | 中国进网型号 PLJ110 · 约重（克）、显示尺寸（英寸）、电池典型值（mAh，非额定容量） |
+| [OPPO Find X9 Pro PLG110](https://www.oppo.com/cn/smartphones/series-find-x/find-x9-pro/specs/) | 重量 224 g，屏幕 6.78 英寸，电池 7500 mAh | 中国进网型号 PLG110 · 约重（克）、显示尺寸（英寸）、电池典型值（mAh，非额定容量） |
+| [一加 12 国行](https://www.oneplus.com/cn/12/specs) | 屏幕 6.82 英寸，电池 5400 mAh，有线充电 100 W | 中国参数规格 · 屏幕尺寸（英寸）、双电芯等效容量（mAh）、有线快充（W） |
+| [一加 13 国行](https://www.oneplus.com/cn/13/specs) | 屏幕 6.82 英寸，电池 6000 mAh，有线充电 100 W | 中国参数规格 · 屏幕尺寸（英寸）、双电芯等效容量（mAh）、有线快充（W） |
+| [Redmi K80 国行](https://www.mi.com/prod/redmi-k80/specs) | 电池 6550 mAh，有线充电 90 W | 国行规格页 keywords · 金沙江电池（mAh）和有线闪充/秒充（W） |
+| [Redmi K80 Pro 国行](https://www.mi.com/prod/redmi-k80-pro/specs) | 电池 6000 mAh，有线充电 120 W | 国行规格页 keywords · 金沙江电池（mAh）和有线闪充/秒充（W） |
+| [Xiaomi 15 Ultra 国行](https://www.mi.com/prod/xiaomi-15-ultra/specs) | 电池 6000 mAh | 国行规格页 description · 金沙江电池（mAh） |
+| [华硕 DUAL-RTX5060TI-O8G](https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx5060ti-o8g/techspec/) | 显存 8 GB，卡长 229 mm | ASUS 全球 · Model 料号、Video Memory（GB）和 Dimensions 第一维（mm） |
+| [华硕 DUAL-RTX5060TI-O16G](https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx5060ti-o16g/techspec/) | 显存 16 GB，卡长 229 mm | ASUS 全球 · Model 料号、Video Memory（GB）和 Dimensions 第一维（mm） |
+| [华硕 PRIME-RTX5070-O12G](https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070-o12g/techspec/) | 显存 12 GB，卡长 304 mm | ASUS 全球 · Model 料号、Video Memory（GB）和 Dimensions 第一维（mm） |
+| [华硕 PRIME-RTX5070TI-O16G](https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070ti-o16g/techspec/) | 显存 16 GB，卡长 304 mm | ASUS 全球 · Model 料号、Video Memory（GB）和 Dimensions 第一维（mm） |
+| [技嘉 GV-N5070WF3OC-12GD](https://www.gigabyte.com/us/Graphics-Card/GV-N5070WF3OC-12GD/sp) | 显存 12 GB，卡长 282 mm | 技嘉美国 · 对应料号的 Memory Size（GB）和 Card size L（mm） |
+| [技嘉 GV-N507TWF3OC-16GD](https://www.gigabyte.com/Graphics-Card/GV-N507TWF3OC-16GD/sp) | 显存 16 GB，卡长 304 mm | 技嘉全球 · 对应料号的 Memory Size（GB）和 Card size L（mm） |
+| [技嘉 GV-N5070GAMING OC-12GD](https://www.gigabyte.com/Graphics-Card/GV-N5070GAMING-OC-12GD/sp) | 显存 12 GB，卡长 327 mm | 技嘉全球 · 对应料号的 Memory Size（GB）和 Card size L（mm） |
+| [七彩虹 iGame GeForce RTX 5060 Ti Ultra OC 16GB](https://www.colorful.cn/home/product?id=cde84371-4dd2-48da-9c8a-8c8376e1998b&mid=102) | 显存 16 GB | 七彩虹中国产品页 · 完整板卡标题的显存（GB），未取 FAQ 或同系列尺寸 |
+| [七彩虹 iGame GeForce RTX 5070 Ultra W 12GB](https://www.colorful.cn/home/product?id=476c4100-cce2-46ff-aa74-f597e8d23135&mid=102) | 显存 12 GB | 七彩虹中国产品页 · 完整板卡标题的显存（GB），未取 FAQ 或同系列尺寸 |
+
+七彩虹仅核对产品页显示的完整型号标题。网页核对只看唯一匹配标题，不读取 FAQ。仅为目录内这两个精确网址保留公开产品 ID。小米 15 标准版页面描述混入 Pro，未收录。上述为人工核对的页面记录，不能保证用户端在线复核一定成功。
+
 ### 来源和冲突
 
-「逐项核对」只给匹配当前型号、标准字段、来源网址和收录值的记录标注「优先参考」。在线复核排在带日期的官网快照之前。截图、商品页、第三方或手填值继续保留供对照。删除的值不自动补回。自动模式遇到非空值与官网不同，需要主动采用官网值或明确保留当前值，修改后会重新核对。确认加入后评分依照表中数值，来源记录供追溯。
+「逐项核对」只给匹配当前型号、标准字段、来源网址和收录值的记录标注「优先参考」。在线复核排在带日期的官网快照之前。截图、商品页、第三方或手填值继续保留供对照。删除的值不自动补回。使用官网资料时遇到非空值与官网不同，需要主动采用官网值或明确保留当前值，修改后会重新核对。多个冲突可逐项采用。板卡料号与显存矛盾时请改正，不能带着矛盾进入推荐。只有本次内置目录或联网核对产生的证据能获得优先标记，重载或导入的官网记录会标明尚未复核。确认加入后评分依照表中数值，来源记录供追溯。
 
 此功能不验证商品真伪、实际到手价、风扇数量或可选配置，也不改变评分算法。未收录的产品仍可手填或使用原有第三方查询。
 

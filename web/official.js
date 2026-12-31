@@ -1,8 +1,8 @@
 /* 厂商规格白名单。只列已核对的固定参数，不收录价格或随配置变化的内存、硬盘。 */
 (function(root,factory){
-  if(typeof module!=='undefined' && module.exports) module.exports=factory();
-  else root.OfficialSpecs=factory();
-})(typeof self!=='undefined'?self:this,function(){
+  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./official_catalog.js'));
+  else root.OfficialSpecs=factory(root.OfficialCatalog);
+})(typeof self!=='undefined'?self:this,function(extra){
   'use strict';
   const catalog=[];
   function add(name,match,url,specs,heading,checked='2026-12-28'){
@@ -33,17 +33,32 @@
       'https://www.gigabyte.com/'+(sku==='WF2OC'&&gb===16?'eu/':'')+'Graphics-Card/'+code+'/sp',
       {vram_gb:gb,card_length_mm:mm},
       new RegExp('^geforcertx(?:tm)?5060ti'+series.toLowerCase()+'oc'+gb+'g(?:graphicscard|$)'));
+    catalog[catalog.length-1].alias='RTX 5060 Ti '+series+' OC '+gb+'G';
   }
+  catalog.push(...extra);
   function match(name){
     const input=String(name).normalize('NFKC').toLowerCase().trim().replace(/^【(?:京东自营|官方正品|官方标配)】\s*/,'');
     const stripColor=s=>s.replace(/\s+(?:黑|白|蓝|绿|粉|银|金|紫|灰)色$/,'');
-    const base=stripColor(stripColor(input)
+    const regional=input.replace(/^(.+)\s+国行$/,'国行 $1');
+    const base=stripColor(stripColor(regional)
       .replace(/(?:\s+|\()(?:\d{1,2}\s*(?:gb?)?\s*\+\s*)?(?:64|128|256|512|1024|2048|[12]tb)\s*(?:gb?)?\)?$/,''));
     const key=base.replace(/苹果/g,'apple').replace(/小米/g,'xiaomi').replace(/红米/g,'redmi')
       .replace(/\s+/g,'').replace(/rtxtm/,'rtx');
     return catalog.find(r=>r.match.test(key) && (!r.specs.vram_gb || base===input))||null;
   }
   const clean=t=>String(t).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  // 搜索只产生供人选择的目录项。模糊命中从不触发联网、补值或证据优先级。
+  function search(query){
+    const token=s=>clean(s).replace(/苹果/g,'apple').replace(/红米/g,'redmi').replace(/小米/g,'xiaomi')
+      .replace(/oneplus/g,'一加').replace(/asus/g,'华硕').replace(/gigabyte/g,'技嘉')
+      .replace(/colorful/g,'七彩虹').replace(/[-_]/g,'').replace(/^apple(?=iphone|macbook)/,'');
+    const q=token(query), selected=match(query);
+    if(!q) return catalog.slice();
+    if(selected) return [selected];
+    if(q.length<2) return [];
+    return catalog.filter(r=>token(r.name).includes(q) || token(r.alias||'').includes(q));
+  }
+  const publicLinks=new Set(catalog.map(r=>r.url));
   // 必须找到每个字段，且同字段的所有读数一致，避免把另一款的数值拼进来。
   const anchors={
     battery_mah:/(\d+(?:\.\d+)?)mah/g,charge_w:/(\d+(?:\.\d+)?)w(?!h)/g,
@@ -52,10 +67,10 @@
   };
   function confirm(record,heading,body){
     const text=clean(body);
-    if(!catalog.includes(record) || !record.heading.test(clean(heading)) ||
+    if(!catalog.includes(record) || !record.heading.test(clean(heading)) || (record.proof && !record.proof.test(text)) ||
        /推荐商品|推荐产品|其他型号|相关推荐|othermodel|relatedproduct/.test(text)) return false;
     return Object.entries(record.specs).every(([key,expected])=>{
-      const hits=[...text.matchAll(anchors[key])];
+      const hits=[...text.matchAll(record.anchors?.[key]||anchors[key])];
       return hits.length>0 && hits.every(m=>Number(m[1])*(m[2]==='千克'?1000:1)===expected);
     });
   }
@@ -63,11 +78,15 @@
     dom.querySelectorAll('script,style,noscript,template,nav,footer,aside,svg,[hidden],[aria-hidden="true"],.recommendations,.related-products').forEach(el=>el.remove());
     const titles=Array.from(dom.querySelectorAll('title,h1'),el=>el.textContent);
     if(!titles.length || !titles.every(t=>record.heading.test(clean(t)))) return false;
+    if(record.meta){
+      const tags=dom.querySelectorAll('meta[name="'+record.meta+'"]');
+      return tags.length===1 && confirm(record,titles[0],tags[0].content);
+    }
     const mains=dom.querySelectorAll('main,[role=main]');
     if(mains.length>1) return false;
     const scope=mains[0]||dom;
-    const blocks=scope.querySelectorAll('[data-specifications],#specs,.specifications');
-    if(blocks.length>1) return false;
+    const blocks=scope.querySelectorAll(record.scope||'[data-specifications],#specs,.specifications');
+    if(blocks.length>1 || (record.scope && !blocks.length)) return false;
     const articles=scope.querySelectorAll('article');
     if(articles.length>1) return false;
     const body=blocks[0]||articles[0]||mains[0];
@@ -78,10 +97,15 @@
     while(walker.nextNode()) parts.push(walker.currentNode.textContent);
     return confirm(record,titles[0],parts.join(' ').replace(/(\d)\s+(?=\d)/g,'$1|'));
   }
+  const origins=new WeakMap();
   function observation(record,live=false){
+    if(!catalog.includes(record)) throw Error('未收录的型号');
     const source=live?'官网在线复核':'官网快照 '+record.checked;
-    return {name:record.name,price:null,specs:{...record.specs},raw:{},variants:[],
-      source,url:record.url,evidence:record.name+' · '+source};
+    const row={name:record.name,price:null,specs:{...record.specs},raw:{},variants:[],warnings:[],
+      source,url:record.url,evidence:[record.name,source,record.basis].filter(Boolean).join(' · ')};
+    origins.set(row,{record,source});
+    return row;
   }
-  return {match,confirm,confirmPage,observation};
+  return {match,search,count:catalog.length,confirm,confirmPage,observation,
+    origin:row=>origins.get(row),isCatalogUrl:url=>publicLinks.has(url)};
 });
