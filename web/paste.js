@@ -209,7 +209,7 @@
     const heads=t.split(/\r?\n/).filter(l=>plausible(l) && /\d/.test(l) &&
       !/^(?:RTX|GTX|RX|GEFORCE|RADEON|显存|内存|电池|存储|硬盘|屏幕|重量|续航|\d+\s*(?:[GT]B?|\+))/i.test(l));
     if(heads.length>1) keys.set('head',new Set(heads));
-    return {keys,mixed};
+    return {keys,mixed,warnings:parsed.warnings};
   }
   function versionReason({keys,mixed}){
     for(const [key,values] of keys){
@@ -220,18 +220,36 @@
     }
     return mixed?'含多个容量或显存版本，请核实对应配置和价格':'';
   }
+  function requiredChoice(text){
+    const {keys,mixed,warnings}=versions(text);
+    const required=[];
+    if(keys.get('edition')?.size>1) required.push('edition');
+    for(const [k,label] of [['ram_gb','运行内存'],['storage_gb','存储'],['vram_gb','显存']]){
+      if(keys.get(k)?.size>1 || warnings.some(w=>w.startsWith(label) || (k==='vram_gb' && w.includes('多个显存')))) required.push(k);
+    }
+    if(mixed && !required.length) required.push(keys.has('gpu')?'vram_gb':'storage_gb');
+    return required;
+  }
   function selectionIssue(item,fields){
     const result=versions(item.name);
     const problem=versionReason(result);
     if(problem) return problem;
+    const missing=new Set(item._origin?.required||[]);
+    for(const key of result.keys.keys()) missing.delete(key);
     for(const f of fields){
       const key=metric(f);
-      if(!['ram_gb','storage_gb','vram_gb'].includes(key) || !result.keys.has(key)) continue;
+      if(!['ram_gb','storage_gb','vram_gb'].includes(key)) continue;
       const n=String(item[f.key]??'').trim().match(/^(\d+(?:\.\d+)?)\s*([GT]B?)?$/i);
-      if(!n) continue;
+      if(!n){
+        if(item[f.key] && result.keys.has(key)) return '请核实'+f.label+'，每项只填一个数值';
+        continue;
+      }
       const value=+n[1]*(/^T/i.test(n[2]||f.unit||'')?1024:1);
-      if(!result.keys.get(key).has(value)) return '名称与'+f.label+'不一致，请改为同一配置';
+      if(value>0) missing.delete(key);
+      if(result.keys.has(key) && !result.keys.get(key).has(value)) return '名称与'+f.label+'不一致，请改为同一配置';
     }
+    if(missing.has('edition')) return '请在名称中标出所选版本，例如标准版或降噪版';
+    if(missing.size) return '请在名称或参数中明确所选配置的'+[...missing].map(k=>METRICS[k][0]).join('、');
     return '';
   }
   function holdQuote(row,reason){
@@ -392,6 +410,16 @@
     if(whole!=null && digits!=null && Math.floor(digits)!==whole) return uncertain;
     return confirmed || {price:null,ambiguous:false,retry:reads.length===0 || (reads.length===1 && digits!=null)};
   }
+  function checkBoard(data,name){
+    if(data.specs.vram_gb && !/笔记本|主机|整机|游戏本|laptop|notebook/i.test(name)){
+      const issue=boardConflict(name) || (!boardBrands.some(re=>re.test(name))
+        ?'显卡品牌未核实，请对照原图确认型号':'');
+      if(issue){
+        data.warnings.push(issue);
+        data.quoteNote='显卡身份待核实 · '+issue+(data.quoteNote?' · '+data.quoteNote:'');
+      }
+    }
+  }
   function cardRow(text,number,index,retry='',priceReads=[]){
     const lines=text.split(/\r?\n/).map(tidy).filter(Boolean);
     const quote=cardQuote(text,priceReads), price=quote.price;
@@ -452,14 +480,7 @@
     const safe=plausible(name) && !/[¥@]/.test(name);
     const data=extract(safe?name:'');
     const source='本机截图 '+number+' · 第 '+index+' 件';
-    if(safe && data.specs.vram_gb && !/笔记本|主机|整机|游戏本|laptop|notebook/i.test(name)){
-      const issue=boardConflict(name) || (!boardBrands.some(re=>re.test(name))
-        ?'显卡品牌未核实，请对照原图确认型号':'');
-      if(issue){
-        data.warnings.push(issue);
-        data.quoteNote='显卡身份待核实 · '+issue+' · '+name;
-      }
-    }
+    if(safe) checkBoard(data,name);
     if(safe && original!==name) data.warnings.push('标题含疑似错字，已尝试纠正，请对照原图核实');
     if(!safe) data.warnings.push('名称未读清，请对照小图填写');
     if(!price && !quote.ambiguous) data.warnings.push('未读到唯一标价，请核对到手价');
@@ -509,6 +530,7 @@
       for(const row of ocr?scanText(text):parse(text).rows){
         if(ocr) row.name=phoneTitle(row.name);
         if(ocr && !plausible(row.name)) continue;
+        if(ocr) checkBoard(row,row.name);
         const {ram_gb,storage_gb}=row.specs;
         const key=ram_gb && storage_gb ? JSON.stringify([row.name,ram_gb,storage_gb]) : Symbol();
         if(!groups.has(key)) groups.set(key,[]);
@@ -532,5 +554,5 @@
         warnings:['已合并图 '+ids+' 的同名同容量商品，请确认版本和店铺',...primary.warnings]}];
     });
   }
-  return {selectionIssue,boardConflict,cardQuote,cardRow,titleRetry,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
+  return {requiredChoice,selectionIssue,boardConflict,cardQuote,cardRow,titleRetry,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });

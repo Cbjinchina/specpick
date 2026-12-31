@@ -1,6 +1,6 @@
 'use strict';
 /* 四种输入共用临时核对表。确认前不写入对比，刷新后不保留原图和原文。 */
-function setupIntake({$, esc, readPrice, current, apply, today, showProducts, evidenceView}) {
+function setupIntake({$, esc, readPrice, current, apply, today, showProducts, evidenceView, quoteIssue}) {
   const all = q => Array.from(document.querySelectorAll(q));
   const note = (msg, warn=false)=>{
     $('#pasteNote').textContent=msg;
@@ -83,6 +83,36 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     }
     return ProductSources.factsFor(obs,fields);
   }
+  // 核对表和候选区使用相同的商品、配置、金额和单位判断核价是否仍有效。
+  let draftUnit='cny';
+  function shotStatus(row,facts){
+    const item={name:row.name,price:readPrice(row.price),_origin:{ocr:true,required:row.required}};
+    for(const f of fields) item[f.key]=row.edits[selectedMode][f.key]??PasteParser.project(row,f)??'';
+    const key=Specpick.quoteKey(item,fields,draftUnit);
+    const issue=!item.name?'请补全商品名称和版本':quoteIssue(item,fields);
+    const problem=issue || (!(item.price>0)?'请填入这一版本实际支付的总价':'');
+    const conflict=ProductSources.summarize(facts,'price',item.price).status==='资料冲突';
+    const reason=row.quoteNote || (row.ambiguousPrice || row.weakPrice || !row.originalPrice?'原图没有唯一可靠的到手价':
+      conflict?'同一配置有不同报价，请核实店铺和结算金额':
+      row.changed || row.inputName!==row.name || item.price!==row.originalPrice?'商品或报价已修改，请重新核实':
+      draftUnit==='vp'?'当前单位为点券，请核实计价单位':'');
+    const evidence=JSON.stringify(facts.filter(f=>f.key==='price').map(f=>[f.value,f.source,f.url]));
+    if(row.verified && (problem || row.verified.key!==key || row.verified.evidence!==evidence)) delete row.verified;
+    const verified=!problem && (!!row.verified || (!reason && row.checked));
+    return {key,issue,problem,reason,verified,evidence};
+  }
+  function updateShot(card,row,facts){
+    if(!row.ocr) return;
+    const s=shotStatus(row,facts);
+    const status=card.querySelector('.shot-status');
+    const button=card.querySelector('[data-verify-shot]');
+    status.classList.toggle('review-warn',!s.verified && !!(s.problem || s.reason));
+    status.textContent=s.verified && row.checked?'已核实并勾选，确认加入后参与比较。':
+      s.problem?'待核价 · '+s.problem+'。仅勾选仍不参与推荐。':
+      s.reason?'待核价 · '+(row.quoteNote?'请对照原图或结算页核实':s.reason)+'。勾选不会解除待核价状态。':'核对名称、配置和标价后勾选即可加入比较。';
+    button.textContent=s.verified && row.checked?'前往确认加入':
+      s.issue?'修正商品信息':s.problem?'填写到手价':'已核实版本与到手价，勾选';
+  }
   function draw(){
     message('');
     $('#draft').hidden=!rows.length;
@@ -98,7 +128,9 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     $('#modeHint').textContent=newMode()?'新建会替换当前对比，保留回访。缺价商品暂不参加推荐。':
       '保留已有商品和条件，只写入表中显示的指标。请核对单位。';
     $('#draftCount').textContent='待核对 · '+rows.length+' 件';
-    const unit=(!newMode() && state.priceUnit==='vp')?'点券':'¥';
+    draftUnit=newMode()?'cny':state.priceUnit;
+    const unit=draftUnit==='vp'?'点券':'¥';
+    const facts=rows.map(evidenceFor);
     $('#draftRows').innerHTML=rows.map((r,i)=>{
       const match=fields.some(f=>PasteParser.project(r,f)!=null);
       const mismatch=!newMode() && !match && Object.keys(r.specs).length
@@ -114,29 +146,31 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       const model=!r.variants && !r.supplement && ProductSources.matchTitle(r.name);
       const source = r.url ? '<a target="_blank" rel="noopener noreferrer" href="'+esc(r.url)+'">'+esc(r.source)+' ↗</a>' : esc(r.source);
       const reasons=[...r.warnings,mismatch].filter(Boolean);
-      if(r.ocr && r.ambiguousPrice) reasons.push('报价有歧义，请核实版本和到手价');
+      if(r.ocr && r.ambiguousPrice && !r.quoteNote) reasons.push('报价有歧义，请核实版本和到手价');
       const warning='<div class="small review-warn">'+esc(reasons.join(' · '))+'</div>';
       const evidence='<details'+(r.ocr && reasons.length?' open':'')+'><summary>查看原文与来源</summary>'+
         '<div class="origin">'+source+' · '+today()+'</div><pre>'+esc(r.evidence)+'</pre></details>';
-      const review=r.ocr?'<div class="ocr-review">'+warning+evidence+
+      const review=r.ocr?'<div class="ocr-review"><div class="shot-source">'+source+
+        (r.raw?.price?' · 识别标价 '+esc(r.raw.price):' · 价格待核')+'</div>'+warning+evidence+
         '<div class="capture-line"><button type="button" class="mini" data-edit-shot="name">修正名称</button>'+
-        '<button type="button" class="mini" data-edit-shot="price">修正到手价</button></div>'+
-        '<div class="small">核对版本和价格后勾选。勾选不会解除待核价状态。</div></div>':'';
+        '<button type="button" class="mini" data-edit-shot="price">修正到手价</button></div></div>':'';
       return '<div class="draft-item">'+
-        (r.preview?'<div class="small">'+esc(r.source)+' · 请核对名称和价格再勾选</div><img alt="商品截图局部" style="max-width:100%;max-height:190px" src="'+esc(r.preview)+'">':'')+
+        (r.preview?'<img alt="商品截图局部" style="max-width:100%;max-height:190px" src="'+esc(r.preview)+'">':'')+
         review+'<div class="name-price">'+
         '<input type="checkbox" aria-label="选择第 '+(i+1)+' 件" '+(r.checked?'checked':'')+'>'+
         '<input data-k="name" aria-label="名称 '+(i+1)+'" value="'+esc(r.name)+'">'+
         '<input data-k="price" inputmode="decimal" aria-label="价格 '+(i+1)+' '+unit+'" placeholder="'+unit+' 到手价" value="'+esc(r.price)+'"></div>'+
         (choose?'<div class="capture-line"><span class="small">按版本填写</span>'+versions+'<button class="mini" type="button" data-copy>再比一个版本</button></div>':'')+
-        '<div class="spec-grid">'+controls+'</div>'+(r.ocr?'':warning)+
+        '<div class="spec-grid">'+controls+'</div>'+(r.ocr?
+          '<div class="shot-action"><div class="shot-status small" role="status"></div><button type="button" class="mini" data-verify-shot></button></div>':warning)+
         '<div class="official-panel">'+officialPanel(r)+'</div>'+
         '<div class="disputes review-warn small">'+disputeView(r)+'</div>'+
         '<div class="model-fill">'+lookupControl(model)+'</div>'+
         (r.supplement?'<div class="origin"><a href="'+esc(r.supplement)+'" target="_blank" rel="noopener noreferrer">查看补充规格来源 ↗</a></div>':'')+
-        '<div class="checks">'+evidenceView(evidenceFor(r),shown,fields)+'</div>'+
+        '<div class="checks">'+evidenceView(facts[i],shown,fields)+'</div>'+
         (r.ocr?'':evidence)+'</div>';
     }).join('');
+    all('.draft-item').forEach((card,i)=>updateShot(card,rows[i],facts[i]));
   }
   function redraw(){
     const active=document.activeElement;
@@ -264,6 +298,19 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     const card=e.target.closest('.draft-item');
     const row=rows[all('.draft-item').indexOf(card)];
     if(!row) return;
+    if(row.ocr){
+      if(row.verified || key==='name' || key==='price') row.changed=true;
+      delete row.verified;
+      if(key==='price') row.price=e.target.value.trim();
+      else if(key!=='name'){
+        row.edits[selectedMode][key]=e.target.value.trim();
+        const field=fields.find(f=>f.key===key);
+        if(field && ['ram_gb','storage_gb','vram_gb'].includes(PasteParser.metric(field))){
+          row.changed=true;
+          row.price=card.querySelector('[data-k=price]').value='';
+        }
+      }
+    }
     if(key==='name'){
       row.liveRecord=row.autoRecord=row.unavailable=null;
       row.kept=null;
@@ -277,6 +324,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       row.touched[selectedMode].add(key);
       delete row.filled[selectedMode][key];
     }
+    if(row.ocr) updateShot(card,row,evidenceFor(row));
   });
 
   // 查询只发送索引中的公开型号路径。每次确认都重新核对表单，避免异步回包盖掉编辑。
@@ -398,13 +446,37 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     all('.draft-item').forEach((card,i)=>{
       const r=rows[i], box=card.querySelector('.checks');
       const expanded=box.querySelector('details[open]');
-      box.innerHTML=evidenceView(evidenceFor(r),{price:r.price,name:r.name,...r.edits[selectedMode]},fields);
+      const facts=evidenceFor(r);
+      updateShot(card,r,facts);
+      box.innerHTML=evidenceView(facts,{price:r.price,name:r.name,...r.edits[selectedMode]},fields);
       card.querySelector('.disputes').innerHTML=disputeView(r);
       if(expanded && box.firstElementChild) box.firstElementChild.open=true;
     });
   }
   $('#draftRows').addEventListener('change',refreshChecks);
   $('#draftRows').onclick=e=>{
+    const verify=e.target.closest('[data-verify-shot]');
+    if(verify){
+      collect();
+      const card=verify.closest('.draft-item');
+      const row=rows[all('.draft-item').indexOf(card)];
+      const facts=evidenceFor(row);
+      const s=shotStatus(row,facts);
+      if(s.problem){
+        const input=card.querySelector(s.issue?'[data-k=name]':'[data-k=price]');
+        input.focus();input.select();return;
+      }
+      if(s.verified && row.checked){
+        const target=newMode() && !$('#draftBudget').value.trim()?$('#draftBudget'):$('#acceptRows');
+        target.focus();target.scrollIntoView({block:'center'});return;
+      }
+      if(row.quoteNote?.startsWith('显卡身份待核实') &&
+        !confirm('已对照原图核实品牌、型号、显存和到手价？\n'+row.name)) return;
+      row.verified={key:s.key,evidence:s.evidence};
+      row.checked=card.querySelector('input[type=checkbox]').checked=true;
+      updateShot(card,row,facts);
+      return;
+    }
     const edit=e.target.closest('[data-edit-shot]');
     if(edit){
       const input=edit.closest('.draft-item').querySelector('[data-k="'+edit.dataset.editShot+'"]');
@@ -442,6 +514,10 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       redraw();verifyBatch();note('请为新行选择版本，填写对应的到手价。');return;
     }
     const variant=row.variants[Number(b.dataset.variant)];
+    if(card.querySelector('[data-k="ram_gb"]').value!==String(variant.ram) ||
+       card.querySelector('[data-k="storage_gb"]').value!==String(variant.storage)){
+      card.querySelector('[data-k=price]').value='';
+    }
     card.querySelector('[data-k="ram_gb"]').value=variant.ram;
     card.querySelector('[data-k="storage_gb"]').value=variant.storage;
     refreshChecks();
@@ -467,10 +543,11 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     const n=rows.length;
     for(const r of input){
       if((!r.name && !r.preview) || rows.length>=limit) continue;
-      const key=JSON.stringify([r.name,r.price,r.specs,r.values,r.url,r.source||source]);
+      const key=JSON.stringify([r.name,r.price,r.specs,r.values,r.url,r.source||source,r.ocr?r.evidence:null]);
       if(rows.some(x=>x.origKey===key)) continue;
       const observations=(r.observations||[r]).map(x=>ProductSources.observe(x,source));
-      rows.push({...r,observations,inputName:r.name,price:r.weakPrice?null:r.price,origKey:key,checked:!r.ocr,source:r.source||source,
+      rows.push({...r,observations,inputName:r.name,originalPrice:readPrice(r.price),
+        required:r.ocr?PasteParser.requiredChoice(r.evidence):[],price:r.weakPrice?null:r.price,origKey:key,checked:!r.ocr,source:r.source||source,
         ...emptyEdits()});
     }
     if(rows.length===n) return note(n>=limit?'核对表已满，请先确认或清除。':'没有新增商品，请检查是否重复或缺少名称。',true);
@@ -514,6 +591,13 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       if(r.supplement) it._origin.supplement=r.supplement;
       for(const f of fields) it[f.key]=r.edits[selectedMode][f.key]??'';
       const facts=evidenceFor(r);
+      if(r.ocr){
+        it._origin.ocr=true;
+        it._origin.required=r.required;
+        const check=shotStatus(r,facts);
+        it._quote=String(check.reason || '截图报价，请核实当前商品版本和到手价').slice(0,250);
+        if(check.verified) it._quoteKey=check.key;
+      }
       for(const key of ['price',...fields.map(f=>f.key)]){
         const value=it[key];
         if(value==null || value==='' || facts.some(f=>f.key===key && f.value===String(value))) continue;
@@ -521,8 +605,8 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       }
       it._origin.facts=ProductSources.cleanFacts(facts);
       it._origin.inputName=r.inputName;
-      if(r.quoteNote || r.ambiguousPrice || Specpick.quoteIssue({name:r.inputName}) ||
-         r.warnings?.some(w=>w.includes('多个显存版本'))){
+      if(!r.ocr && (r.quoteNote || r.ambiguousPrice || Specpick.quoteIssue({name:r.inputName}) ||
+         r.warnings?.some(w=>w.includes('多个显存版本')))){
         it._quote=String(r.quoteNote || ('请核对原始报价 · '+r.inputName)).slice(0,250);
       }
       if(r.variants?.length && it.ram_gb && it.storage_gb) it.name+=' ('+it.ram_gb+'+'+it.storage_gb+' GB)';
@@ -680,7 +764,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       if(parsed.length) stage(parsed,'本机截图识别',[],60);
       added+=rows.length-before;
       result.textContent=(stopReading?'已停止。':'识别完成。')+
-        (added?'新增 '+added+' 件待核对。请对照原图，勾选正确商品后点「确认加入」。':'没有新增商品，请检查重复、裁剪商品区或更换排版。')+
+        (added?'新增 '+added+' 件待核对。请对照原图勾选。待核价商品可在卡片内核实后点「确认加入」。':'没有新增商品，请检查重复、裁剪商品区或更换排版。')+
         (skipped?'另有 '+skipped+' 件未读，请分批裁剪。':'')+
         (failed.length?'图 '+failed.join('、')+' 未解析出商品，可裁剪后重试。':'')+
         (raw.length?'可在「粘贴文字」核对原文。':'');

@@ -698,6 +698,10 @@ html{scroll-padding-top:80px}
 .draft-item label{font-size:12px;color:var(--muted);display:block;overflow-wrap:anywhere}
 .draft-item input{font-size:14px;min-width:0;padding:7px 9px;min-height:36px}
 .draft-item [data-k="price"]:placeholder-shown,.item .i-price[aria-invalid=true]{border:1px solid var(--warn);background:var(--warn-bg)}
+.shot-source{font-size:13px;font-weight:600;overflow-wrap:anywhere;margin:4px 0;color:var(--accent)}
+.shot-action,#shotNext{padding:9px 12px;border-radius:10px;background:var(--accent-bg);overflow-wrap:anywhere}
+.shot-action button,#shotNext button{min-height:40px;margin:5px 5px 0 0}
+#shotNext{margin:10px 0}
 .draft-item details{margin:7px 0 0}
 .draft-item pre{max-height:170px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .origin,.origin a,.sources a{color:var(--accent);font-size:12px;overflow-wrap:anywhere}
@@ -730,7 +734,8 @@ html{scroll-padding-top:80px}
   .quick-models button{padding:4px 7px}
   .draft-item{padding:10px}
   .ocr-review pre,.ocr-review .review-warn{font-size:14px;line-height:1.55}
-  .ocr-review .mini{min-height:44px}
+  .ocr-review .mini,.shot-action button,#shotNext button{min-height:44px}
+  .shot-action button{width:100%;white-space:normal}
   .ocr-review{margin-bottom:10px}
   .ocr-review ~ .name-price input[data-k]{font-size:16px}
   .draft-item .name-price{grid-template-columns:auto minmax(0,1fr)}
@@ -1011,6 +1016,11 @@ html{scroll-padding-top:80px}
 
       <div id="step4">
         <div class="list-bar"><h2>候选商品</h2><button class="mini" id="btnAddItem">＋ 手动添加</button></div>
+        <div id="shotNext" hidden>
+          <div class="small" id="shotSummary" role="status"></div>
+          <button class="mini" type="button" id="shotPending">继续核价</button>
+          <button class="mini" type="button" id="shotCompare">查看比较结果</button>
+        </div>
         <div id="items"></div>
       </div>
       </section>
@@ -1543,6 +1553,11 @@ function normalize(s){
     if(it._origin && typeof it._origin.label==='string'){
       o._origin={label:it._origin.label.slice(0,80),date:String(it._origin.date||'').slice(0,10),
         url:ProductSources.citation(it._origin.url)};
+      if(it._origin.ocr===true){
+        o._origin.ocr=true;
+        o._origin.required=Array.isArray(it._origin.required)?it._origin.required.filter(k=>
+          ['ram_gb','storage_gb','vram_gb','edition'].includes(k)).slice(0,4):[];
+      }
       if(it._origin.facts){
         o._origin.facts=ProductSources.cleanFacts(it._origin.facts);
         o._origin.inputName=String(it._origin.inputName||'').slice(0,180);
@@ -1768,6 +1783,31 @@ function originLine(it){
     (ref.inputName && ref.inputName!==it.name?'原始名称 · '+esc(ref.inputName):'')+
     evidenceView(ref.facts,it,state.fields);
 }
+function quoteIssue(it,fields=state.fields){
+  return Specpick.quoteIssue(it) || (it._origin?.ocr?PasteParser.selectionIssue(it,fields):'');
+}
+function quotePending(it){
+  return !!(quoteIssue(it) || (it._quote && it._quoteKey!==Specpick.quoteKey(it,state.fields,state.priceUnit)));
+}
+function shotNext(){
+  const shots=state.items.filter(it=>it._origin?.ocr);
+  $('#shotNext').hidden=!shots.length;
+  if(!shots.length) return;
+  const count=shots.filter(quotePending).length;
+  $('#shotSummary').textContent='截图商品 '+shots.length+' 件 · 已核价 '+(shots.length-count)+' 件'+
+    (count?' · 待核价 '+count+' 件暂不参与推荐。':'。可查看比较结果，预算和硬性要求仍然生效。');
+  $('#shotPending').hidden=!count;
+}
+$('#shotPending').onclick=()=>{
+  sync();
+  const i=state.items.findIndex(it=>it._origin?.ocr && quotePending(it));
+  if(i<0) return;
+  const it=state.items[i];
+  const field=quoteIssue(it)?'.i-name':!(it.price>0)?'.i-price':'[data-confirm-price]';
+  const target=$(field+'[data-i="'+i+'"]');
+  target.focus();target.scrollIntoView({block:'center'});
+};
+$('#shotCompare').onclick=()=>run();
 function quoteUI(it,i){
   var warning='';
   // 仅比较同一清单内同名同配置的人民币报价，不推断市场价。
@@ -1776,14 +1816,14 @@ function quoteUI(it,i){
     var key=x=>JSON.stringify([x.name.trim().toLowerCase(),...state.fields.filter(f=>f.key!=='source').map(f=>String(x[f.key]??''))]);
     var target=key(it);
     var prices=state.items.filter(x=>x!==it && x.price>0 && key(x)===target &&
-      !Specpick.quoteIssue(x) && (!x._quote || x._quoteKey===Specpick.quoteKey(x,state.fields,state.priceUnit))).map(x=>+x.price).sort((a,b)=>a-b);
+      !quotePending(x)).map(x=>+x.price).sort((a,b)=>a-b);
     var n=prices.length;
     if(n>=2){
       var median=(prices[Math.floor((n-1)/2)]+prices[Math.floor(n/2)])/2;
       if(it.price<median*0.7) warning='<p>低价提醒 · 比清单内另 '+n+' 条同名同配置报价的中位数 ¥'+median.toFixed(2)+' 低超过 30%，请核对版本和优惠条件。</p>';
     }
   }
-  var issue=Specpick.quoteIssue(it);
+  var issue=quoteIssue(it);
   if(!it._quote && !issue) return warning;
   var example=it._quote==='gpu-example';
   var info=example?'原图含 8G / 16G · 列表价 ¥4899 · 宣传价 ¥4579':it._quote;
@@ -2276,7 +2316,7 @@ function buildCase(){
       if(pn != null && pn >= 0) price = Math.round(pn * uk * 100) / 100;
     }
     var o = {id:it.id,name:it.name,price:price};
-    if(Specpick.quoteIssue(it) || (it._quote && it._quoteKey!==Specpick.quoteKey(it,state.fields,state.priceUnit))) o.quote_pending=true;
+    if(quotePending(it)) o.quote_pending=true;
     state.fields.forEach(function(f){
       var v = it[f.key];
       o[f.key] = (v === undefined) ? null : v;
@@ -2889,7 +2929,7 @@ function sync(){
     it[key] = el.value;
   });
   state.items.forEach(function(it,i){
-    if(!it._quote && Specpick.quoteIssue(it)) it._quote='原始名称 '+it.name.slice(0,180);
+    if(!it._quote && quoteIssue(it)) it._quote='原始名称 '+it.name.slice(0,180);
     if(it._quoteKey && it._quoteKey!==Specpick.quoteKey(it,state.fields,state.priceUnit)) delete it._quoteKey;
     var box=$('.quote-info[data-i="'+i+'"]');
     if(box){
@@ -2897,6 +2937,7 @@ function sync(){
       if(box.innerHTML!==html) box.innerHTML=html;
     }
   });
+  shotNext();
   save();
 }
 function run(silent){
@@ -2980,6 +3021,16 @@ $('#fileInput').addEventListener('change', function(){
   reader.readAsText(f); this.value='';
 });
 $('#formCard').addEventListener('input', function(e){
+  if(e.target.matches('.i-name,.i-price,.i-field')){
+    const it=state.items[+e.target.dataset.i];
+    if(it._origin?.ocr){
+      delete it._quoteKey;
+      const field=state.fields.find(f=>f.key===e.target.dataset.key);
+      if(field && ['ram_gb','storage_gb','vram_gb'].includes(PasteParser.metric(field))){
+        $('.i-price[data-i="'+e.target.dataset.i+'"]').value='';
+      }
+    }
+  }
   if(e.target.type==='range'){ var v=e.target.parentNode.querySelector('.wv'); if(v) v.textContent=e.target.value; }
   if(e.target.id === 'fBudget') refreshUnitHint();
   if(e.target.classList.contains('i-field')){
@@ -3041,7 +3092,7 @@ $('#formCard').addEventListener('click', function(e){
       $('.i-price[data-i="'+b.dataset.i+'"]').focus();
     }else{
       var identity=String(it._quote).startsWith('显卡身份待核实');
-      var issue=Specpick.quoteIssue(it) || (identity && PasteParser.boardConflict(it.name));
+      var issue=quoteIssue(it) || (identity && PasteParser.boardConflict(it.name));
       if(issue) return toast(issue);
       if(!it.name.trim() || !(it.price>0)) return toast('请填写商品版本和实际到手价');
       if(it._quote==='gpu-example' && ![8,16].includes(Specpick.toNum(it.vram_gb))) return toast('请先选择 8 GB 或 16 GB');
@@ -4546,7 +4597,7 @@ $('#aiWhyAsk').addEventListener('keydown', function(e){
 /* ---------- 资料预览与提交 ---------- */
 const intake=setupIntake({
   showProducts:()=>editorPane('products'),
-  $,esc,readPrice,evidenceView,today:todayStr,
+  $,esc,readPrice,evidenceView,quoteIssue,today:todayStr,
   current:function(){sync();return {...state,pristine:isPristine()};},
   apply:function({fresh,budget,fields,items}){
     snapshot(fresh?'新建商品对比':'追加商品');
