@@ -707,7 +707,18 @@ html{scroll-padding-top:80px}
 .shot-action .mini{color:var(--accent);font-weight:600}
 .card .shot-action .review-warn,.card .ocr-review .review-warn{color:var(--warn)}
 .shot-action button,#shotNext button{min-height:40px;margin:5px 5px 0 0}
-#shotNext{margin:10px 0}
+#shotNext,#draftGuide{margin:10px 0}
+#draftGuide{padding:12px;border-radius:10px;background:var(--accent-bg)}
+#draftGuide .mini,#shotNext .mini{min-height:44px;white-space:normal;margin:4px 3px 0 0}
+.shot-list{max-height:min(36vh,320px);overflow:auto;margin-top:6px}
+.shot-list button,#shotNext .shot-list button{display:flex;align-items:center;gap:8px;width:100%;margin:0;
+  min-height:44px;padding:8px 4px;background:none;border:0;border-top:1px solid var(--line);
+  text-align:left;font-size:13px;white-space:normal;overflow-wrap:anywhere;color:inherit}
+.shot-list span{flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.shot-list b{max-width:53%;color:var(--accent);font-weight:600;text-align:right}
+.shot-list b.review-warn{color:var(--warn)}
+.shot-list button:focus-visible,.shot-list button:hover{background:var(--card)}
+@media(max-width:640px){.draft-item input[data-k],#draftBudget{font-size:16px}}
 .draft-item details{margin:7px 0 0}
 .draft-item pre{max-height:170px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .origin,.origin a,.sources a{color:var(--accent);font-size:12px;overflow-wrap:anywhere}
@@ -1016,6 +1027,15 @@ html{scroll-padding-top:80px}
         </div>
         <div class="small">仅本次核对。厂商可看到访问的型号页，不发送原图、标题、价格或预算。只补固定规格，售价和可选配置请自行核对。</div>
         <div id="autoStatus" class="small" role="status"></div>
+        <div id="draftGuide" hidden>
+          <strong id="draftProgress" role="status"></strong>
+          <div id="draftMissing" class="small"></div>
+          <div class="small">点商品定位。未知价须逐件填写并核实，不能批量确认。未勾选的截图商品仅留在本页，刷新后清除。</div>
+          <button class="mini" type="button" id="draftNext">下一件待核</button>
+          <button class="mini" type="button" id="draftFinish">前往确认加入</button>
+          <button class="mini" type="button" id="draftCompare" hidden>查看已加入商品</button>
+          <div class="shot-list" id="draftIndex"></div>
+        </div>
         <div id="draftRows"></div>
         <div class="capture-line"><button class="primary" id="acceptRows">确认加入</button>
           <button class="mini" id="clearRows">清除预览</button><span class="small" id="modeHint"></span></div>
@@ -1029,8 +1049,10 @@ html{scroll-padding-top:80px}
         <div class="list-bar"><h2>候选商品</h2><button class="mini" id="btnAddItem">＋ 手动添加</button></div>
         <div id="shotNext" hidden>
           <div class="small" id="shotSummary" role="status"></div>
+          <button class="mini" type="button" id="backDraft" hidden>继续核对剩余商品</button>
           <button class="mini" type="button" id="shotPending">继续核价</button>
           <button class="mini" type="button" id="shotCompare">查看比较结果</button>
+          <div class="shot-list" id="shotIndex"></div>
         </div>
         <div id="items"></div>
       </div>
@@ -1795,28 +1817,77 @@ function originLine(it){
     evidenceView(ref.facts,it,state.fields);
 }
 function quoteIssue(it,fields=state.fields){
+  if(it._origin?.ocr && it._quote?.startsWith('显卡身份待核实')){
+    const conflict=PasteParser.boardConflict(it.name);
+    if(conflict) return conflict;
+  }
   return Specpick.quoteIssue(it) || (it._origin?.ocr?PasteParser.selectionIssue(it,fields):'');
 }
 function quotePending(it){
   return !!(quoteIssue(it) || (it._quote && it._quoteKey!==Specpick.quoteKey(it,state.fields,state.priceUnit)));
 }
+// 两处清单只负责定位。核价仍需逐件操作，推荐资格只读本次引擎结果。
+function shotListEntry(i,label,status,warn){
+  return '<button type="button" data-jump="'+i+'"><span>'+esc(label)+'</span><b'+
+    (warn?' class="review-warn"':'')+'>'+esc(status)+'</b></button>';
+}
 function shotNext(){
-  const shots=state.items.filter(it=>it._origin?.ocr);
+  const shots=state.items.map((it,i)=>({it,i})).filter(({it})=>it._origin?.ocr);
   $('#shotNext').hidden=!shots.length;
   if(!shots.length) return;
-  const count=shots.filter(quotePending).length;
-  $('#shotSummary').textContent='截图商品 '+shots.length+' 件 · 已核价 '+(shots.length-count)+' 件'+
-    (count?' · 待核价 '+count+' 件':'。可查看比较结果，预算和硬性要求仍然生效。');
-  $('#shotPending').hidden=!count;
+  const fresh=stateKey()===lastRunKey;
+  const result=fresh?lastResult:null;
+  const accepted=new Map(result?.accepted.map(s=>[s.item_id,s]));
+  const rejected=new Map(result?.rejected.map(r=>[r.item_id,r.reasons]));
+  let pending=0,eligible=0;
+  const html=shots.map(({it,i})=>{
+    const score=accepted.get(it.id);
+    let label, warn=true;
+    if(quotePending(it)){
+      pending++;
+      const needs=[];
+      if(!it.name.trim() || quoteIssue(it)) needs.push('核型号/版本');
+      else if(it._quote?.startsWith('显卡身份待核实')) needs.push('核品牌/型号');
+      if(!(it.price>0)) needs.push('补价格');
+      label=needs.join(' · ') || '确认到手价';
+    }else if(!result) label=fresh?'检查报告错误':'待重算';
+    else if(score?.is_recommendable){eligible++;label='可参与推荐';warn=false;}
+    else if(score) label=score.is_scorable?'数据不足':'缺评分数据';
+    else label=rejected.get(it.id)?.[0] || '未通过硬要求';
+    return shotListEntry(i,it.id+' · '+it.name,label,warn);
+  }).join('');
+  const list=$('#shotIndex');
+  if(list.innerHTML!==html) list.innerHTML=html;
+  $('#shotSummary').textContent='截图商品 '+shots.length+' 件 · 已核价 '+(shots.length-pending)+' 件'+
+    (pending?' · 待核价 '+pending+' 件':'')+
+    (result?' · 可参与推荐 '+eligible+' 件':fresh?' · 请检查报告错误':' · 查看比较结果后更新推荐资格');
+  $('#shotPending').hidden=!pending;
 }
+function focusShot(i){
+  const it=state.items[i];
+  if(!it?._origin?.ocr) return;
+  const field=!it.name.trim() || quoteIssue(it)?'.i-name':!(it.price>0)?'.i-price':
+    quotePending(it)?'[data-confirm-price]':'.i-name';
+  let target=$(field+'[data-i="'+i+'"]');
+  if(!quotePending(it) && lastRunKey===stateKey()){
+    const score=lastResult?.accepted.find(s=>s.item_id===it.id);
+    if(score && !score.is_recommendable){
+      const details=target.closest('.item').querySelector('.parameters');
+      details.open=true;
+      target=[...details.querySelectorAll('.i-field')].find(el=>score.missing_metrics.includes(el.dataset.key))
+        || details.querySelector('summary');
+    }
+  }
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'center',behavior:'instant'});
+}
+$('#shotIndex').onclick=e=>{
+  const b=e.target.closest('[data-jump]');
+  if(b){sync();focusShot(+b.dataset.jump);}
+};
 $('#shotPending').onclick=()=>{
   sync();
-  const i=state.items.findIndex(it=>it._origin?.ocr && quotePending(it));
-  if(i<0) return;
-  const it=state.items[i];
-  const field=quoteIssue(it)?'.i-name':!(it.price>0)?'.i-price':'[data-confirm-price]';
-  const target=$(field+'[data-i="'+i+'"]');
-  target.focus();target.scrollIntoView({block:'center'});
+  focusShot(state.items.findIndex(it=>it._origin?.ocr && quotePending(it)));
 };
 $('#shotCompare').onclick=()=>run();
 function quoteUI(it,i){
@@ -2514,6 +2585,7 @@ function renderReport(res){
     return;
   }
   if(res.errors.length){
+    lastResult=null;
     el.innerHTML = '<div class="err">先修好这几处，再生成报告：</div><ul class="plain">'+
       res.errors.map(function(e){return '<li>'+esc(e)+'</li>';}).join('')+'</ul>';
     return;
@@ -2974,6 +3046,7 @@ function run(silent){
   if(!silent && window.innerWidth <= 1000) $('#reportCard').scrollIntoView({behavior:'smooth',block:'start'});
   // 记下这份结论对应的输入；之后任何改动都会让「已过期」提示浮出来
   lastRunKey = stateKey();
+  shotNext();
   refreshStale();
   return res;
 }
@@ -4619,7 +4692,7 @@ $('#aiWhyAsk').addEventListener('keydown', function(e){
 /* ---------- 资料预览与提交 ---------- */
 const intake=setupIntake({
   showProducts:()=>editorPane('products'),
-  $,esc,readPrice,evidenceView,quoteIssue,today:todayStr,
+  $,esc,readPrice,evidenceView,quoteIssue,shotListEntry,today:todayStr,
   current:function(){sync();return {...state,pristine:isPristine()};},
   apply:function({fresh,budget,fields,items}){
     snapshot(fresh?'新建商品对比':'追加商品');
@@ -4631,7 +4704,7 @@ const intake=setupIntake({
     renderForm();saveNow();run(true);
     $('#reportCard').parentElement.scrollTop=0;
     editorPane('products');
-    $('#step4').scrollIntoView({block:'start'});
+    $('#step4').scrollIntoView({block:'start',behavior:'instant'});
     toast('已加入 '+items.length+' 件，核对价格和权重后再决定。');
   }
 });
