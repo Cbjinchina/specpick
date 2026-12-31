@@ -56,7 +56,10 @@
     if(!q) return catalog.slice();
     if(selected) return [selected];
     if(q.length<2) return [];
-    return catalog.filter(r=>token(r.name).includes(q) || token(r.alias||'').includes(q));
+    return catalog.filter(r=>{
+      const brand=/^(?:iPhone|MacBook)/.test(r.name)?'Apple':r.name.split(' ')[0];
+      return token(r.name).includes(q) || token(brand)===q || (r.alias && token(brand+r.alias).includes(q));
+    });
   }
   const publicLinks=new Set(catalog.map(r=>r.url));
   // 必须找到每个字段，且同字段的所有读数一致，避免把另一款的数值拼进来。

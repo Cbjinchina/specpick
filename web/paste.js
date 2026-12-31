@@ -577,5 +577,5 @@
         warnings:['已合并图 '+ids+' 的同名同容量商品，请确认版本和店铺',...primary.warnings]}];
     });
   }
-  return {requiredChoice,selectionIssue,boardConflict,cardQuote,cardRow,titleRetry,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
+  return {saleReason,requiredChoice,selectionIssue,boardConflict,cardQuote,cardRow,titleRetry,metric,scanRows,parse,priceOf,extract,project,fieldsFor,guessFor:(label,text)=>project(extract(text),{label,type:'number'})};
 });

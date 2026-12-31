@@ -687,6 +687,9 @@ html{scroll-padding-top:80px}
 #pasteNote,#draftError{font-size:13px;overflow-wrap:anywhere;color:var(--accent)}
 .official-panel{padding:9px 0;overflow-wrap:anywhere}
 .official-panel button{margin:6px 5px 4px 0}
+.merchant-proof{padding:10px;margin:6px 0 10px;background:var(--accent-bg);border-radius:10px;overflow-wrap:anywhere;line-height:1.65}
+.merchant-proof b{color:var(--accent)}
+.quote-info{overflow-wrap:anywhere}
 .evidence{margin:8px 0;overflow-wrap:anywhere;line-height:1.6}
 .evidence ul{margin:3px 0 8px;padding-left:1.3em}
 #draftError,#pasteNote.warn,.review-warn{color:var(--warn)}
@@ -973,9 +976,10 @@ html{scroll-padding-top:80px}
       <div id="pagePanel" hidden>
         <form class="capture-line" id="linkForm">
           <input id="productLink" type="url" placeholder="粘贴公开的 https:// 商品页链接" aria-label="商品页地址" required>
-          <button class="primary" type="submit">读取商品页</button>
+          <button class="primary" type="submit">查标价与参数</button>
         </form>
-        <div class="small">会直接访问该网址，不带账号信息。请勿粘贴带登录凭据的链接。若站点禁止跨域读取，可粘贴商品文字，或载入保存的 HTML / JSON 文件。</div>
+        <div class="small">仅读取你指定的公开页，不带账号信息。请勿粘贴登录、订单或个人链接。页面标价需核对店铺、版本及结算条件，确认到手价后才参与推荐。</div>
+        <div class="small">若站点限制跨域，请自行打开商家页，粘贴商品文字或导入保存的网页。<a id="visitProduct" target="_blank" rel="noopener noreferrer" hidden>打开商品页核价 ↗</a></div>
         <label class="file-label">读取本地商品页<input id="pageFile" type="file" accept=".html,.htm,.json"></label>
       </div>
       <div id="imagePanel" hidden>
@@ -1326,6 +1330,7 @@ html{scroll-padding-top:80px}
 <script src="models.js"></script>
 <script src="official_catalog.js"></script>
 <script src="official.js"></script>
+<script src="merchant.js"></script>
 <script src="sources.js"></script>
 <script src="local_ocr.js"></script>
 <script src="intake.js"></script>
@@ -1592,8 +1597,12 @@ function normalize(s){
     if(it._origin && typeof it._origin.label==='string'){
       o._origin={label:it._origin.label.slice(0,80),date:String(it._origin.date||'').slice(0,10),
         url:ProductSources.citation(it._origin.url)};
-      if(it._origin.ocr===true){
-        o._origin.ocr=true;
+      if(it._origin.ocr===true || it._origin.merchant){
+        if(it._origin.ocr===true) o._origin.ocr=true;
+        if(it._origin.merchant){
+          o._origin.merchant=ProductSources.merchantRecord(it._origin.merchant);
+          if(!o._quote) o._quote='商品页标价，请核实版本和实际到手价';
+        }
         o._origin.required=Array.isArray(it._origin.required)?it._origin.required.filter(k=>
           ['ram_gb','storage_gb','vram_gb','edition','connector'].includes(k)).slice(0,5):[];
       }
@@ -1820,6 +1829,7 @@ function originLine(it){
   return '<div class="origin">'+esc(it.id)+' · '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>':label)+' · '+esc(ref.date)+
     (supplement?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(supplement)+'">补充规格 ↗</a>':'')+'</div>'+
     (ref.inputName && ref.inputName!==it.name?'原始名称 · '+esc(ref.inputName):'')+
+    (ref.merchant?'<div class="small merchant-proof">'+esc(ProductSources.merchantSummary(ref.merchant))+'</div>':'')+
     evidenceView(ref.facts,it,state.fields);
 }
 function quoteIssue(it,fields=state.fields){
@@ -1827,7 +1837,8 @@ function quoteIssue(it,fields=state.fields){
     const conflict=PasteParser.boardConflict(it.name);
     if(conflict) return conflict;
   }
-  return Specpick.quoteIssue(it) || ProductSources.partConflict(it,fields) || (it._origin?.ocr?PasteParser.selectionIssue(it,fields):'');
+  return Specpick.quoteIssue(it) || ProductSources.partConflict(it,fields) ||
+    (it._origin?.ocr || it._origin?.merchant?PasteParser.selectionIssue(it,fields):'');
 }
 function quotePending(it){
   return !!(quoteIssue(it) || (it._quote && it._quoteKey!==Specpick.quoteKey(it,state.fields,state.priceUnit)));
@@ -3119,10 +3130,11 @@ $('#fileInput').addEventListener('change', function(){
 $('#formCard').addEventListener('input', function(e){
   if(e.target.matches('.i-name,.i-price,.i-field')){
     const it=state.items[+e.target.dataset.i];
-    if(it._origin?.ocr){
+    if(it._origin?.ocr || it._origin?.merchant){
       delete it._quoteKey;
       const field=state.fields.find(f=>f.key===e.target.dataset.key);
-      if(field && ['ram_gb','storage_gb','vram_gb'].includes(PasteParser.metric(field))){
+      if((it._origin.merchant && e.target.matches('.i-name')) ||
+         (field && ['ram_gb','storage_gb','vram_gb'].includes(PasteParser.metric(field)))){
         $('.i-price[data-i="'+e.target.dataset.i+'"]').value='';
       }
     }
@@ -3194,7 +3206,7 @@ $('#formCard').addEventListener('click', function(e){
       if(it._quote==='gpu-example' && ![8,16].includes(Specpick.toNum(it.vram_gb))) return toast('请先选择 8 GB 或 16 GB');
       if(identity && !confirm('已对照原图核实品牌、型号、显存和到手价？\n'+it.name+'\n如有误，请取消并修改商品信息。')) return;
       it._quoteKey=Specpick.quoteKey(it,state.fields,state.priceUnit);
-      if(it._origin?.ocr){
+      if(it._origin?.ocr || it._origin?.merchant){
         const fact=ProductSources.quoteFact(it,state.fields,state.priceUnit);
         it._origin.facts=ProductSources.cleanFacts([fact,...(it._origin.facts||[])]);
         renderItems();

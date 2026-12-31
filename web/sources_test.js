@@ -167,6 +167,8 @@ for(const record of O.search('')){
   eq(P.fieldsFor([record]).length,Object.keys(record.specs).length);
 }
 eq(O.search('RTX 5060 Ti').length,6);
+eq(O.search('技嘉 RTX 5070').length,3);
+eq(O.search('Apple').length,10);
 eq(O.match('苹果 iPhone 17 Pro Max 512GB 国行').specs.weight_g,231);
 eq(O.match('MacBook Pro M5 14.2英寸').specs.weight_g,1550);
 eq(O.match('ASUS DUAL-RTX5060TI-O8G').specs.vram_gb,8);
@@ -200,3 +202,4 @@ eq(S.preferred([JSON.parse(JSON.stringify(live))],battery,k70.name),null);
 eq(S.preferred(S.cleanFacts([live]),battery,k70.name)?.source,'官网在线复核');
 eq(S.preferred(S.factsFor([{...O.observation(k70,true)}],[battery]),battery,k70.name),null);
 console.log('OK · '+n+' 项资料提取与来源检查');
+require('./merchant_test.js');

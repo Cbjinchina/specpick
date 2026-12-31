@@ -44,8 +44,12 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   function lookupControl(model){
     return model?'<button class="mini" type="button" data-lookup>联网查缺项 · '+esc(model.name)+'</button><div class="small" role="status"></div>':'';
   }
+  function officialFor(row){
+    return row.catalogIssue?null:OfficialSpecs.match(row.name);
+  }
   function officialPanel(row){
-    const record=OfficialSpecs.match(row.name);
+    if(row.catalogIssue) return '<div class="small review-warn">'+esc(row.catalogIssue)+'，已暂停官网补全。</div>';
+    const record=officialFor(row);
     if(!record) return '<div class="small">暂无精确匹配。请核对地区、完整型号或厂商料号，可在「查型号」查看官网目录。</div>';
     const data=OfficialSpecs.observation(record);
     const values=PasteParser.fieldsFor([data]).map(f=>f.label+' '+data.specs[f.key]).join(' · ');
@@ -59,13 +63,15 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       (filled.length && row.officialUsed===record && row.invalidRecord!==record?'<div class="small">已补 '+filled.length+' 项固定规格</div>':'')+
       '<button type="button" class="mini" data-official="live">联网复核官网</button>'+
       (row.invalidRecord===record || row.officialUsed?'':'<button type="button" class="mini" data-official="local">核对并补缺项</button>')+
+      '<div class="small"><a rel="noopener noreferrer" target="_blank" href="https://search.jd.com/Search?keyword='+encodeURIComponent(record.name)+
+      '">去京东查同款 ↗</a> · 点击仅带目录型号。请核对具体版本，用「商品链接」读取标价。</div>'+
       '<div role="status" class="small"></div>';
   }
   // 分批加入后，同一批已加入商品仍可提供原图中的冲突报价。
   let priorShots=[];
   function evidenceFor(row){
     const obs=row.catalogEntry?[]:row.observations.slice();
-    const record=OfficialSpecs.match(row.name);
+    const record=officialFor(row);
     if(record && row.invalidRecord!==record){
       const data=OfficialSpecs.observation(record,row.liveRecord===record);
       obs.push(ProductSources.observe(data,data.source,row.liveRecord===record?row.liveTime:row.observations[0].time));
@@ -226,13 +232,16 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       const warning='<div class="small review-warn">'+esc(reasons.join(' · '))+'</div>';
       const evidence='<details'+(r.ocr && reasons.length?' open':'')+'><summary>查看原文与来源</summary>'+
         (r.ocr?'':'<div class="origin">'+source+' · '+today()+'</div>')+'<pre>'+esc(r.evidence)+'</pre></details>';
+      const merchant=r.merchant?'<div class="small merchant-proof"><b>页面报价待核</b> · '+source+
+        '<br>'+esc(ProductSources.merchantSummary(r.merchant))+
+        '<br>请填实际到手价，加入后点「确认此版本与到手价」。</div>':'';
       const review=r.ocr?'<div class="ocr-review"><div class="shot-source">'+source+
         (r.raw?.price?' · 识别标价 '+esc(r.raw.price):' · 价格待核')+'</div>'+warning+evidence+
         '<div class="capture-line"><button type="button" class="mini" data-edit-shot="name">修正名称</button>'+
         (r.price?'<button type="button" class="mini" data-edit-shot="price">修正到手价</button>':'')+'</div></div>':'';
       return '<div class="draft-item">'+
         (r.preview?'<img alt="商品截图局部" style="max-width:100%;max-height:190px" src="'+esc(r.preview)+'">':'')+
-        review+'<div class="name-price">'+
+        review+merchant+'<div class="name-price">'+
         '<input type="checkbox" aria-label="选择第 '+(i+1)+' 件" '+(r.checked?'checked':'')+'>'+
         '<input data-k="name" aria-label="名称 '+(i+1)+'" value="'+esc(r.name)+'">'+
         '<input data-k="price" inputmode="decimal" aria-label="价格 '+(i+1)+' '+unit+'" placeholder="'+unit+' 到手价" value="'+esc(r.price)+'"></div>'+
@@ -284,7 +293,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     lockLookup();
   }
   function applied(row){
-    const record=OfficialSpecs.match(row.name);
+    const record=officialFor(row);
     return record && row.autoRecord===record && row.invalidRecord!==record &&
       (!row.officialUsed || row.officialUsed===record)?record:null;
   }
@@ -302,9 +311,9 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     }
   }
   function dispute(row){
-    const record=OfficialSpecs.match(row.name), edits=row.edits[selectedMode];
+    const record=officialFor(row), edits=row.edits[selectedMode];
     if(!record || row.invalidRecord===record ||
-      !(applied(row) || row.liveRecord===record || row.officialUsed===record || row.reviewRecord===record)) return null;
+      !(applied(row) || row.liveRecord===record || row.officialUsed===record || row.reviewRecord===record || row.merchant)) return null;
     const value=f=>edits[f.key]??PasteParser.project(row,f);
     const diff=fields.filter(f=>ProductSources.fixedField(record,f) && value(f)!=null && value(f)!=='' &&
       Number(value(f))!==record.specs[f.key]);
@@ -323,7 +332,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   async function verifyBatch(){
     if(!auto.checked || !rows.length) return;
     const ticket=++generation;
-    const matches=rows.map(r=>OfficialSpecs.match(r.name));
+    const matches=rows.map(officialFor);
     const unique=new Set(matches.filter(Boolean));
     pending=unique.size>0;
     lockLookup();
@@ -340,7 +349,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     let live=0, invalid=0, unavailable=0;
     rows.forEach((row,i)=>{
       const record=matches[i];
-      if(!record || record!==OfficialSpecs.match(row.name)) return;
+      if(!record || record!==officialFor(row)) return;
       const result=results.get(record);
       row.unavailable=null;
       if(result.time){
@@ -370,7 +379,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   fallback.onclick=()=>{
     collect();
     for(const row of rows){
-      const record=OfficialSpecs.match(row.name);
+      const record=officialFor(row);
       if(record && row.unavailable===record && row.invalidRecord!==record) row.autoRecord=record;
     }
     fallback.hidden=true;
@@ -389,6 +398,11 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       delete row.verified;
       updateShot(card,row,evidenceFor(row));guide();
       return;
+    }
+    if(row.merchant){
+      const field=fields.find(f=>f.key===key);
+      if(key==='name' || (field && ['ram_gb','storage_gb','vram_gb'].includes(PasteParser.metric(field))))
+        row.price=card.querySelector('[data-k=price]').value='';
     }
     if(row.ocr){
       if(row.verified || key==='name' || key==='price') row.changed=true;
@@ -430,7 +444,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     const panel=button.parentElement;
     const status=panel.querySelector('[role=status]');
     const name=()=>card.querySelector('[data-k=name]').value.trim();
-    const model=action?OfficialSpecs.match(row.name):ProductSources.matchTitle(row.name);
+    const model=action?officialFor(row):ProductSources.matchTitle(row.name);
     if(!model || name()!==row.name){
       collect();draw();note('商品名已更新，请重新核对匹配型号。');return;
     }
@@ -588,7 +602,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     if(b.matches('[data-lookup],[data-official]')){
       if(pending) return;
       if(auto.checked && b.dataset.official==='live'){
-        requests.delete(OfficialSpecs.match(row.name));
+        requests.delete(officialFor(row));
         return verifyBatch();
       }
       return supplement(card,row,b);
@@ -644,9 +658,10 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     const n=rows.length;
     for(const r of input){
       if((!r.name && !r.preview) || rows.length>=limit) continue;
-      const key=JSON.stringify([r.name,r.price,r.specs,r.values,r.url,r.source||source,r.ocr?r.evidence:null]);
+      const key=JSON.stringify([r.name,r.price,r.specs,r.values,r.url,r.source||source,r.ocr?r.evidence:null,
+        r.merchant?.identity,r.merchant?.seller,r.merchant?.offers]);
       if([...priorShots,...rows].some(x=>x.origKey===key)) continue;
-      const observations=(r.observations||[r]).map(x=>ProductSources.observe(x,source));
+      const observations=(r.observations||[r]).map(x=>ProductSources.observe(x,source,x.merchant?.readAt));
       rows.push({...r,observations,inputName:r.name,originalPrice:readPrice(r.price),
         required:r.ocr?PasteParser.requiredChoice(r.evidence):[],price:r.weakPrice?null:r.price,origKey:key,checked:!r.ocr,source:r.source||source,
         ...emptyEdits()});
@@ -674,6 +689,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     const items=[];
     const used=newMode()?[]:state.items;
     const same=(a,b)=>a.name.replace(/\s/g,'')===b.name.replace(/\s/g,'') && a.price===b.price &&
+      a._origin?.merchant?.identity===b._origin?.merchant?.identity && a._origin?.merchant?.seller===b._origin?.merchant?.seller &&
       fields.every(f=>String(a[f.key]??'')===String(b[f.key]??''));
     for(const r of rows.filter(row=>row.checked)){
       const price=readPrice(r.price);
@@ -689,6 +705,11 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       if(!r.name) return message('勾选的商品需要有名称。');
       if(r.price!=='' && (price==null || price<0)) return message('请检查「'+r.name+'」的价格，未知可以留空。');
       const it={name:r.name,price,_origin:{label:r.source,url:r.url||'',date:today()}};
+      if(r.merchant){
+        if(draftUnit!=='cny') return message('商品页报价以人民币核对，请改为新建人民币对比。');
+        it._origin.merchant=ProductSources.merchantRecord(r.merchant);
+        it._origin.required=PasteParser.requiredChoice(r.evidence);
+      }
       if(r.supplement) it._origin.supplement=r.supplement;
       for(const f of fields) it[f.key]=r.edits[selectedMode][f.key]??'';
       const conflict=ProductSources.partConflict(it,fields);
@@ -770,7 +791,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     for(const record of records){
       const b=document.createElement('button');
       b.type='button';b.className='mini';
-      b.textContent=record.name+' · '+record.checked+' ＋';
+      b.textContent=[record.name,record.alias,record.checked].filter(Boolean).join(' · ')+' ＋';
       b.onclick=()=>{
         const row=OfficialSpecs.observation(record);
         row.catalogEntry=true;
@@ -793,10 +814,17 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   $('#searchForm').onsubmit=e=>{e.preventDefault();search();};
   $('#modelQuery').oninput=()=>{$('#matches').replaceChildren();$('#officialMatches').replaceChildren();note('');};
   all('[data-q]').forEach(b=>b.onclick=()=>{$('#modelQuery').value=b.dataset.q;search();});
+  $('#productLink').oninput=()=>{
+    const u=ProductSources.merchantUrl($('#productLink').value.trim());
+    const a=$('#visitProduct');
+    a.hidden=!u;
+    if(u) a.href=u.href;
+    else a.removeAttribute('href');
+  };
   $('#linkForm').onsubmit=e=>{
     e.preventDefault();
     const url=$('#productLink').value.trim();
-    if(!ProductSources.publicUrl(url)) return note('仅支持公开 HTTPS 页面，不接受含账号密码、IP 地址或非标准端口的链接。',true);
+    if(!ProductSources.merchantUrl(url)) return note('仅支持公开 HTTPS 页面，请去掉登录、凭据或订单信息。不能使用 IP 地址或非标准端口。',true);
     read(()=>ProductSources.fromLink(url),'无法直接读取。网站可能限制跨域、需要登录或没有结构化商品资料。可粘贴文字或读取保存的网页文件。');
   };
   $('#pageFile').onchange=function(){

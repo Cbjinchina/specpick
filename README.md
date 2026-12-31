@@ -41,8 +41,8 @@
 
 | 入口 | 能读什么 | 网络与限制 |
 | --- | --- | --- |
-| 查型号 | 可用「红米 K70 至尊版」试查。选择机型后核对地区、容量和规格，自填到手价 | 名称在本机匹配。选中结果后请求 jsDelivr，失败再尝试 GitHub。来源是 [bytecharts 整理的 GSMArena 资料](https://github.com/bytecharts/device_specs_gsmarena/tree/8be80e6dca116988484fb968add3d7a50e5f844b)，有地区、版本和时效差异 |
-| 商品链接 | 解析 HTTPS 商品页的 Product JSON-LD、商品元数据或单商品参数表 | 仅访问你指定的网址。跨域、重定向、登录或动态页面可能失败。另可直接载入本机 HTML / JSON |
+| 查型号 | 可用「红米 K70 至尊版」试查。选择机型后核对地区、容量和规格，自填到手价 | 本机目录可选带日期的官网快照。选中第三方结果后请求 jsDelivr，失败再尝试 GitHub。来源是 [bytecharts 整理的 GSMArena 资料](https://github.com/bytecharts/device_specs_gsmarena/tree/8be80e6dca116988484fb968add3d7a50e5f844b)，有地区、版本和时效差异 |
+| 商品链接 | [查公开标价和参数](docs/INTAKE.md#商家公开标价)，支持 Product / Offer、商品元数据或单商品参数表。核实版本和到手价后才参与推荐 | 仅访问你指定的网址。跨域、重定向、登录或动态页面可能失败。另可直接载入本机 HTML / JSON |
 | 粘贴文字 | 同时提取多件商品的名称、报价和有单位的规格 | 离线可用。对照原文核实折扣、单位和版本 |
 | 读截图 | 拖入、粘贴或选择图片，在本机读出中英文再核对 | 默认构建点击识别后从 jsDelivr 下载并校验 Tesseract 和字库，无需登录。内置字库版可断网识别。正式应用还可另选云端 AI 识图，需登录并发送图片 |
 

@@ -1,8 +1,8 @@
 /* 资料入口。外部请求只在用户主动读取时发出，不携带表单、登录信息或来源页。 */
 (function(root, factory) {
-  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'), require('./official.js'));
-  else root.ProductSources=factory(ModelIndex, PasteParser, OfficialSpecs);
-})(typeof self!=='undefined' ? self : this, function(index, parser, official) {
+  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'), require('./official.js'),require('./merchant.js'));
+  else root.ProductSources=factory(ModelIndex, PasteParser, OfficialSpecs,MerchantOffers);
+})(typeof self!=='undefined' ? self : this, function(index, parser, official, merchant) {
   'use strict';
   const normalize = name => name.normalize('NFKC').toLowerCase()
     .replace(/红米/g,'redmi').replace(/小米/g,'xiaomi').replace(/一加/g,'oneplus')
@@ -58,6 +58,14 @@
     if(official.isCatalogUrl(u.href)) return u.href;
     u.search='';
     return u.href;
+  }
+  function merchantUrl(value){
+    const u=publicUrl(value);
+    if(!u || /;jsessionid=/i.test(u.pathname)) return null;
+    for(const key of u.searchParams.keys()){
+      if(/token|password|passwd|secret|session|cookie|credential|signature|authorization|^(?:auth|pwd|sid|api[_-]?key|sign|ticket|order[_-]?id)$/i.test(key)) return null;
+    }
+    return u;
   }
   // 用匿名 CORS 读取公开页面。禁止重定向、认证和代理回退，限制解码前的响应体积。
   async function read(url, timeout=15000) {
@@ -154,38 +162,52 @@
   }
 
   const list=x=>Array.isArray(x)? x : (x?[x]:[]);
-  function productRow(p){
+  function productRow(p,url=''){
     if(typeof p?.name!=='string' || !p.name.trim()) return null;
-    const offers=list(p.offers);
-    const priceSet=new Set(offers.map(o=>o?.priceCurrency==='CNY' &&
-      /^\d+(?:\.\d{1,2})?$/.test(String(o.price)) && +o.price>0 && +o.price<=1e12 ? +o.price : null));
-    const price=priceSet.size===1 ? [...priceSet][0] : null;
     const details=list(p.additionalProperty).slice(0,60)
       .filter(f=>f?.name && f.value!=null)
       .map(f=>plain(f.name)+': '+plain(f.value)+' '+plain(f.unitText));
     if(p.weight?.value && /^(?:GRM|KGM)$/.test(p.weight.unitCode)){
       details.push('重量 '+p.weight.value+(p.weight.unitCode==='GRM'?'g':'kg'));
     }
-    const evidence=[plain(p.name),...details,plain(p.description)].filter(Boolean).join('\n');
+    const versions=[p.model,p.size,p.color].filter(x=>typeof x==='string').map(plain);
+    const evidence=[plain(p.name),...versions,...details,plain(p.description)].filter(Boolean).join('\n');
     const data=parser.extract(evidence);
-    if(!price) data.warnings.push('没有唯一的人民币报价，请补到手价');
-    else data.warnings.push('页面标价可能与结算价不同');
-    return {name:plain(p.name),price,evidence,ambiguousPrice:offers.length>1,...data};
+    const quote=merchant.inspect(p,evidence,Date.now(),url);
+    const m=quote.merchant;
+    if(quote.price) data.raw.price=['CNY '+quote.price,m.identity||'未列 SKU',m.seller||'店铺未列',m.until&&'截至 '+m.until].filter(Boolean).join(' · ');
+    return {name:plain(p.name),evidence,...data,...quote};
   }
   // 不把外部页面插进当前文档。template 的内容保持惰性，忽略脚本和图片等资源。
   function fromPage(html, url=''){
     if(html.length>3*1024*1024) throw Error('页面过大');
-    const rows=[];
+    const rows=[], products=[], references=new Map();
     const visit=(obj,depth=0)=>{
-      if(!obj || typeof obj!=='object' || depth>8 || rows.length>=20) return;
+      if(!obj || typeof obj!=='object' || depth>8 || products.length>=100) return;
       if(Array.isArray(obj)){obj.forEach(x=>visit(x,depth+1));return;}
-      if(list(obj['@type']).some(t=>/(?:^|\/)Product$/i.test(t))){
-        const row=productRow(obj);
-        if(row) rows.push(row);
+      if(list(obj['@type']).some(t=>/(?:^|\/)Product$/i.test(t)) && obj.name){
+        products.push(obj);
       }
+      // 仅解析本页唯一的 Offer 引用。重复 ID 不取第一条，也不请求其他资源。
+      const id=obj['@id'];
+      if(typeof id==='string' && id && obj['@type']) references.set(id,references.has(id)?null:obj);
       for(const k of ['@graph','mainEntity','itemListElement','item','hasVariant']) visit(obj[k],depth+1);
     };
-    if(/^[\s\uFEFF]*[\[{]/.test(html)) visit(JSON.parse(html));
+    function structured(){
+      const ref=o=>o?.['@id'] && Object.keys(o).length===1?o['@id']:null;
+      const uses=new Map();
+      for(const p of products) for(const o of list(p.offers)){
+        const id=ref(o);
+        if(id) uses.set(id,(uses.get(id)||0)+1);
+      }
+      for(const p of products){
+        const offers=list(p.offers).map(o=>uses.get(ref(o))===1?references.get(ref(o))||o:o);
+        const row=productRow({...p,offers},url);
+        if(row) rows.push(row);
+        if(rows.length===20) break;
+      }
+    }
+    if(/^[\s\uFEFF]*[\[{]/.test(html)){visit(JSON.parse(html));structured();}
     else {
       const temp=document.createElement('template');
       temp.innerHTML=html;
@@ -193,11 +215,22 @@
       for(const tag of dom.querySelectorAll('script[type="application/ld+json" i]')){
         try{visit(JSON.parse(tag.textContent));}catch{/* 一条数据损坏不影响同页其他商品 */}
       }
+      structured();
+      const metaAll=k=>Array.from(dom.querySelectorAll('meta[property="'+k+'"]'),t=>t.content);
+      const meta=k=>{
+        const values=metaAll(k);
+        return values.length===1?values[0]:undefined;
+      };
+      const amounts=metaAll('product:price:amount');
+      if(amounts.length && rows.length){
+        for(const row of rows) if(row.price && (rows.length>1 || amounts.length!==1 ||
+          Number(amounts[0])!==row.price || meta('product:price:currency')!=='CNY'))
+          holdPage(row,'页面元数据的价格或版本与商品报价无法对应');
+      }
       if(!rows.length){
-        const meta=k=>dom.querySelector('meta[property="'+k+'"]')?.content;
         if(meta('og:type')?.includes('product') || meta('product:price:amount')){
           const row=productRow({name:meta('og:title'),description:meta('og:description'),
-            offers:{price:meta('product:price:amount'), priceCurrency:meta('product:price:currency')}});
+            offers:{price:meta('product:price:amount'), priceCurrency:meta('product:price:currency')}},url);
           if(row) rows.push(row);
         }
       }
@@ -209,27 +242,48 @@
           if(tr.cells.length!==2) continue;
           const [key,value]=Array.from(tr.cells,c=>plain(c.textContent));
           if(!key || !value) continue;
-          if(/^(?:价格|售价|到手价)[：:]?$/.test(key)){
+          if(/^(?:价格|售价|到手价|会员价|券后价|指导价|起售价|原价)[：:]?$/.test(key)){
             const quote=value.normalize('NFKC').match(/^(?:¥\s*)?(\d+(?:\.\d+)?)\s*元?$/);
-            offers.push(quote && /[元¥￥]/.test(value)?{priceCurrency:'CNY',price:quote[1]}:{});
+            offers.push(quote && /[元¥￥]/.test(value)?{priceCurrency:'CNY',price:quote[1],name:key}:{});
           } else if(/屏幕|刷新率|重量|充电|快充|电池|内存|存储|芯片|处理器|显存|续航|硬盘/.test(key)){
             props.push({name:key,value});
           }
         }
-        const row=productRow({name,additionalProperty:props,offers});
+        const row=productRow({name,additionalProperty:props,offers},url);
         if(row && props.length>=2 && Object.keys(row.specs).length) rows.push(row);
       }
+      dom.querySelectorAll('script,style,noscript,nav,footer,template').forEach(el=>el.remove());
+      const visible=(dom.querySelector('main')||dom).textContent.normalize('NFKC');
+      const terms=parser.saleReason(visible) || /指导价|建议售价|仅限.{0,10}(地区|省|市)|\b(?:msrp|rrp|members? only|starting at)\b/i.test(visible);
+      if(terms) for(const row of rows) if(row.price) holdPage(row,'页面含优惠或非单一售价，无法确定适用商品');
     }
     if(!rows.length) throw Error('没有可读的商品结构化资料');
+    const prices=new Map();
+    for(const r of rows){
+      if(!r.price) continue;
+      const key=JSON.stringify([r.merchant.identity||[r.name,r.specs],r.merchant.seller]);
+      const other=prices.get(key);
+      if(other && (other.price!==r.price || other.name!==r.name)){
+        for(const row of [r,other]) holdPage(row,'同一商品存在不同标价，请核对版本与店铺');
+      }else prices.set(key,r);
+    }
     return rows.map(r=>({...r,url:citation(url),source:url?'商品页资料':'本地商品页文件'}));
   }
+  function holdPage(row,reason){
+    row.price=null;
+    delete row.raw.price;
+    row.merchant.reason=reason;
+    row.quoteNote='商品页待核 · '+reason;
+    row.ambiguousPrice=true;
+  }
   async function fromLink(value){
-    const u=publicUrl(value);
+    const u=merchantUrl(value);
     if(!u) throw Error('请使用公开 HTTPS 商品页');
     return fromPage(await read(u.href),u.href);
   }
   // 同一批中只核对完整型号与关键配置一致的商品，不凭相似名称合并候选。
   function identity(row){
+    if(row.merchant) return null;
     const s=row.specs||{}, title=row.name.normalize('NFKC').toLowerCase().trim().replace(/\s+/g,' ');
     const phone=matchTitle(title);
     if(phone && s.ram_gb && s.storage_gb) return JSON.stringify([phone.path,s.ram_gb,s.storage_gb]);
@@ -242,7 +296,7 @@
     return null;
   }
   function observe(r,source,time=new Date().toISOString()){
-    return inherit(r,{name:r.name,price:r.weakPrice?null:r.price,specs:{...r.specs},raw:r.raw||{},values:r.values,
+    return inherit(r,{name:r.name,price:r.weakPrice?null:r.price,specs:{...r.specs},raw:r.raw||{},values:r.values,merchant:!!r.merchant,
       source:r.source||source,url:citation(r.url),time});
   }
   function cleanFacts(facts){
@@ -291,5 +345,6 @@
     const status=values.size>1?'资料冲突':sources.size>1?'多处一致':sources.size?'单一来源':entries.length?'手动录入':'无来源记录';
     return {entries,status,changed};
   }
-  return {verifyOfficial,fixedField,partConflict,preferred,identity,observe,cleanFacts,factsFor,quoteFact,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+  return {verifyOfficial,fixedField,partConflict,preferred,identity,observe,cleanFacts,factsFor,quoteFact,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length,
+    merchantUrl,merchantRecord:merchant.record,merchantSummary:merchant.summary};
 });
