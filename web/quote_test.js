@@ -75,3 +75,15 @@ test('标题中的容量、版本及字段需一致，不能只改名称沿用�
   assert.ok(P.selectionIssue({name:'iPhone 16 128/256GB'},f));
   assert.equal(P.selectionIssue({name:'小新 Pro 16 16+1TB',ram_gb:'16',storage_gb:'1024'},f),'');
 });
+test('手动核价只作为核对记录，不能凭同一次填写变成多处一致',()=>{
+  const S=require('./sources');
+  const item={name:phone,price:2399,ram_gb:'12',storage_gb:'256'};
+  const link='https://shop.example.org/device/123';
+  const proof=S.quoteFact(item,P.fieldsFor([{specs:item}]),'cny',link+'?private=1#details');
+  assert.equal(proof.url,link);
+  assert.match(proof.raw,/2399.*12\+256/);
+  assert.equal(S.summarize([proof],'price',2399).status,'手动录入');
+  const source={key:'price',source:'本机截图 1',value:'2399'};
+  assert.equal(S.summarize([source,proof],'price',2399).status,'单一来源');
+  assert.equal(S.summarize([{...source,value:'2199'},proof],'price',2399).status,'资料冲突');
+});

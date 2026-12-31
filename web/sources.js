@@ -250,14 +250,23 @@
     }
     return cleanFacts(facts);
   }
+  // 人工核价是带日期的选择记录，不能视为又一个独立来源或自动验真。
+  function quoteFact(item,fields,unit,link='',time=new Date().toISOString()){
+    const url=citation(link);
+    const amount=unit==='vp'?item.price+' 点券':'¥'+item.price;
+    const specs=fields.filter(f=>['ram_gb','storage_gb','vram_gb'].includes(parser.metric(f)) && item[f.key])
+      .map(f=>f.label+' '+item[f.key]);
+    const raw=[amount,item.name,...specs].join(' · ');
+    return {key:'price',value:String(item.price),raw,time,url,source:url?'人工核价 · 自填链接（未联网验证）':'人工核价'};
+  }
   function summarize(facts,key,current){
     const entries=facts.filter(f=>f.key===key);
     const token=v=>String(v).normalize('NFKC').trim().toLowerCase();
     const values=new Set(entries.map(f=>token(f.value)));
-    const sources=new Set(entries.filter(f=>f.source!=='核对表手填').map(f=>f.url||f.source));
+    const sources=new Set(entries.filter(f=>f.source!=='核对表手填' && !f.source.startsWith('人工核价')).map(f=>f.url||f.source));
     const changed=entries.length>0 && !values.has(token(current??''));
     const status=values.size>1?'资料冲突':sources.size>1?'多处一致':sources.size?'单一来源':entries.length?'手动录入':'无来源记录';
     return {entries,status,changed};
   }
-  return {verifyOfficial,fixedField,preferred,identity,observe,cleanFacts,factsFor,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
+  return {verifyOfficial,fixedField,preferred,identity,observe,cleanFacts,factsFor,quoteFact,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length};
 });

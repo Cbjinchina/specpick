@@ -699,7 +699,13 @@ html{scroll-padding-top:80px}
 .draft-item input{font-size:14px;min-width:0;padding:7px 9px;min-height:36px}
 .draft-item [data-k="price"]:placeholder-shown,.item .i-price[aria-invalid=true]{border:1px solid var(--warn);background:var(--warn-bg)}
 .shot-source{font-size:13px;font-weight:600;overflow-wrap:anywhere;margin:4px 0;color:var(--accent)}
+.quote-link{padding:6px 0 12px;font-size:13px;overflow-wrap:anywhere}
+.draft-item .quote-link input{width:100%;margin:4px 0;font-size:16px}
+.quote-link input[aria-invalid=true]{border-color:var(--warn)}
+.quote-url-preview{color:var(--accent)}
 .shot-action,#shotNext{padding:9px 12px;border-radius:10px;background:var(--accent-bg);overflow-wrap:anywhere}
+.shot-action .mini{color:var(--accent);font-weight:600}
+.card .shot-action .review-warn,.card .ocr-review .review-warn{color:var(--warn)}
 .shot-action button,#shotNext button{min-height:40px;margin:5px 5px 0 0}
 #shotNext{margin:10px 0}
 .draft-item details{margin:7px 0 0}
@@ -828,6 +834,11 @@ html{scroll-padding-top:80px}
   .product-row{gap:5px}
   .product-row .i-price{width:68px;font-size:14px}
   .product-row .i-name{font-size:14px}
+  [data-ocr] .product-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+  [data-ocr] .product-row .i-name{grid-column:2/-1;font-size:16px}
+  [data-ocr] .product-row .i-price{width:100%;grid-column:2;font-size:16px}
+  [data-ocr] .quote-info button{min-height:44px}
+  #shotSummary,.card .shot-status{font-size:13px}
   .item .parameters{padding-left:0}
   #items .item{padding:8px}
   .modes{gap:4px}
@@ -1795,7 +1806,7 @@ function shotNext(){
   if(!shots.length) return;
   const count=shots.filter(quotePending).length;
   $('#shotSummary').textContent='截图商品 '+shots.length+' 件 · 已核价 '+(shots.length-count)+' 件'+
-    (count?' · 待核价 '+count+' 件暂不参与推荐。':'。可查看比较结果，预算和硬性要求仍然生效。');
+    (count?' · 待核价 '+count+' 件':'。可查看比较结果，预算和硬性要求仍然生效。');
   $('#shotPending').hidden=!count;
 }
 $('#shotPending').onclick=()=>{
@@ -1865,7 +1876,7 @@ function renderItems(){
       return '<div>'+head+'<input class="i-field" id="'+fid+'" data-i="'+i+'" data-key="'+esc(f.key)+'" type="text" '+
         'value="'+esc(raw)+'"></div>';
     }).join('');
-    return '<div class="item" data-id="'+esc(it.id)+'" data-ii="'+i+'">'+
+    return '<div class="item"'+(it._origin?.ocr?' data-ocr':'')+' data-id="'+esc(it.id)+'" data-ii="'+i+'">'+
       '<div class="product-row"><span class="product-id">'+esc(it.id)+'</span>'+
         '<input class="i-name" data-i="'+i+'" aria-label="候选 '+esc(it.id)+' 的名称" placeholder="名称" value="'+esc(it.name)+'">'+
         '<input class="i-price" data-i="'+i+'" aria-label="候选 '+esc(it.id)+' 的价格" type="text" inputmode="decimal" placeholder="待补价格" value="'+esc(it.price??'')+'">'+
@@ -2734,7 +2745,13 @@ function markdown(r){
   var sources=state.items.filter(function(it){return it._origin;});
   if(sources.length){
     L.push('## 录入来源与日期','');
-    sources.forEach(function(it){L.push('- '+it.id+' · '+it._origin.label+' · '+it._origin.date+' '+ProductSources.citation(it._origin.url)+(it._origin.supplement?' · 补充规格 '+ProductSources.citation(it._origin.supplement):''));});
+    sources.forEach(function(it){
+      L.push('- '+it.id+' · '+it._origin.label+' · '+it._origin.date+' '+ProductSources.citation(it._origin.url)+(it._origin.supplement?' · 补充规格 '+ProductSources.citation(it._origin.supplement):''));
+      for(const f of it._origin.facts||[]){
+        if(f.key==='price' && f.source.startsWith('人工核价') && f.url)
+          L.push('  - 历史核价 · '+f.time.slice(0,10)+' · '+f.raw.replace(/[\r\n]/g,' ')+' · 用户提供，未联网验证 '+f.url);
+      }
+    });
     L.push('');
   }
   L = L.concat(['---','','本报告由 specpick 生成：同样的输入永远得到同样的输出。','']);
@@ -3098,6 +3115,11 @@ $('#formCard').addEventListener('click', function(e){
       if(it._quote==='gpu-example' && ![8,16].includes(Specpick.toNum(it.vram_gb))) return toast('请先选择 8 GB 或 16 GB');
       if(identity && !confirm('已对照原图核实品牌、型号、显存和到手价？\n'+it.name+'\n如有误，请取消并修改商品信息。')) return;
       it._quoteKey=Specpick.quoteKey(it,state.fields,state.priceUnit);
+      if(it._origin?.ocr){
+        const fact=ProductSources.quoteFact(it,state.fields,state.priceUnit);
+        it._origin.facts=ProductSources.cleanFacts([fact,...(it._origin.facts||[])]);
+        renderItems();
+      }
     }
     run(true);
     return;

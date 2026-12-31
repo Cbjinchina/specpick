@@ -23,6 +23,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     all('.draft-item').forEach((card,i)=>{
       const row=rows[i];
       row.checked=card.querySelector('input[type=checkbox]').checked;
+      if(row.ocr) row.quoteUrl=card.querySelector('[data-quote-url]').value.trim();
       card.querySelectorAll('input[data-k]').forEach(input=>{
         const key=input.dataset.k;
         if(key==='name' || key==='price') row[key]=input.value.trim();
@@ -90,28 +91,33 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     for(const f of fields) item[f.key]=row.edits[selectedMode][f.key]??PasteParser.project(row,f)??'';
     const key=Specpick.quoteKey(item,fields,draftUnit);
     const issue=!item.name?'请补全商品名称和版本':quoteIssue(item,fields);
-    const problem=issue || (!(item.price>0)?'请填入这一版本实际支付的总价':'');
+    const url=ProductSources.citation(row.quoteUrl);
+    const urlIssue=row.quoteUrl && !url?'请使用不含账号信息的公开 HTTPS 商品链接，或清空链接':'';
+    const problem=urlIssue || issue || (!(item.price>0)?'请填入这一版本实际支付的总价':'');
     const conflict=ProductSources.summarize(facts,'price',item.price).status==='资料冲突';
     const reason=row.quoteNote || (row.ambiguousPrice || row.weakPrice || !row.originalPrice?'原图没有唯一可靠的到手价':
       conflict?'同一配置有不同报价，请核实店铺和结算金额':
+      url?'请核实链接中的版本和实际到手价':
       row.changed || row.inputName!==row.name || item.price!==row.originalPrice?'商品或报价已修改，请重新核实':
       draftUnit==='vp'?'当前单位为点券，请核实计价单位':'');
-    const evidence=JSON.stringify(facts.filter(f=>f.key==='price').map(f=>[f.value,f.source,f.url]));
+    const evidence=JSON.stringify([url,...facts.filter(f=>f.key==='price').map(f=>[f.value,f.source,f.url])]);
     if(row.verified && (problem || row.verified.key!==key || row.verified.evidence!==evidence)) delete row.verified;
     const verified=!problem && (!!row.verified || (!reason && row.checked));
-    return {key,issue,problem,reason,verified,evidence};
+    return {key,issue,problem,reason,verified,evidence,url,urlIssue};
   }
   function updateShot(card,row,facts){
     if(!row.ocr) return;
     const s=shotStatus(row,facts);
     const status=card.querySelector('.shot-status');
     const button=card.querySelector('[data-verify-shot]');
+    card.querySelector('[data-quote-url]').setAttribute('aria-invalid',String(!!s.urlIssue));
+    card.querySelector('.quote-url-preview').textContent=s.url?'核价后记录 '+s.url:'';
     status.classList.toggle('review-warn',!s.verified && !!(s.problem || s.reason));
     status.textContent=s.verified && row.checked?'已核实并勾选，确认加入后参与比较。':
       s.problem?'待核价 · '+s.problem+'。仅勾选仍不参与推荐。':
       s.reason?'待核价 · '+(row.quoteNote?'请对照原图或结算页核实':s.reason)+'。勾选不会解除待核价状态。':'核对名称、配置和标价后勾选即可加入比较。';
     button.textContent=s.verified && row.checked?'前往确认加入':
-      s.issue?'修正商品信息':s.problem?'填写到手价':'已核实版本与到手价，勾选';
+      s.urlIssue?'修正报价链接':s.issue?'修正商品信息':s.problem?'填写到手价':'已核实版本与到手价，勾选';
   }
   function draw(){
     message('');
@@ -149,11 +155,11 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       if(r.ocr && r.ambiguousPrice && !r.quoteNote) reasons.push('报价有歧义，请核实版本和到手价');
       const warning='<div class="small review-warn">'+esc(reasons.join(' · '))+'</div>';
       const evidence='<details'+(r.ocr && reasons.length?' open':'')+'><summary>查看原文与来源</summary>'+
-        '<div class="origin">'+source+' · '+today()+'</div><pre>'+esc(r.evidence)+'</pre></details>';
+        (r.ocr?'':'<div class="origin">'+source+' · '+today()+'</div>')+'<pre>'+esc(r.evidence)+'</pre></details>';
       const review=r.ocr?'<div class="ocr-review"><div class="shot-source">'+source+
         (r.raw?.price?' · 识别标价 '+esc(r.raw.price):' · 价格待核')+'</div>'+warning+evidence+
         '<div class="capture-line"><button type="button" class="mini" data-edit-shot="name">修正名称</button>'+
-        '<button type="button" class="mini" data-edit-shot="price">修正到手价</button></div></div>':'';
+        (r.price?'<button type="button" class="mini" data-edit-shot="price">修正到手价</button>':'')+'</div></div>':'';
       return '<div class="draft-item">'+
         (r.preview?'<img alt="商品截图局部" style="max-width:100%;max-height:190px" src="'+esc(r.preview)+'">':'')+
         review+'<div class="name-price">'+
@@ -162,6 +168,10 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
         '<input data-k="price" inputmode="decimal" aria-label="价格 '+(i+1)+' '+unit+'" placeholder="'+unit+' 到手价" value="'+esc(r.price)+'"></div>'+
         (choose?'<div class="capture-line"><span class="small">按版本填写</span>'+versions+'<button class="mini" type="button" data-copy>再比一个版本</button></div>':'')+
         '<div class="spec-grid">'+controls+'</div>'+(r.ocr?
+          '<details class="quote-link"'+(r.quoteUrl?' open':'')+'><summary>补充报价出处（可选）</summary>'+
+          '<label>公开商品页链接<input type="url" inputmode="url" data-quote-url autocomplete="off" spellcheck="false" maxlength="600" placeholder="https://…" value="'+esc(r.quoteUrl||'')+'"></label>'+
+          '<div class="small">只记录核实过的价格和链接，不访问网页。去掉查询参数和片段，可能丢失版本信息。请勿填入订单或个人信息。</div>'+
+          '<div class="quote-url-preview small"></div></details>'+
           '<div class="shot-action"><div class="shot-status small" role="status"></div><button type="button" class="mini" data-verify-shot></button></div>':warning)+
         '<div class="official-panel">'+officialPanel(r)+'</div>'+
         '<div class="disputes review-warn small">'+disputeView(r)+'</div>'+
@@ -294,10 +304,17 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   };
   $('#draftRows').addEventListener('input',e=>{
     const key=e.target.dataset.k;
-    if(!key) return;
+    const link=e.target.hasAttribute('data-quote-url');
+    if(!key && !link) return;
     const card=e.target.closest('.draft-item');
     const row=rows[all('.draft-item').indexOf(card)];
     if(!row) return;
+    if(link){
+      row.quoteUrl=e.target.value.trim();
+      delete row.verified;
+      updateShot(card,row,evidenceFor(row));
+      return;
+    }
     if(row.ocr){
       if(row.verified || key==='name' || key==='price') row.changed=true;
       delete row.verified;
@@ -463,7 +480,8 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       const facts=evidenceFor(row);
       const s=shotStatus(row,facts);
       if(s.problem){
-        const input=card.querySelector(s.issue?'[data-k=name]':'[data-k=price]');
+        if(s.urlIssue) card.querySelector('.quote-link').open=true;
+        const input=card.querySelector(s.urlIssue?'[data-quote-url]':s.issue?'[data-k=name]':'[data-k=price]');
         input.focus();input.select();return;
       }
       if(s.verified && row.checked){
@@ -472,7 +490,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       }
       if(row.quoteNote?.startsWith('显卡身份待核实') &&
         !confirm('已对照原图核实品牌、型号、显存和到手价？\n'+row.name)) return;
-      row.verified={key:s.key,evidence:s.evidence};
+      row.verified={key:s.key,evidence:s.evidence,time:new Date().toISOString()};
       row.checked=card.querySelector('input[type=checkbox]').checked=true;
       updateShot(card,row,facts);
       return;
@@ -596,7 +614,16 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
         it._origin.required=r.required;
         const check=shotStatus(r,facts);
         it._quote=String(check.reason || '截图报价，请核实当前商品版本和到手价').slice(0,250);
-        if(check.verified) it._quoteKey=check.key;
+        if(r.quoteUrl && !check.verified){
+          const card=all('.draft-item')[rows.indexOf(r)];
+          card.querySelector('.quote-link').open=true;
+          card.querySelector('[data-verify-shot]').focus();
+          return message('「'+r.name+'」有报价链接，请核实版本与到手价，或清空链接后待核价加入。');
+        }
+        if(check.verified){
+          it._quoteKey=check.key;
+          if(r.verified) facts.unshift(ProductSources.quoteFact(it,fields,draftUnit,check.url,r.verified.time));
+        }
       }
       for(const key of ['price',...fields.map(f=>f.key)]){
         const value=it[key];
