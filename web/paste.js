@@ -163,9 +163,9 @@
     return {value:p.list[0].value, strong:!!p.list[0].priority,head:p.rest};
   }
   // 先检查整件商品的文字，再看某一个金额。优惠门槛和“起”经常单独占一行。
-  const promo=/券后|用券|领券|优惠券|会员价?|专享价|学生价|新人价|首单|国补|补贴|以旧换新|换新价|满\s*\d+\s*(?:元)?\s*(?:减|返|折)|满减|立减|返现|折后|拼团|限时价|预估|预计|参考价|低至|最低价|预售价|活动价|到手价?/;
-  const notTotal=/月付|每月|月供|每期|首付|尾款|[定订]金|分期价|预付款|\d\s*期\s*[×xX]|\/\s*(?:月|期|天)|运费(?:\s*[:¥\d]|$)|原价|划线价|建议零售价|预约商品|暂[无未]报价/;
-  const starting=/(?:\d\s*元?\s*起(?!床)|起售|起价|起步价|^起$|\d\s*元?\s*[-–—~至]\s*¥?\s*\d+\s*元|¥\s*[\d,.]+\s*[-–—~至]\s*¥?\s*\d)/m;
+  const promo=/券后|用券|领券|优惠券|会员|专享|学生价|新人价|新用户|首单|国补|补贴|以旧换新|换新价|换购|折抵|满\s*\d+\s*(?:元)?\s*(?:减|返|折)|满减|立减|已减|返现|折后|拼团|限时|预估|预计|参考价|低至|最低价|预售|秒杀|活动价|到手价?/;
+  const notTotal=/月付|每月|月供|每期|首付|尾款|[定订]金|分期价|预付款|[×xX*]\s*\d+\s*期|¥\s*[\d,.]+\s*[×xX*]\s*\d|\d\s*期\s*[×xX]|\/\s*(?:月|期|天)|运费(?:\s*[:¥\d]|$)|原价|划线价|建议零售价|预约商品|暂[无未]报价/;
+  const starting=/(?:\d\s*元?\s*起|起售|起价|起步价|起拍|^元?起$|\d\s*元?\s*[-–—~至]\s*¥?\s*\d+\s*元|¥\s*[\d,.]+\s*[-–—~至]\s*¥?\s*\d)/m;
   function saleReason(text){
     if(starting.test(text)) return '起售价或区间价，请核实所选版本的实际总价';
     if(notTotal.test(text)) return '含分期、原价或其他非成交金额，请核实一次付清的总价';
@@ -179,7 +179,8 @@
     audio:/(?:AIRPODS|FREEBUDS|(?:GALAXY|REDMI)\s*BUDS|WF-?1000XM|WH-?1000XM)\s*(?:PRO\s*)?\d{1,2}(?:I\b|\s*PRO)?/gi,
     cpu:/\b(?:[IR][3579][- ]?\d{4,5}[A-Z]*|M[1-9](?:\s*(?:PRO|MAX))?)\b/gi,
     gpu:/(?:RTX|GTX|RX)\s*\d{4}(?:\s*TI)?(?:\s*SUPER|\s*XTX?\b)?/gi,
-    edition:/标准版|普通版|(?:主动)?降噪版|基础版|旗舰版|增强版|青春版|豪华版|无线充电版|有线充电版/g
+    connector:/(?:USB|TYPE)[ -]?C\b|LIGHTNING|闪电接口/gi,
+    edition:/标准版|普通版|(?:主动|非|无)?降噪版|基础版|旗舰版|增强版|青春版|豪华版|无线充电?版|有线充电?版/g
   };
   const computer=/笔记本|游戏本|轻薄本|整机|主机|台式机|工作站|laptop|notebook|thinkpad|macbook|小新|拯救者|灵耀|无畏/i;
   function versions(text){
@@ -191,7 +192,7 @@
       keys.get(k).add(v);
     }
     for(const [key,re] of Object.entries(modelPatterns)){
-      for(const m of t.matchAll(re)) add(key,m[0].toUpperCase().replace(/[\s-]/g,'').replace('主动降噪','降噪'));
+      for(const m of t.matchAll(re)) add(key,m[0].toUpperCase().replace(/[\s-]/g,'').replace('主动降噪','降噪').replace('TYPEC','USBC').replace('闪电接口','LIGHTNING'));
     }
     if(/手机|IPHONE|REDMI\s*(?:NOTE|K|TURBO)\s*\d/i.test(t) || keys.has('phone')) add('type','手机');
     if(/耳机|AIRPODS|FREEBUDS|\bBUDS\b/i.test(t) || keys.has('audio')) add('type','耳机');
@@ -214,7 +215,7 @@
   function versionReason({keys,mixed}){
     for(const [key,values] of keys){
       if(values.size<2) continue;
-      if(key==='edition') return '包含不同版本，请保留实际购买的版本';
+      if(key==='edition' || key==='connector') return '包含不同版本，请保留实际购买的版本';
       if(key.endsWith('_gb')) return '容量或显存不一致，请核实具体配置';
       return '包含不同商品或型号，请按商品分别核对';
     }
@@ -224,6 +225,7 @@
     const {keys,mixed,warnings}=versions(text);
     const required=[];
     if(keys.get('edition')?.size>1) required.push('edition');
+    if(keys.get('connector')?.size>1) required.push('connector');
     for(const [k,label] of [['ram_gb','运行内存'],['storage_gb','存储'],['vram_gb','显存']]){
       if(keys.get(k)?.size>1 || warnings.some(w=>w.startsWith(label) || (k==='vram_gb' && w.includes('多个显存')))) required.push(k);
     }
@@ -244,10 +246,11 @@
         if(item[f.key] && result.keys.has(key)) return '请核实'+f.label+'，每项只填一个数值';
         continue;
       }
-      const value=+n[1]*(/^T/i.test(n[2]||f.unit||'')?1024:1);
+      const value=+n[1]*(/TB|^T$/i.test(n[2]||f.unit||f.label||'')?1024:1);
       if(value>0) missing.delete(key);
       if(result.keys.has(key) && !result.keys.get(key).has(value)) return '名称与'+f.label+'不一致，请改为同一配置';
     }
+    if(missing.has('connector')) return '请在名称中标出所选接口，例如 USB-C 或 Lightning';
     if(missing.has('edition')) return '请在名称中标出所选版本，例如标准版或降噪版';
     if(missing.size) return '请在名称或参数中明确所选配置的'+[...missing].map(k=>METRICS[k][0]).join('、');
     return '';
@@ -280,10 +283,12 @@
       if(!ocr && rank===2) row.warnings.push('含优惠条件，请确认实际到手价');
       // 文字粘贴保留原有明确报价供核对。截图中的条件金额与数字碎片只作证据。
       const condition=saleReason(row.evidence);
+      // 不把“¥2 399”之类残缺读数的前一段当成低价。允许“¥1999 120Hz”等完整规格。
+      const broken=/¥[ \t]*[\d,.]+(?:[ \t]+\d+(?=\s|$)|[oOilI]\d)/m.test(row.evidence);
       if(ocr){
         const conflict=versionReason(versions(row.evidence));
         const reason=card.unclear?'标题连续出现，无法确定价格属于哪件商品':
-          conflict || condition || (card.ambiguous || values.size>1?'报价不唯一，请核实实际总价':'');
+          conflict || condition || (broken?'标价有残缺，请核实完整金额':'') || (card.ambiguous || values.size>1?'报价不唯一，请核实实际总价':'');
         holdQuote(row,reason || (rank===0?'纯数字不能确认是价格，请核实金额':''));
         if(!row.quoteNote && rank===2) row.quoteNote='请核实实际到手价';
       }else if(condition && !row.quoteNote) row.quoteNote=condition;
@@ -297,14 +302,14 @@
       const line=tidy(raw.slice(0,2000));
       if(!line){ if(ocr || card?.offers.length) finish(); lead=null; priceFirst=false; prefix=[]; continue; }
       // 条件词、起价和首付等可能只占一行，不要当成商品名或作为噪声丢弃。
-      const label=!!saleReason(line) && !plausible(line) &&
-        /^(?:券|领券|用券|优惠|会员|专享|学生|新人|首单|国补|补贴|以旧换新|换新|满|立减|返现|折后|拼团|限时|预估|预计|参考|低至|最低|预售|活动|到手|起|月付|每月|月供|每期|首付|尾款|[定订]金|分期|预付|运费|原价|划线|建议|预约|暂无|暂未|¥|\d)/.test(line);
-      if(label && !card && !prices(line).list.length){ prefix.push(line); continue; }
-      if(!label && /^(?:\d+期免息|综合|销量|已售|月销|京东$|淘宝$|天猫$|拼多多$|搜索$|筛选$|首页$|购物车|包邮|分期|领券立减|加入购物车|立即购买|满\d|[\d.+万]+人(?:付款|购买|已购))|(?:旗舰店|专卖店|专营店)$/.test(line)){noiseLines++;continue;}
+      const label=!!saleReason(line) && !plausible(line) && (ocr ||
+        /^(?:券|领券|用券|优惠|会员|专享|学生|新人|首单|国补|补贴|以旧换新|换新|满|立减|返现|折后|拼团|限时|预估|预计|参考|低至|最低|预售|活动|到手|起|月付|每月|月供|每期|首付|尾款|[定订]金|分期|预付|运费|原价|划线|建议|预约|暂无|暂未|¥|\d)/.test(line));
       const p=prices(line);
+      if(label && !card && !p.list.length){ prefix.push(line); continue; }
+      if(!label && /^(?:\d+期免息|综合|销量|已售|月销|京东$|淘宝$|天猫$|拼多多$|搜索$|筛选$|首页$|购物车|包邮|分期|领券立减|加入购物车|立即购买|满\d|[\d.+万]+人(?:付款|购买|已购))|(?:旗舰店|专卖店|专营店)$/.test(line)){noiseLines++;continue;}
       const name=p.rest.replace(/^(?:京东自营|自营|【自营】|商品名称:|型号:|名称:)\s*/,'').trim();
       const spec = (ocr && !!name && name.match(modelPatterns.edition)?.[0]===name) || /^(?:参数|规格|尺寸|重量|机重|续航|充电|电池|内存|运存|运行内存|机身|存储|硬盘|屏幕|处理器|芯片|刷新率|快充|显存|风扇|有线|无线|天玑|骁龙|\d+(?:\.\d+)?\s*(?:[GT]B?\b|\+|kg\b|克|W\b|mAh|Hz|英寸|小时))/i.test(name);
-      const title = !label && !spec && name.length>=2 && /[\u4e00-\u9fffA-Za-z]/.test(name)
+      const title = !(ocr && /^¥/.test(line)) && !label && !spec && name.length>=2 && /[\u4e00-\u9fffA-Za-z]/.test(name)
         && !/^(?:起|元起|价格|售价|原价|券后|到手|优惠|定金|运费|现货|已售|补贴|广告|评价|支持|以旧换新)/.test(name);
       if(title){
         // 显卡商品卡常把型号又写一遍，第二行保留为规格。
@@ -312,6 +317,8 @@
           card.extra.push(name);card.lines.push(line);continue;
         }
         const unclear=ocr && card && !card.offers.length && !p.list.length && plausible(card.name);
+        // 条件在两件商品之间时，前后两件都需核对，不能猜它只属于其中一件。
+        if(ocr && card?.tail) prefix.push(card.tail);
         finish();
         card={name,extra:[],lines:prefix.concat(lead?[lead.line,line]:[line]),offers:lead?lead.list.concat(p.list):p.list,
           ambiguous:p.ambiguous||lead?.ambiguous,unclear};
@@ -321,6 +328,7 @@
         if(lead) prefix.push(lead.line);
         lead={line,list:p.list,ambiguous:p.ambiguous || !!lead};priceFirst=true;
       }else if(card && (p.list.length || p.ambiguous || spec || label)){
+        card.tail=label && card.offers.length && !p.list.length && !/[¥#元]/.test(line)?line:null;
         card.lines.push(line);
         card.offers.push(...p.list);
         if(p.ambiguous) card.ambiguous=true;
@@ -446,7 +454,7 @@
       for(const line of lines.slice(start,start+2)){
         const inline=inlineAmount(line);
         if(inline){title.push(inline.title);break;}
-        if(line===quote.raw || (title.length && saleReason(line)) || /^#\s*\d/.test(line) || /好评|免息|分期|物流|已售|满减|包邮|[%¥]|旗舰店/.test(line)) break;
+        if(line===quote.raw || (title.length && saleReason(line)) || /^#\s*\d/.test(line) || /好评|免息|分期|物流|已售|月销|满减|包邮|[%¥]|旗舰店/.test(line)) break;
         title.push(line);
       }
     }
@@ -505,15 +513,17 @@
       const capacity=/^\d{1,4}\s*[GT]B?$/i.test(variant);
       const edition=variant.match(modelPatterns.edition)?.[0]===variant;
       if(!variant || !(pair || capacity || edition) || p.ambiguous || p.list.length!==1 ||
-        p.list[0].priority!==1 || seen.has(variant)) return fallback();
+        p.list[0].priority!==1) return fallback();
       const kind=pair?'pair':capacity?'capacity':'edition';
       if(previousKind && kind!==previousKind) return fallback();
       previousKind=kind;
-      seen.add(variant);
       const name=header+' '+variant;
       const details=extract(name);
       if(pair && !(details.specs.ram_gb && details.specs.storage_gb)) return fallback();
       if(capacity && !(details.specs.vram_gb || details.specs.storage_gb)) return fallback();
+      const key=edition?variant:JSON.stringify([details.specs.ram_gb,details.specs.storage_gb,details.specs.vram_gb]);
+      if(seen.has(key)) return fallback();
+      seen.add(key);
       const offer=p.list[0];
       details.raw.price=offer.raw;
       choices.push({...details,name,price:offer.value,evidence:header+'\n'+line});
@@ -521,7 +531,19 @@
     return choices;
   }
   function scanText(text){
-    return text.split(/\r?\n[ \t]*\r?\n/).flatMap(scanBlock);
+    const blocks=text.split(/\r?\n[ \t]*\r?\n/).filter(b=>b.trim());
+    const detached=b=>b && saleReason(tidy(b)) && !b.split(/\r?\n/).some(line=>plausible(tidy(line)));
+    return blocks.flatMap((block,i)=>{
+      if(detached(block)) return [];
+      // 空行分开的独立条件仅作为相邻商品的警告，不得挪用其中的数字。
+      const note=[blocks[i-1],blocks[i+1]].filter(detached);
+      const rows=scanBlock(block);
+      if(note.length) for(const row of rows){
+        row.evidence+='\n相邻优惠说明 · '+note.join('\n');
+        holdQuote(row,saleReason(tidy(note.join('\n'))));
+      }
+      return rows;
+    });
   }
   // 只合并本批次中明确同版、互补的截图。冲突按整组保留，避免顺序影响结果。
   function scanRows(scans,ocr=false) {

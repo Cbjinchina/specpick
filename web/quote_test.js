@@ -87,3 +87,34 @@ test('手动核价只作为核对记录，不能凭同一次填写变成多处�
   assert.equal(S.summarize([source,proof],'price',2399).status,'单一来源');
   assert.equal(S.summarize([{...source,value:'2199'},proof],'price',2399).status,'资料冲突');
 });
+test('资格要求和分期文字在金额之后或隔空行时也拦截',()=>{
+  for(const term of ['需领券','限 PLUS 会员','享国补','需以旧换新','满减优惠','限新用户','限时抢购','起拍']){
+    for(const gap of ['\n','\n\n']){
+      const text=phone+'\n¥2199'+gap+term;
+      const rows=scan(text);
+      assert.equal(rows.length,1,text);
+      assert.equal(rows[0].price,null,text);
+      assert.ok(rows[0].quoteNote && rows[0].evidence.includes(term));
+      assert.equal(card(text).price,null,text);
+    }
+  }
+  const between=scan(phone+'\n¥1999\n需领券\n'+buds+'\n¥899');
+  assert.deepEqual(between.map(r=>r.price),[null,null]);
+  assert.equal(scan(phone+'\n12期免息\n¥1999')[0].price,1999);
+});
+test('不能把断开的金额、期数或字母误识当成极低价格',()=>{
+  for(const value of ['¥2 399','¥1O99','¥899×12']){
+    const text=phone+'\n'+value;
+    assert.equal(scan(text)[0].price,null,value);
+    assert.equal(card(text).price,null,value);
+  }
+  assert.equal(scan(phone+' ¥1999 120Hz')[0].price,1999);
+});
+test('耳机接口与显卡品牌冲突时保留核实要求，别名可合并',()=>{
+  const text='AirPods Pro 2 USB-C / Lightning\n¥1599';
+  assert.equal(card(text).price,null);
+  assert.equal(scan(text)[0].price,null);
+  assert.equal(card('AirPods Pro 2 USB-C Type-C\n¥1599').price,1599);
+  assert.ok(scan('铭栖RTX3050 6GB GDDR6 LP\n¥1909')[0].quoteNote.includes('身份待核实'));
+  assert.equal(scan('技嘉 GIGABYTE RTX 5060 8G\n¥2999')[0].quoteNote,undefined);
+});

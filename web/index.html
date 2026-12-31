@@ -1567,7 +1567,7 @@ function normalize(s){
       if(it._origin.ocr===true){
         o._origin.ocr=true;
         o._origin.required=Array.isArray(it._origin.required)?it._origin.required.filter(k=>
-          ['ram_gb','storage_gb','vram_gb','edition'].includes(k)).slice(0,4):[];
+          ['ram_gb','storage_gb','vram_gb','edition','connector'].includes(k)).slice(0,5):[];
       }
       if(it._origin.facts){
         o._origin.facts=ProductSources.cleanFacts(it._origin.facts);
