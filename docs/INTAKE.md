@@ -13,6 +13,32 @@
 
 点击后仅请求索引中的公开资料路径，不发送原图、报价、预算或核对表。该入口使用与「查型号」相同的第三方快照，无法保证覆盖新机型或所有地区版本。请核对来源和容量组合，再点「确认补充」。同一项有不同数值时保留原值。价格、运存和存储容量由你核实。断网或返回型号不符时可继续手填。新建对比会为新增规格采用默认权重，追加只补已有比较项，请在生成报告前核对权重和单位。
 
+## 目录外查证与同款报价
+
+### 手机操作
+
+1. 在「查型号」试用「Find X7」或「华硕料号」，点「查厂商规格」。也可以在「读截图」上传，先对照原图修正名称。字母 O 与数字 0 不互换，缺少料号时请手动补齐。
+2. 核对行点「联网查固定规格」。目录外查询采用逐件确认，不随 34 款快照的批量开关运行。联网只按厂商规则生成路径，Apple 其他机型可粘贴中国站六位文档号的技术规格网址。打开的路径可能无对应页面。只接受标题、型号、配置和单位能相互印证的字段。
+3. 当证书、跨域、重定向、限流或动态页面阻止读取时，点「打开厂商页」。可在「无法联网？」下导入保存的 HTML，或将网页标题放在第一行，再粘贴包含型号和单位的规格原文。文件和原文不能证明出处，必须人工核对，不能获得官网在线复核优先级。候选保留字段读数、依据、查阅链接与读取时间。时间表示本机读取时点，不能推断原页更新时间。
+4. 点击补空缺后核对差异。新建对比会新增标准字段，追加只写入已有的兼容比较项。原值与资料不同必须明确选择。没有明确读数就保留空缺。不要把厂商指导价填作到手价。
+5. 在截图核对行展开「查同款公开报价」，粘贴公开 HTTPS 商家商品页。读不到时可用「打开商家页」核对，或导入有结构化商品和报价的 HTML / JSON 文件。手动填写的网址可能与文件不对应，导入结果单列为未验证。工具不会获取登录后的结算页。
+6. 仅当同款、币种、店铺、SKU 或料号和独立标价可识别时，才可保留商家旁证。显卡要求完整料号，手机要求名称与容量组合对应。主机或笔记本缺少可区分的完整配置时，请自行核价。不能匹配时还可在原有「补充报价出处」记录自查链接。旁证与到手价分别保存。外币、会员、起售、限地区等标价不转换、不代填。请自行核实结算条件和人民币总价，点击「已核实版本与到手价」再确认加入。更改金额或配置需重新核价。
+
+### 实网采集记录
+
+2027-01-01 UTC 在云端通过匿名 HTTPS 读取以下公开页面，按页面字段核对。未增加快照或价格常量。实际支持范围受厂商页面模板、地区与访问策略限制。
+
+| 原页及输入 | 实际证据与边界 |
+| --- | --- |
+| [华硕 DUAL-RTX5060-O8G](https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx5060-o8g/techspec/) | Model 料号、Video Memory 8 GB、Dimensions 228 × 123 × 50 mm。只取卡长 228 mm 与显存。识别部分 DUAL、PRIME、TUF 完整料号。 |
+| [技嘉 GV-N5060GAMING OC-8GD](https://www.gigabyte.com/Graphics-Card/GV-N5060GAMING-OC-8GD/sp) | Memory Size 8 GB。Card size 的 L=281 未显示单位，卡长留空。只试查特定 GAMING OC 或 WINDFORCE OC 料号格式。 |
+| [OPPO Find X7 PHZ110 12+256](https://www.oppo.com/cn/smartphones/series-find-x/find-x7/specs/) | 中国进网型号与容量组合匹配。标称屏幕 6.78 英寸，双电芯典型等效 5000 mAh。不同配色重量 206 / 202 克，不补重量。Find X 系列需明确版本、进网型号和容量组合。 |
+| [MacBook Air 13 M3](https://support.apple.com/zh-cn/118551) | 2024 年款，显示屏标称对角线 13.6 英寸，重量 1.24 千克换算为 1240 g。仅处理标题能对应单一尺寸和芯片版本的 MacBook Air / Pro 页面，不估计内存、硬盘、GPU 或 TGP。 |
+| [Computeruniverse 2E07-A4G](https://www.computeruniverse.net/en/p/2E07-A4G) | 00:47 UTC 读取的 Product 标题含 DUAL-RTX5060-O8G，MPN 90YV0N12-M0NA00。Offer 标价 EUR 559.96，店铺 Computeruniverse.net，配送地 DE，标示有效日期 2027-01-16。仅为当时记录，不能代表国内售价或实际可购。 |
+| [京东同款商品页](https://item.jd.com/product/69lxGhlAu7CUz-WPIlHGIw.html) | 页面最先出现的人民币金额在「看了又看」内，指向另一款 5060 Ti。未取得主商品可核实成交价。 |
+
+云端 Chromium 直接读取华硕、OPPO、Apple、Computeruniverse、京东时均出现证书信任错误。完整 HTML 的本机导入回放和模拟网络测试与浏览器实网分开，未放宽证书或 CORS 校验。目录外厂商入口不会抓取未支持站点。对公开页面的普通 HTTPS 采集仅用于开发核对，不提供代理服务。
+
 ## 商家公开标价
 
 1. 在「查型号」选择官网快照后，可点击「去京东查同款」。搜索链接仅带内置目录型号，用户点击后由浏览器打开京东，网站可能使用浏览器中已有的登录状态。搜索结果还要核对版本、店铺和地区。
@@ -48,6 +74,7 @@ node web/identity_browser_test.js
 node web/quote_browser_test.js
 node web/catalog_browser_test.js
 node web/merchant_browser_test.js
+node web/live_browser_test.js
 ```
 
 需要携带字库的单文件时，在仓库根目录执行以下可选构建。依赖放在已忽略的 `build` 目录中。生成的文件约 12 MB，无需另开服务器。查型号详情和读取公网商品页始终需要网络。
@@ -57,6 +84,8 @@ npm install --prefix build --no-save --ignore-scripts tesseract.js@6.0.1 tessera
 python web/bundle_ocr.py build/node_modules build/SpecPick.html
 node web/intake_browser_test.js build/SpecPick.html
 node tests/ocr/quote_smoke.js build/SpecPick.html
+node tests/ocr/live_evidence.js build/SpecPick.html
+# 可追加两个本地文件路径，以保存的华硕及 Computeruniverse 原页替代公开字段节选
 ```
 
 `quote_browser_test.js` 用模拟识别文字检查手机宽度下的上传、选版、核价、重载和报告。`quote_smoke.js` 在 Chromium 中用 Noto Sans CJK SC 绘制一张合成图，经上传入口调用内置 OCR，核对一件明确标价和三件待核价商品。字形、浏览器和机器可能影响读数。这两项均不能用来估算真实购物截图的准确率。

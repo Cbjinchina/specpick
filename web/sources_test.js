@@ -203,3 +203,5 @@ eq(S.preferred(S.cleanFacts([live]),battery,k70.name)?.source,'官网在线复�
 eq(S.preferred(S.factsFor([{...O.observation(k70,true)}],[battery]),battery,k70.name),null);
 console.log('OK · '+n+' 项资料提取与来源检查');
 require('./merchant_test.js');
+
+require('./live_evidence_test.js');

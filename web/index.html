@@ -685,6 +685,11 @@ html{scroll-padding-top:80px}
 #officialMatches .small{flex-basis:100%}
 #matches:not(:empty),#pasteNote:not(:empty),#draftError:not(:empty){margin-top:12px}
 #pasteNote,#draftError{font-size:13px;overflow-wrap:anywhere;color:var(--accent)}
+.evidence-box{margin:.5rem 0;padding:.6rem;background:var(--accent-bg);border-radius:9px;overflow-wrap:anywhere;line-height:1.65}
+.evidence-box summary{cursor:pointer;color:var(--accent);padding:5px 0}
+.draft-item .evidence-box input[type=url],.evidence-box textarea{font-size:16px;width:100%;min-width:0;margin:.4rem 0}
+.evidence-box button{max-width:100%;white-space:normal}
+.evidence-box [data-feedback]:not(:empty){margin-top:8px;color:var(--text)}
 .official-panel{padding:9px 0;overflow-wrap:anywhere}
 .official-panel button{margin:6px 5px 4px 0}
 .merchant-proof{padding:10px;margin:6px 0 10px;background:var(--accent-bg);border-radius:10px;overflow-wrap:anywhere;line-height:1.65}
@@ -968,7 +973,7 @@ html{scroll-padding-top:80px}
         </form>
         <div class="quick-models">试试 <button data-q="红米 K70">红米 K70</button>
           <button data-q="iPhone 16">iPhone 16</button><button data-q="RTX 5060 Ti">RTX 5060 Ti</button>
-          <button data-q="MacBook">MacBook</button><button data-q="">全部官网型号</button>
+          <button data-q="OPPO Find X7 PHZ110 12+256">Find X7</button><button data-q="DUAL-RTX5060-O8G">华硕料号</button><button data-q="MacBook">MacBook</button><button data-q="">全部官网型号</button>
           <span>本机查目录 · 选择官网快照后可另行联网复核</span></div>
         <div id="officialMatches" aria-live="polite"></div>
         <div id="matches" aria-live="polite"></div>
@@ -1331,8 +1336,10 @@ html{scroll-padding-top:80px}
 <script src="official_catalog.js"></script>
 <script src="official.js"></script>
 <script src="merchant.js"></script>
+<script src="live_evidence.js"></script>
 <script src="sources.js"></script>
 <script src="local_ocr.js"></script>
+<script src="evidence_panel.js"></script>
 <script src="intake.js"></script>
 <script src="engine.js"></script>
 <script>
@@ -1606,6 +1613,9 @@ function normalize(s){
         o._origin.required=Array.isArray(it._origin.required)?it._origin.required.filter(k=>
           ['ram_gb','storage_gb','vram_gb','edition','connector'].includes(k)).slice(0,5):[];
       }
+      const ref=it._origin.reference;
+      if(ref?.merchant) o._origin.reference={name:String(ref.name||'').slice(0,180),source:'保存的商家旁证（未复核）',
+        url:ProductSources.citation(ref.url),merchant:ProductSources.merchantRecord(ref.merchant)};
       if(it._origin.facts){
         o._origin.facts=ProductSources.cleanFacts(it._origin.facts);
         o._origin.inputName=String(it._origin.inputName||'').slice(0,180);
@@ -1830,7 +1840,7 @@ function originLine(it){
     (supplement?' · <a target="_blank" rel="noopener noreferrer" href="'+esc(supplement)+'">补充规格 ↗</a>':'')+'</div>'+
     (ref.inputName && ref.inputName!==it.name?'原始名称 · '+esc(ref.inputName):'')+
     (ref.merchant?'<div class="small merchant-proof">'+esc(ProductSources.merchantSummary(ref.merchant))+'</div>':'')+
-    evidenceView(ref.facts,it,state.fields);
+    EvidencePanel.reference(ref,esc)+evidenceView(ref.facts,it,state.fields);
 }
 function quoteIssue(it,fields=state.fields){
   if(it._origin?.ocr && it._quote?.startsWith('显卡身份待核实')){

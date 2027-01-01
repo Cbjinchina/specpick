@@ -1,8 +1,8 @@
 /* 资料入口。外部请求只在用户主动读取时发出，不携带表单、登录信息或来源页。 */
 (function(root, factory) {
-  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'), require('./official.js'),require('./merchant.js'));
-  else root.ProductSources=factory(ModelIndex, PasteParser, OfficialSpecs,MerchantOffers);
-})(typeof self!=='undefined' ? self : this, function(index, parser, official, merchant) {
+  if(typeof module!=='undefined' && module.exports) module.exports=factory(require('./models.js'), require('./paste.js'), require('./official.js'),require('./merchant.js'),require('./live_evidence.js'));
+  else root.ProductSources=factory(ModelIndex, PasteParser, OfficialSpecs,MerchantOffers,LiveEvidence);
+})(typeof self!=='undefined' ? self : this, function(index, parser, official, merchant, live) {
   'use strict';
   const normalize = name => name.normalize('NFKC').toLowerCase()
     .replace(/红米/g,'redmi').replace(/小米/g,'xiaomi').replace(/一加/g,'oneplus')
@@ -94,13 +94,30 @@
     temp.innerHTML=await read(record.url,9000);
     return official.confirmPage(record,temp.content)?official.observation(record,true):null;
   }
+  // 只有本次通过限定厂商路径匿名读取的记录才可获得来源优先级。
+  async function lookupEvidence(name,input='',local=null){
+    const target=live.target(name);
+    const url=live.link(target,input);
+    let content=local?.content;
+    if(!local){
+      try{ content=await read(url,9000); }
+      catch{ throw Error('无法在线读取，可能是证书、跨域或网络限制。请打开厂商页后导入 HTML 或粘贴规格。'); }
+    }
+    const {specs,raw}=live.parse(target,content,!!local?.plain);
+    const source=local?'用户提供规格（网址未验证）':'官网在线复核';
+    const record={name,url,source,raw,specs,time:new Date().toISOString(),price:null,manual:!!local};
+    if(!local) origins.set(record,{record,source});
+    return record;
+  }
   // 自定义单位、重命名指标、价格、可选配置均不套用白名单的数值。
   function fixedField(record,field){
     return !!record && field.type==='number' && !field.unit &&
       parser.fieldsFor([record]).some(f=>f.key===field.key && f.label===field.label);
   }
   function partConflict(item,fields){
-    const record=official.match(item.name);
+    const inferred=live.target(item.name);
+    if(inferred?.ram) return parser.selectionIssue(item,fields);
+    const record=official.match(item.name) || (inferred?.gb?{specs:{vram_gb:inferred.gb}}:null);
     if(!record?.specs.vram_gb) return '';
     const conflict=fields.some(f=>parser.metric(f)==='vram_gb' && String(item[f.key]??'').trim() &&
       Number(String(item[f.key]).replace(/\s*GB?$/i,''))!==record.specs.vram_gb);
@@ -114,7 +131,7 @@
     return copy;
   }
   function preferred(facts,field,name){
-    const record=official.match(name);
+    const record=official.match(name) || facts.map(f=>origins.get(f)?.record).find(r=>r?.name===name);
     if(!fixedField(record,field)) return null;
     const matches=facts.filter(f=>origins.get(f)?.record===record && origins.get(f).source===f.source &&
       f.key===field.key && f.url===record.url &&
@@ -176,7 +193,15 @@
     const quote=merchant.inspect(p,evidence,Date.now(),url);
     const m=quote.merchant;
     if(quote.price) data.raw.price=['CNY '+quote.price,m.identity||'未列 SKU',m.seller||'店铺未列',m.until&&'截至 '+m.until].filter(Boolean).join(' · ');
-    return {name:plain(p.name),evidence,...data,...quote};
+    const row={name:plain(p.name),brand:plain(p.brand?.name??p.brand),evidence,...data,...quote};
+    if(manufacturer(url) || manufacturer(p.url) || manufacturer(p.offers?.url) || /指导价|建议零售价|\b(?:MSRP|RRP)\b/i.test(evidence)){
+      holdPage(row,'厂商页面或指导价，不能作为商家交易报价');
+      row.referenceOK=false;
+    }
+    return row;
+  }
+  function manufacturer(url){
+    return /(?:^|\.)(?:mi\.com|apple\.com|oppo\.com|oneplus\.com|asus\.com|gigabyte\.com|colorful\.cn|nvidia\.com|amd\.com)$/.test(publicUrl(url)?.hostname||'');
   }
   // 不把外部页面插进当前文档。template 的内容保持惰性，忽略脚本和图片等资源。
   function fromPage(html, url=''){
@@ -345,6 +370,6 @@
     const status=values.size>1?'资料冲突':sources.size>1?'多处一致':sources.size?'单一来源':entries.length?'手动录入':'无来源记录';
     return {entries,status,changed};
   }
-  return {verifyOfficial,fixedField,partConflict,preferred,identity,observe,cleanFacts,factsFor,quoteFact,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length,
-    merchantUrl,merchantRecord:merchant.record,merchantSummary:merchant.summary};
+  return {lookupEvidence,verifyOfficial,fixedField,partConflict,preferred,identity,observe,cleanFacts,factsFor,quoteFact,summarize,search,matchTitle,lookup,deviceRow,publicUrl,citation,fromLink,fromPage,productRow,count:models.length,
+    merchantUrl,manufacturer,merchantRecord:merchant.record,merchantSummary:merchant.summary};
 });

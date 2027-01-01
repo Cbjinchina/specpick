@@ -45,12 +45,12 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     return model?'<button class="mini" type="button" data-lookup>联网查缺项 · '+esc(model.name)+'</button><div class="small" role="status"></div>':'';
   }
   function officialFor(row){
-    return row.catalogIssue?null:OfficialSpecs.match(row.name);
+    return row.catalogIssue?null:row.external?.name===row.name?row.external:OfficialSpecs.match(row.name);
   }
   function officialPanel(row){
     if(row.catalogIssue) return '<div class="small review-warn">'+esc(row.catalogIssue)+'，已暂停官网补全。</div>';
     const record=officialFor(row);
-    if(!record) return '<div class="small">暂无精确匹配。请核对地区、完整型号或厂商料号，可在「查型号」查看官网目录。</div>';
+    if(!record || row.external) return EvidencePanel.panel(row,esc);
     const data=OfficialSpecs.observation(record);
     const values=PasteParser.fieldsFor([data]).map(f=>f.label+' '+data.specs[f.key]).join(' · ');
     if(row.officialUsed && row.officialUsed!==record) return '<div class="small review-warn">已有其他型号的官网参数，请恢复原型号或重新录入。</div>';
@@ -72,7 +72,8 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   function evidenceFor(row){
     const obs=row.catalogEntry?[]:row.observations.slice();
     const record=officialFor(row);
-    if(record && row.invalidRecord!==record){
+    if(record && record===row.external) obs.push(record);
+    else if(record && row.invalidRecord!==record){
       const data=OfficialSpecs.observation(record,row.liveRecord===record);
       obs.push(ProductSources.observe(data,data.source,row.liveRecord===record?row.liveTime:row.observations[0].time));
     }
@@ -203,7 +204,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     const state=current();
     fields=newMode()?autoFields():state.fields;
     if(newMode() && !fields.length) fields=[{key:'m1',label:'综合评分（1-5）',type:'number',min:1,max:5,weight:3,direction:'higher'}];
-    if(auto.checked) for(const r of rows) fillMissing(r);
+    for(const r of rows) if(auto.checked || r.external) fillMissing(r);
     base=JSON.stringify([state.caseId,state.priceUnit,state.fields]);
     $('#draftBudgetLabel').hidden=!newMode();
     $('#modeHint').textContent=newMode()?'新建会替换当前对比，保留回访。缺价商品暂不参加推荐。':
@@ -255,6 +256,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
           '<button type="button" class="mini" data-next-shot>下一件待核</button><button type="button" class="mini" data-guide>回核对清单</button></div>':warning)+
         '<div class="official-panel">'+officialPanel(r)+'</div>'+
         '<div class="disputes review-warn small">'+disputeView(r)+'</div>'+
+        (r.ocr?EvidencePanel.price(r,esc):'')+
         '<div class="model-fill">'+lookupControl(model)+'</div>'+
         (r.supplement?'<div class="origin"><a href="'+esc(r.supplement)+'" target="_blank" rel="noopener noreferrer">查看补充规格来源 ↗</a></div>':'')+
         '<div class="checks">'+evidenceView(facts[i],shown,fields)+'</div>'+
@@ -294,7 +296,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   }
   function applied(row){
     const record=officialFor(row);
-    return record && row.autoRecord===record && row.invalidRecord!==record &&
+    return record && (row.autoRecord===record || row.external===record) && row.invalidRecord!==record &&
       (!row.officialUsed || row.officialUsed===record)?record:null;
   }
   function fillMissing(row){
@@ -323,16 +325,16 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   function disputeView(row){
     const issue=dispute(row);
     if(!issue) return '';
-    const list=issue.diff.map(f=>'<div>'+esc(f.label+' 当前 '+(row.edits[selectedMode][f.key]??PasteParser.project(row,f))+'，官网 '+issue.record.specs[f.key])+
+    const list=issue.diff.map(f=>'<div>'+esc(f.label+' 当前 '+(row.edits[selectedMode][f.key]??PasteParser.project(row,f))+(issue.record.manual?'，导入原文 ':'，官网 ')+issue.record.specs[f.key])+
       (issue.diff.length>1?' <button class="mini" type="button" data-resolve="field" data-field="'+esc(f.key)+'">仅采用此项</button>':'')+'</div>');
     return list.join('')+'<div class="capture-line">'+
-      '<button class="mini" type="button" data-resolve="use">采用以上官网值</button>'+
+      '<button class="mini" type="button" data-resolve="use">采用以上'+(issue.record.manual?'原文':'官网')+'值</button>'+
       '<button class="mini" type="button" data-resolve="keep">已核对，保留当前值</button></div>';
   }
   async function verifyBatch(){
     if(!auto.checked || !rows.length) return;
     const ticket=++generation;
-    const matches=rows.map(officialFor);
+    const matches=rows.map(r=>r.external?null:officialFor(r));
     const unique=new Set(matches.filter(Boolean));
     pending=unique.size>0;
     lockLookup();
@@ -389,6 +391,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
   $('#draftRows').addEventListener('input',e=>{
     const key=e.target.dataset.k;
     const link=e.target.hasAttribute('data-quote-url');
+    if(e.target.hasAttribute('data-location')) EvidencePanel.visit(e.target);
     if(!key && !link) return;
     const card=e.target.closest('.draft-item');
     const row=rows[all('.draft-item').indexOf(card)];
@@ -569,7 +572,36 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     guide();
   }
   $('#draftRows').addEventListener('change',refreshChecks);
+  function readProof(button,action){
+    collect();
+    const card=button.closest('.draft-item');
+    const row=rows[all('.draft-item').indexOf(card)];
+    return EvidencePanel.read(button.closest('[data-proof]'),action,row,(data,price)=>{
+      collect();
+      if(row.name!==data.name || !rows.includes(row)) return;
+      if(price){
+        row.reference=data;
+        row.changed=true;
+      }else{
+        row.external=data;
+        row.kept=null;
+      }
+      delete row.verified;
+      redraw();
+    });
+  }
+  $('#draftRows').addEventListener('change',e=>{
+    if(e.target.hasAttribute('data-read-file')) readProof(e.target,'file');
+  });
   $('#draftRows').onclick=e=>{
+    if(e.target.hasAttribute('data-detach')){
+      collect();
+      const row=rows[all('.draft-item').indexOf(e.target.closest('.draft-item'))];
+      delete row.reference;
+      delete row.verified;
+      redraw();return;
+    }
+    if(e.target.hasAttribute('data-read')) return readProof(e.target,e.target.dataset.read);
     if(e.target.closest('[data-guide]')) return backToGuide();
     if(e.target.closest('[data-next-shot]')) return nextShot(all('.draft-item').indexOf(e.target.closest('.draft-item')));
     const verify=e.target.closest('[data-verify-shot]');
@@ -696,7 +728,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       if(r.officialUsed && r.officialUsed===r.invalidRecord)
         return message('「'+r.name+'」的官网复核未通过，请重新核实或清除后录入。');
       if(dispute(r)) return message('请先处理「'+r.name+'」与官网参数的差异。');
-      if(r.officialUsed && OfficialSpecs.match(r.name)!==r.officialUsed)
+      if((r.external && r.name!==r.external.name) || (r.officialUsed && officialFor(r)!==r.officialUsed))
         return message('商品型号已变更，不能沿用旧的官网参数，请恢复型号或重新录入。');
       if(r.matchedModel && ProductSources.matchTitle(r.name)!==r.matchedModel)
         return message('「'+r.name+'」与补充资料的型号不一致，请恢复原型号或重新录入。');
@@ -709,6 +741,10 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
         if(draftUnit!=='cny') return message('商品页报价以人民币核对，请改为新建人民币对比。');
         it._origin.merchant=ProductSources.merchantRecord(r.merchant);
         it._origin.required=PasteParser.requiredChoice(r.evidence);
+      }
+      if(r.reference){
+        if(r.reference.name!==r.name) return message('商家旁证属于之前的型号，请重新核对同款报价或移除旁证。');
+        it._origin.reference=r.reference;
       }
       if(r.supplement) it._origin.supplement=r.supplement;
       for(const f of fields) it[f.key]=r.edits[selectedMode][f.key]??'';
@@ -788,6 +824,15 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     title.textContent=records.length?'官网快照 · '+records.length+' 款。选择完整型号仅录入固定规格，容量和到手价另填。':
       '官网目录未命中。可改搜完整料号或品牌，或用商品链接。';
     box.append(title);
+    const extra=!OfficialSpecs.match(query) && LiveEvidence.target(query);
+    if(extra){
+      title.textContent='目录外型号 · 进入核对表后可查厂商规格或导入原页。';
+      const b=document.createElement('button');
+      b.type='button';b.className='mini';b.textContent='查厂商规格 · '+query;
+      b.dataset.extraModel='1';
+      b.onclick=()=>stage([{...PasteParser.extract(query),name:query.trim(),price:null,evidence:query}],'手选型号');
+      box.append(b);
+    }
     for(const record of records){
       const b=document.createElement('button');
       b.type='button';b.className='mini';
@@ -801,6 +846,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       box.append(b);
     }
     $('#matches').replaceChildren();
+    if(extra && !matches.length) return note('确认型号后再联网。');
     if(!matches.length && records.length) return note('选择官网目录中的实际版本。');
     if(!matches.length) return note('本机索引中没有匹配的型号。可尝试缩短型号，或改用商品链接、截图和文字。',true);
     note('第三方规格会从 jsDelivr 或 GitHub 读取，可能包含不同地区的版本。');

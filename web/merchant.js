@@ -107,12 +107,15 @@
     const readAt=new Date(now).toISOString();
     const until=scalar(o.priceValidUntil||o.validThrough||spec.validThrough||p.priceValidUntil).slice(0,32);
     const mismatch=catalogIssue(p);
-    const merchant={identity,seller,readAt,until,offers:offers.slice(0,6).map(preview).filter(Boolean)};
+    const regions=list(o.shippingDetails).map(x=>label(x?.shippingDestination?.addressCountry)).filter(Boolean);
+    const area=single?[...new Set(regions)].slice(0,4).join(' / '):'';
+    const merchant={identity,seller,readAt,until,area,offers:offers.slice(0,6).map(preview).filter(Boolean)};
+    let referenceOK=false;
     function result(reason){
       const price=reason?null:amount(o.price??spec.price);
       const note=reason||'仅为页面标价，请核实版本和实际到手价';
       const quoteNote=['商品页待核',note,identity,seller].filter(Boolean).join(' · ');
-      return {price,merchant:{...merchant,reason:note},catalogIssue:mismatch,quoteNote,ambiguousPrice:!!reason};
+      return {price,merchant:{...merchant,reason:note},catalogIssue:mismatch,quoteNote,ambiguousPrice:!!reason,referenceOK};
     }
     if(mismatch) return result(mismatch);
     if(p.hasVariant!=null || p.variesBy!=null) return result('多规格父商品的报价不能分配给子商品');
@@ -123,8 +126,13 @@
     if(specs.length>1 || (specs.length && (!specs[0] || typeof specs[0]!=='object' ||
         (spec['@type']!=null&&!/^(?:https?:\/\/schema\.org\/)?(?:Unit)?PriceSpecification$/.test(scalar(spec['@type']))))))
       return result('价格组成不唯一或不明');
-    const issue=parser.saleReason(evidence) || [p,o,spec,o.itemOffered].filter(Boolean).map(x=>terms(x,now)).find(Boolean) ||
-      binding(p,o,url) || parser.selectionIssue({name:evidence.replace(/\n/g,' ')},[]);
+    const mismatchOffer=binding(p,o,url) || parser.selectionIssue({name:evidence.replace(/\n/g,' ')},[]);
+    // 旁证可展示外币或限地区报价，但不允许跨商品、跨版本、汇总价或币种冲突。
+    const currency=o.priceCurrency??spec.priceCurrency;
+    referenceOK=!!(identity && seller && !mismatchOffer && amount(o.price??spec.price) &&
+      /^[A-Z]{3}$/.test(scalar(currency)) && [p,o,spec].every(x=>x.priceCurrency==null || x.priceCurrency===currency) &&
+      (spec.price==null || o.price==null || amount(spec.price)===amount(o.price)));
+    const issue=mismatchOffer || parser.saleReason(evidence) || [p,o,spec,o.itemOffered].filter(Boolean).map(x=>terms(x,now)).find(Boolean);
     if(issue) return result(issue);
     if((o.priceCurrency??spec.priceCurrency)!=='CNY' || [spec,o,p].some(x=>x.priceCurrency!=null&&x.priceCurrency!=='CNY'))
       return result('缺少一致的人民币币种');
@@ -135,7 +143,7 @@
   // 备份只保留简短、可显示的证据。读取时间不代表店铺更新或成交时间。
   function record(m){
     return {identity:scalar(m.identity).slice(0,180),seller:label(m.seller),readAt:scalar(m.readAt).slice(0,24),
-      until:scalar(m.until).slice(0,32),offers:list(m.offers).slice(0,6).map(x=>scalar(x).slice(0,320)),
+      until:scalar(m.until).slice(0,32),area:scalar(m.area).slice(0,80),offers:list(m.offers).slice(0,6).map(x=>scalar(x).slice(0,320)),
       reason:scalar(m.reason).slice(0,100)};
   }
   function summary(m){
@@ -144,7 +152,7 @@
       return s;
     });
     return [m.identity||'未列 SKU',m.seller?'店铺 '+m.seller:'店铺未列',
-      offers.length?'原页 '+offers.join(' / '):'原页无明确标价',m.until&&'标示期限 '+m.until,
+      offers.length?'原页 '+offers.join(' / '):'原页无明确标价',m.area&&'配送地 '+m.area,m.until&&'标示期限 '+m.until,
       m.readAt&&'读取于 '+m.readAt.replace('T',' ').replace(/\.\d+Z$/,' UTC'),m.reason].filter(Boolean).join(' · ');
   }
   return {inspect,record,summary};
