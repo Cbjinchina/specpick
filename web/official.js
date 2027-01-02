@@ -44,12 +44,12 @@
       .replace(/(?:\s+|\()(?:\d{1,2}\s*(?:gb?)?\s*\+\s*)?(?:64|128|256|512|1024|2048|[12]tb)\s*(?:gb?)?\)?$/,''));
     const key=base.replace(/苹果/g,'apple').replace(/小米/g,'xiaomi').replace(/红米/g,'redmi')
       .replace(/\s+/g,'').replace(/rtxtm/,'rtx');
-    return catalog.find(r=>r.match.test(key) && (!r.specs.vram_gb || base===input))||null;
+    return catalog.find(r=>r.match.test(key) && (!(r.specs.vram_gb || r.id) || base===input))||null;
   }
   const clean=t=>String(t).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   // 搜索只产生供人选择的目录项。模糊命中从不触发联网、补值或证据优先级。
   function search(query){
-    const token=s=>clean(s).replace(/苹果/g,'apple').replace(/红米/g,'redmi').replace(/小米/g,'xiaomi')
+    const token=s=>clean(s).replace(/無印良品|无印良品/g,'muji').replace(/苹果/g,'apple').replace(/红米/g,'redmi').replace(/小米/g,'xiaomi')
       .replace(/oneplus/g,'一加').replace(/asus/g,'华硕').replace(/gigabyte/g,'技嘉')
       .replace(/colorful/g,'七彩虹').replace(/[-_]/g,'').replace(/^apple(?=iphone|macbook)/,'');
     const q=token(query), selected=match(query);
@@ -60,6 +60,12 @@
       const brand=/^(?:iPhone|MacBook)/.test(r.name)?'Apple':r.name.split(' ')[0];
       return token(r.name).includes(q) || token(brand)===q || (r.alias && token(brand+r.alias).includes(q));
     });
+  }
+  // 目录外只允许明确指定品牌和校验通过的编号，点击前不发送请求。
+  function mujiLink(query){
+    const m=clean(query).match(/^(?:muji|無印良品|无印良品)(?:香港)?(\d{13})$/);
+    if(!m || [...m[1]].reduce((s,c,i)=>s+Number(c)*(i%2?3:1),0)%10) return null;
+    return 'https://www.muji.com.hk/zh/product/'+m[1];
   }
   const publicLinks=new Set(catalog.map(r=>r.url));
   // 必须找到每个字段，且同字段的所有读数一致，避免把另一款的数值拼进来。
@@ -72,6 +78,13 @@
     const text=clean(body);
     if(!catalog.includes(record) || !record.heading.test(clean(heading)) || (record.proof && !record.proof.test(text)) ||
        /推荐商品|推荐产品|其他型号|相关推荐|othermodel|relatedproduct/.test(text)) return false;
+    if(record.sizeUnit){
+      const ids=[...text.matchAll(/商品編號(\d+)/g)];
+      const sizes=[...text.matchAll(/大小/g)];
+      if(ids.length!==1 || ids[0][1]!==record.id || sizes.length!==1 ||
+         !text.includes('商品編號'+record.id+'大小'+Object.values(record.specs)[0]+record.sizeUnit) ||
+         /大小[\d.]+(?:毫升|ml|克|g)(?:[a-z\d×*+/]|套裝)/.test(text)) return false;
+    }
     return Object.entries(record.specs).every(([key,expected])=>{
       const hits=[...text.matchAll(record.anchors?.[key]||anchors[key])];
       return hits.length>0 && hits.every(m=>Number(m[1])*(m[2]==='千克'?1000:1)===expected);
@@ -109,6 +122,6 @@
     origins.set(row,{record,source});
     return row;
   }
-  return {match,search,count:catalog.length,confirm,confirmPage,observation,
+  return {match,search,mujiLink,count:catalog.length,confirm,confirmPage,observation,
     origin:row=>origins.get(row),isCatalogUrl:url=>publicLinks.has(url)};
 });

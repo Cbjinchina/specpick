@@ -158,7 +158,33 @@ for(const field of [{...battery,label:'续航'}, {...battery,unit:'Ah'}, {...bat
   eq(S.preferred([live],field,k70.name),null);
 }
 eq(S.preferred([live],battery,'红米 K70 Pro'),null);
-eq(O.count,34);
+eq(O.count,50);
+// 香港站同名和同容量都不能代替完整商品编号。手工构造正文验证冲突处理。
+const mujiItems=O.search('无印良品');
+eq(mujiItems.length,16);
+eq(O.search('饼干').length,2);
+eq(O.search('黑豆茶').length,1);
+eq(O.match('无印良品 水瓶'),null);
+eq(O.match('MUJI 4550344295700 128GB'),null);
+eq(O.match('4550344295700 ×2'),null);
+eq(O.mujiLink('MUJI 4550344593899'),'https://www.muji.com.hk/zh/product/4550344593899');
+for(const q of ['4550344593899','MUJI 4550344593898','MUJI 4550344593899?x','MUJI 4550344593899/']) eq(O.mujiLink(q),null);
+for(const record of mujiItems){
+  eq(O.match(record.id),record);
+  eq(O.mujiLink('MUJI '+record.id),record.url);
+  const title=record.alias.split(' · ')[0]+' | 無印良品 MUJI';
+  const field=P.fieldsFor([record])[0], v=record.specs[field.key];
+  const body='商品編號 '+record.id+' 大小 '+v+record.sizeUnit;
+  eq(O.confirm(record,title,body),true);
+  eq(O.confirm(record,'其他商品',body),false);
+  eq(O.confirm(record,title,body.replace(record.id,'4550344593899')),false);
+  eq(O.confirm(record,title,body+' 大小 40克'),false);
+  eq(O.confirm(record,title,body+'×2'),false);
+  eq(O.confirm(record,title,body.replace(record.sizeUnit,'kg')),false);
+  eq(field.weight,0);
+  eq(P.project(O.observation(record),field),v);
+  eq(P.project(O.observation(record),{label:'重量 g',type:'number'}),null);
+}
 eq(new Set(O.search('').map(r=>r.url)).size,O.count);
 for(const record of O.search('')){
   eq(O.match(record.name),record);

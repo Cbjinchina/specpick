@@ -7,6 +7,7 @@
 
   // 单位固定。只把可直接比较的数值作为评分项。屏幕大小、存储版本需用户自行取舍。
   const METRICS = {
+    package_g: ['标称规格 g', 0], package_ml: ['标称规格 mL', 0],
     ram_gb: ['运行内存 GB', 2], storage_gb: ['存储 GB', 2], battery_mah: ['电池容量 mAh', 3],
     charge_w: ['有线充电 W', 2], refresh_hz: ['刷新率 Hz', 2], weight_g: ['重量 g', 2, 'lower'],
     screen_inch: ['屏幕尺寸 英寸', 0], battery_h: ['续航 小时', 3],
@@ -117,6 +118,7 @@
   function metric(field) {
     const label = String(field.label || field.key);
     const aliases = [
+      [/^(?:标称规格 g|package_g)$/i,'package_g'], [/^(?:标称规格 mL|package_ml)$/i,'package_ml'],
       [/显卡长度|card_length_mm/i,'card_length_mm'], [/显存|vram/i,'vram_gb'], [/存储|硬盘|机身内存|SSD|ROM/i,'storage_gb'],
       [/运存|内存|RAM/i,'ram_gb'], [/电池容量|mAh|毫安时/i,'battery_mah'],
       [/续航|battery_h/i,'battery_h'], [/刷新率|refresh_hz/i,'refresh_hz'],

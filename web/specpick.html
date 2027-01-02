@@ -968,12 +968,12 @@ html{scroll-padding-top:80px}
       </div>
       <div id="modelPanel">
         <form class="capture-line" id="searchForm">
-          <input id="modelQuery" aria-label="搜索型号或厂商料号" type="search" maxlength="100" placeholder="手机、笔记本型号或显卡料号" autocomplete="off">
+          <input id="modelQuery" aria-label="搜索型号、厂商料号或商品编号" type="search" maxlength="100" placeholder="手机、显卡、无印良品或 MUJI + 商品编号" autocomplete="off">
           <button class="primary" type="submit">查找型号</button>
         </form>
         <div class="quick-models">试试 <button data-q="红米 K70">红米 K70</button>
           <button data-q="iPhone 16">iPhone 16</button><button data-q="RTX 5060 Ti">RTX 5060 Ti</button>
-          <button data-q="OPPO Find X7 PHZ110 12+256">Find X7</button><button data-q="DUAL-RTX5060-O8G">华硕料号</button><button data-q="MacBook">MacBook</button><button data-q="">全部官网型号</button>
+          <button data-q="OPPO Find X7 PHZ110 12+256">Find X7</button><button data-q="DUAL-RTX5060-O8G">华硕料号</button><button data-q="MacBook">MacBook</button><button data-q="MUJI">无印良品</button><button data-q="">全部官网型号</button>
           <span>本机查目录 · 选择官网快照后可另行联网复核</span></div>
         <div id="officialMatches" aria-live="polite"></div>
         <div id="matches" aria-live="polite"></div>
@@ -1341,6 +1341,7 @@ html{scroll-padding-top:80px}
 
   // 单位固定。只把可直接比较的数值作为评分项。屏幕大小、存储版本需用户自行取舍。
   const METRICS = {
+    package_g: ['标称规格 g', 0], package_ml: ['标称规格 mL', 0],
     ram_gb: ['运行内存 GB', 2], storage_gb: ['存储 GB', 2], battery_mah: ['电池容量 mAh', 3],
     charge_w: ['有线充电 W', 2], refresh_hz: ['刷新率 Hz', 2], weight_g: ['重量 g', 2, 'lower'],
     screen_inch: ['屏幕尺寸 英寸', 0], battery_h: ['续航 小时', 3],
@@ -1451,6 +1452,7 @@ html{scroll-padding-top:80px}
   function metric(field) {
     const label = String(field.label || field.key);
     const aliases = [
+      [/^(?:标称规格 g|package_g)$/i,'package_g'], [/^(?:标称规格 mL|package_ml)$/i,'package_ml'],
       [/显卡长度|card_length_mm/i,'card_length_mm'], [/显存|vram/i,'vram_gb'], [/存储|硬盘|机身内存|SSD|ROM/i,'storage_gb'],
       [/运存|内存|RAM/i,'ram_gb'], [/电池容量|mAh|毫安时/i,'battery_mah'],
       [/续航|battery_h/i,'battery_h'], [/刷新率|refresh_hz/i,'refresh_hz'],
@@ -2633,6 +2635,37 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
       specs:{vram_gb:gb},basis:'七彩虹中国产品页 · 完整板卡标题的显存（GB），未取 FAQ 或同系列尺寸',
       anchors:{vram_gb:/(\d+)gb$/g}});
   }
+  // 香港站标称规格按商品编号绑定，不推断内地同名款、套装或售价。
+  for(const [id,title,label,amount,unit] of [
+    ['4550584386527','英文字母餅乾','英文字母饼干',85,'克'],
+    ['4550182146493','豆乳魚仔餅乾','豆乳鱼仔饼干',70,'克'],
+    ['4550182146073','迷你朱古力威化餅','迷你巧克力威化饼',110,'克'],
+    ['4550584361463','焦糖爆谷','焦糖爆米花',53,'克'],
+    ['4550584891151','薄片 海鹽焦糖巧克力','薄片海盐焦糖巧克力',36,'克'],
+    ['4550584872259','奇異果果乾巧克力','奇异果果干巧克力',96,'克'],
+    ['4550344295670','無咖啡因薏仁檸檬草茶','无咖啡因薏仁柠檬草茶',500,'毫升'],
+    ['4550344295700','無咖啡因黑豆茶','无咖啡因黑豆茶',500,'毫升'],
+    ['4550583882945','花草茶 檸檬馬鞭草洋甘菊茶','花草茶柠檬马鞭草洋甘菊茶',12,'克'],
+    ['4550512040804','穀物茶 蕎麥玄米','谷物茶荞麦玄米',56,'克'],
+    ['4550512040798','穀物茶 紅豆紫米','谷物茶红豆紫米',56,'克'],
+    ['4550583621872','台灣茶 茉莉烏龍茶','台湾茶茉莉乌龙茶',18,'g'],
+    ['4550584935336','敏感肌滋潤乳液 - 保濕','敏感肌滋润乳液保湿',200,'毫升'],
+    ['4548718988983','玻璃杯','玻璃杯',270,'ml'],
+    ['4547315293612','水瓶','水瓶',600,'ml'],
+    ['4550002867935','PET 補充樽','PET 补充瓶',600,'ml']
+  ]){
+    const key=/克|^g$/.test(unit)?'package_g':'package_ml';
+    const name='MUJI 香港 '+label+' '+id;
+    const compact=s=>s.toLowerCase().replace(/\s/g,'');
+    records.push({name,id,checked:'2027-01-02',alias:title+' · 约 '+amount+unit,
+      match:exact('(?:'+compact(name)+'|(?:(?:muji|无印良品|無印良品)(?:香港)?)?'+id+')'),
+      url:'https://www.muji.com.hk/zh/product/'+id,
+      heading:exact(compact(title)+'(?:\\|無印良品muji)?'),
+      specs:{[key]:amount},basis:'无印良品香港 · 商品编号与大小（约值），请核对包装',
+      proof:new RegExp('商品編號'+id+'大小'),
+      anchors:{[key]:/大小(\d+(?:\.\d+)?)(毫升|ml|克|g)/g},
+      sizeUnit:unit});
+  }
   return records;
 });
 
@@ -2684,12 +2717,12 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
       .replace(/(?:\s+|\()(?:\d{1,2}\s*(?:gb?)?\s*\+\s*)?(?:64|128|256|512|1024|2048|[12]tb)\s*(?:gb?)?\)?$/,''));
     const key=base.replace(/苹果/g,'apple').replace(/小米/g,'xiaomi').replace(/红米/g,'redmi')
       .replace(/\s+/g,'').replace(/rtxtm/,'rtx');
-    return catalog.find(r=>r.match.test(key) && (!r.specs.vram_gb || base===input))||null;
+    return catalog.find(r=>r.match.test(key) && (!(r.specs.vram_gb || r.id) || base===input))||null;
   }
   const clean=t=>String(t).normalize('NFKC').toLowerCase().replace(/\s+/g,'');
   // 搜索只产生供人选择的目录项。模糊命中从不触发联网、补值或证据优先级。
   function search(query){
-    const token=s=>clean(s).replace(/苹果/g,'apple').replace(/红米/g,'redmi').replace(/小米/g,'xiaomi')
+    const token=s=>clean(s).replace(/無印良品|无印良品/g,'muji').replace(/苹果/g,'apple').replace(/红米/g,'redmi').replace(/小米/g,'xiaomi')
       .replace(/oneplus/g,'一加').replace(/asus/g,'华硕').replace(/gigabyte/g,'技嘉')
       .replace(/colorful/g,'七彩虹').replace(/[-_]/g,'').replace(/^apple(?=iphone|macbook)/,'');
     const q=token(query), selected=match(query);
@@ -2700,6 +2733,12 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
       const brand=/^(?:iPhone|MacBook)/.test(r.name)?'Apple':r.name.split(' ')[0];
       return token(r.name).includes(q) || token(brand)===q || (r.alias && token(brand+r.alias).includes(q));
     });
+  }
+  // 目录外只允许明确指定品牌和校验通过的编号，点击前不发送请求。
+  function mujiLink(query){
+    const m=clean(query).match(/^(?:muji|無印良品|无印良品)(?:香港)?(\d{13})$/);
+    if(!m || [...m[1]].reduce((s,c,i)=>s+Number(c)*(i%2?3:1),0)%10) return null;
+    return 'https://www.muji.com.hk/zh/product/'+m[1];
   }
   const publicLinks=new Set(catalog.map(r=>r.url));
   // 必须找到每个字段，且同字段的所有读数一致，避免把另一款的数值拼进来。
@@ -2712,6 +2751,13 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
     const text=clean(body);
     if(!catalog.includes(record) || !record.heading.test(clean(heading)) || (record.proof && !record.proof.test(text)) ||
        /推荐商品|推荐产品|其他型号|相关推荐|othermodel|relatedproduct/.test(text)) return false;
+    if(record.sizeUnit){
+      const ids=[...text.matchAll(/商品編號(\d+)/g)];
+      const sizes=[...text.matchAll(/大小/g)];
+      if(ids.length!==1 || ids[0][1]!==record.id || sizes.length!==1 ||
+         !text.includes('商品編號'+record.id+'大小'+Object.values(record.specs)[0]+record.sizeUnit) ||
+         /大小[\d.]+(?:毫升|ml|克|g)(?:[a-z\d×*+/]|套裝)/.test(text)) return false;
+    }
     return Object.entries(record.specs).every(([key,expected])=>{
       const hits=[...text.matchAll(record.anchors?.[key]||anchors[key])];
       return hits.length>0 && hits.every(m=>Number(m[1])*(m[2]==='千克'?1000:1)===expected);
@@ -2749,7 +2795,7 @@ if (typeof module !== "undefined") module.exports = ModelIndex;
     origins.set(row,{record,source});
     return row;
   }
-  return {match,search,count:catalog.length,confirm,confirmPage,observation,
+  return {match,search,mujiLink,count:catalog.length,confirm,confirmPage,observation,
     origin:row=>origins.get(row),isCatalogUrl:url=>publicLinks.has(url)};
 });
 
@@ -4581,9 +4627,17 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     box.scrollTop=0;
     const title=document.createElement('div');
     title.className='small';
-    title.textContent=records.length?'官网快照 · '+records.length+' 款。选择完整型号仅录入固定规格，容量和到手价另填。':
+    title.textContent=records.length?'官网快照 · '+records.length+' 款。请核对地区与编号，售价和可选配置另填。':
       '官网目录未命中。可改搜完整料号或品牌，或用商品链接。';
     box.append(title);
+    const muji=OfficialSpecs.mujiLink(query);
+    if(muji && !records.length){
+      title.textContent='未收录该编号，请核对官网实物与包装。';
+      const a=document.createElement('a');
+      a.href=muji;a.target='_blank';a.rel='noopener noreferrer';
+      a.textContent='打开无印良品香港官网核对编号 ↗';
+      box.append(a);
+    }
     const extra=!OfficialSpecs.match(query) && LiveEvidence.target(query);
     if(extra){
       title.textContent='目录外型号 · 进入核对表后可查厂商规格或导入原页。';
@@ -4606,6 +4660,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       box.append(b);
     }
     $('#matches').replaceChildren();
+    if(muji && !records.length) return note('官网可能没有该商品，不自动填入规格和价格。');
     if(extra && !matches.length) return note('确认型号后再联网。');
     if(!matches.length && records.length) return note('选择官网目录中的实际版本。');
     if(!matches.length) return note('本机索引中没有匹配的型号。可尝试缩短型号，或改用商品链接、截图和文字。',true);

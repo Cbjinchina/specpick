@@ -821,9 +821,17 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
     box.scrollTop=0;
     const title=document.createElement('div');
     title.className='small';
-    title.textContent=records.length?'官网快照 · '+records.length+' 款。选择完整型号仅录入固定规格，容量和到手价另填。':
+    title.textContent=records.length?'官网快照 · '+records.length+' 款。请核对地区与编号，售价和可选配置另填。':
       '官网目录未命中。可改搜完整料号或品牌，或用商品链接。';
     box.append(title);
+    const muji=OfficialSpecs.mujiLink(query);
+    if(muji && !records.length){
+      title.textContent='未收录该编号，请核对官网实物与包装。';
+      const a=document.createElement('a');
+      a.href=muji;a.target='_blank';a.rel='noopener noreferrer';
+      a.textContent='打开无印良品香港官网核对编号 ↗';
+      box.append(a);
+    }
     const extra=!OfficialSpecs.match(query) && LiveEvidence.target(query);
     if(extra){
       title.textContent='目录外型号 · 进入核对表后可查厂商规格或导入原页。';
@@ -846,6 +854,7 @@ function setupIntake({$, esc, readPrice, current, apply, today, showProducts, ev
       box.append(b);
     }
     $('#matches').replaceChildren();
+    if(muji && !records.length) return note('官网可能没有该商品，不自动填入规格和价格。');
     if(extra && !matches.length) return note('确认型号后再联网。');
     if(!matches.length && records.length) return note('选择官网目录中的实际版本。');
     if(!matches.length) return note('本机索引中没有匹配的型号。可尝试缩短型号，或改用商品链接、截图和文字。',true);
