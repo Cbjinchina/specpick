@@ -1,0 +1,1667 @@
+{
+  "baseline": {
+    "cards": 48,
+    "processed": 48,
+    "stats": {
+      "标价": {
+        "correct": 47,
+        "total": 47
+      },
+      "已填标价": {
+        "correct": 47,
+        "total": 47
+      },
+      "显卡型号关键字": {
+        "correct": 11,
+        "total": 13
+      },
+      "单版本显存": {
+        "correct": 12,
+        "total": 12
+      },
+      "型号、显存、标价同时正确": {
+        "correct": 10,
+        "total": 12
+      },
+      "已填显存": {
+        "correct": 12,
+        "total": 12
+      },
+      "多版本拦截": {
+        "correct": 1,
+        "total": 1
+      },
+      "无价留空": {
+        "correct": 1,
+        "total": 1
+      }
+    },
+    "failures": [
+      {
+        "id": 26,
+        "field": "显卡型号关键字",
+        "want": "电竞叛客 5060 X2W OC",
+        "got": "BRMERTX 5060 X2W OC8 G 曜夜电竞游戏直播Ai运算..."
+      },
+      {
+        "id": 38,
+        "field": "显卡型号关键字",
+        "want": "铭鑫 3050 LP",
+        "got": "铭栖RTX3050 6GB GDDR6 LP 迷你光追 ITX半高刀卡电竟..."
+      }
+    ]
+  },
+  "paddle": {
+    "cards": 48,
+    "processed": 48,
+    "stats": {
+      "标价": {
+        "correct": 46,
+        "total": 47
+      },
+      "已填标价": {
+        "correct": 46,
+        "total": 46
+      },
+      "显卡型号关键字": {
+        "correct": 13,
+        "total": 13
+      },
+      "单版本显存": {
+        "correct": 12,
+        "total": 12
+      },
+      "型号、显存、标价同时正确": {
+        "correct": 12,
+        "total": 12
+      },
+      "已填显存": {
+        "correct": 12,
+        "total": 12
+      },
+      "多版本拦截": {
+        "correct": 1,
+        "total": 1
+      },
+      "无价留空": {
+        "correct": 1,
+        "total": 1
+      }
+    },
+    "failures": [
+      {
+        "id": 5,
+        "field": "标价",
+        "want": 4899,
+        "got": null
+      }
+    ]
+  },
+  "rows": [
+    {
+      "name": "七彩虹5060Ti 16G UltraWDUOOC",
+      "price": 7299,
+      "gb": 16,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹I5060UltraWOC 8G",
+      "price": 4799,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "电竞叛客GeForceRTX5060X2W 8GB DLSS显卡电竞台",
+      "price": 4199,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "自营ROG魔霸新锐2026锐龙916英寸游戏本笔记本电脑(·",
+      "price": 15999,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "技嘉(GIGABYTE)RTX5060Ti 16G8G显卡台式电脑游.·.",
+      "price": null,
+      "gb": null,
+      "blocked": true,
+      "official": null
+    },
+    {
+      "name": "华硕(ASUS)i514400F/14600KF/RTX5060/5060Ti显卡",
+      "price": 7509,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹5060战斧DUO 8GB",
+      "price": 4599,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹5060UltraWOC 8G",
+      "price": 4799,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "万丽GeForceRTX5060OC 8GB GDDR7雪狐DLSS5显",
+      "price": 3999,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "自营七彩虹(Colorful)隐星P16Pr013代酷容16英寸..",
+      "price": 10999,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔【林树推荐】14代酷睿i514600KF系列RTX5060Ti-..",
+      "price": 7099,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹RTX5060主机台式diy组装电脑电竞游戏整机",
+      "price": 7999,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "机械师(MACHENIKE)曙光16/16sRTX5060显卡|RTX50..",
+      "price": 11299,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹5060UltraWOC 8G",
+      "price": 4799,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "华硕(ASUS))514400F/14600KF/RTX5060/5060Ti显卡",
+      "price": 7509,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹5060战斧DUO 8GB 买过的都赞不绝口",
+      "price": 4599,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "万丽GeForceRTX5060OC 8GB GDDR7雪狐DLSS5显· 闲限入都靠进",
+      "price": 3999,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "机械革命蚊龙16Pro游戏本2026新款AIPCRTX4050/5060·. 实惠品质好物",
+      "price": 7499,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "AMD锐龙R5-5600台式电脑整机RTX5060ti光追独显GTA6 品质保障安心购",
+      "price": 2899,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹(Colorful)RTX5060TIUltranC14400F/14490F/..",
+      "price": 8179,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "AMD锐龙R5-5600台式电脑整机RTX5060ti光追独显GTA6 团限入都富讯",
+      "price": 3399,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹5060战斧豪华版8G",
+      "price": 4649,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "自营戴尔PrecisionT3680图形塔式工作站台式机主机i7.",
+      "price": 16299,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔Ultra7-270KRTX5070主机/5060ti5080短剧aiop",
+      "price": 11199,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "机械革命翼龙15Air/16X2026轻薄满功耗游戏本学生电脑",
+      "price": null,
+      "gb": null,
+      "blocked": true,
+      "official": null
+    },
+    {
+      "name": "电竞叛客RTX5060X2WOC 8G曜夜电竞游戏直播Ai运算··",
+      "price": 4199,
+      "gb": 8,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹(Colorful)酷容i512400F/13400F/RTX5060电.·",
+      "price": 4499,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹I(Colorful))RTX5060TIUltra配14400F/14490F/..",
+      "price": 10799,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "AMD锐龙R5-5600台式电脑整机RTX5060ti光追独显GTA6 实惠品质好物",
+      "price": 3799,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔林树推荐i514600KF/RTX5060Ti主机5070显卡直 买过的都赞不绝日",
+      "price": 5221.11,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔intel电脑三角洲行动林树推荐i514600KFRTX506.· 实惠好物放心选",
+      "price": 5209,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔(Intel)麦晓雯定制i514600KFRTX5060ti主机林··",
+      "price": 7332.22,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔(Intel)酷睿i9-13900F/RTX5080/5070ti设计显卡 实惠品质好物",
+      "price": 15229,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹(Colorful)酷客i512400F/13400F/RTX5060电·· 买过的都赞不绝口",
+      "price": 3599,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔(Intel)麦晓雯定制i514600KFRTX5060ti主机林··",
+      "price": 7332.22,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔林树推荐i514600KF/RTX5060Ti主机5070显卡直- 品质保障安心购",
+      "price": 5699,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹(Colorful)酷容i512400F/13400F/RTX5060电..· 品质保障安心购",
+      "price": 3499,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "铭鑫RTX3050 6GB GDDR6LP迷你光追ITX半高刀卡电竞··",
+      "price": 1909,
+      "gb": 6,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "自营机械师(MACHENIKE)曙光S高性能游戏台式电脑··",
+      "price": 8699,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "七彩虹(Colorful)RTX5060TIUltra配14400F/14490F/... 分用免惠",
+      "price": 10799,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "14400FRTX5060主机台式组装电脑电竞游戏整机",
+      "price": 6989,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "华硕14代酷睿i7|RTX4050独显32G+1.5T 京东德流",
+      "price": 4677,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔林树推荐i514600KF/RTX5060Ti主机5070显卡直·· 团限入都客语",
+      "price": 7099,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔林树推荐i514600KF/RTX5060Ti主机5070显卡直. 实惠品质好带",
+      "price": 6999,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "微星5600/5700X/9600X/650OXT/3070/7650gre/5060/5..",
+      "price": 6899,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔Ultra7-270KRTX5070主机/5060ti5080短剧aiop. 实惠好微政心选",
+      "price": 15499,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "华硕R0G全家桶14600KF/RTX5060Ti组装电脑主机整机英·",
+      "price": 4899,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    },
+    {
+      "name": "英特尔i5i7/RTX5060/4060Ti台式电脑主机游戏吃鸡三角·",
+      "price": 1799,
+      "gb": null,
+      "blocked": false,
+      "official": null
+    }
+  ],
+  "seconds": 37.75,
+  "cards": [
+    [
+      {
+        "y": 8.3,
+        "text": "七彩虹5060Ti16GUItraWD",
+        "confidence": 0.956
+      },
+      {
+        "y": 23.7,
+        "text": "UOOC",
+        "confidence": 0.9592
+      },
+      {
+        "y": 43.3,
+        "text": "商品好评车100%实惠好猫放心选",
+        "confidence": 0.899
+      },
+      {
+        "y": 64.0,
+        "text": "￥7299.00",
+        "confidence": 0.9484
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "七彩虹I5060UItraWOC8G",
+        "confidence": 0.8918
+      },
+      {
+        "y": 42.3,
+        "text": "京东物流",
+        "confidence": 0.8677
+      },
+      {
+        "y": 43.3,
+        "text": "商品好评离99%",
+        "confidence": 0.9022
+      },
+      {
+        "y": 63.7,
+        "text": "￥4799.00",
+        "confidence": 0.9526
+      }
+    ],
+    [
+      {
+        "y": 8.3,
+        "text": "电竞叛客GeForceRTX5060X",
+        "confidence": 0.95
+      },
+      {
+        "y": 23.7,
+        "text": "2W8GBDLSS显卡电竞台",
+        "confidence": 0.9967
+      },
+      {
+        "y": 42.7,
+        "text": "分期免息3期",
+        "confidence": 0.9418
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评串1009",
+        "confidence": 0.841
+      },
+      {
+        "y": 63.7,
+        "text": "￥4199.00",
+        "confidence": 0.9523
+      }
+    ],
+    [
+      {
+        "y": 7.7,
+        "text": "自营",
+        "confidence": 0.9827
+      },
+      {
+        "y": 8.3,
+        "text": "ROG魔霸新锐2026锐龙",
+        "confidence": 0.9921
+      },
+      {
+        "y": 22.7,
+        "text": "916英寸游戏本笔记本电脑（·",
+        "confidence": 0.9572
+      },
+      {
+        "y": 42.7,
+        "text": "京东物流",
+        "confidence": 0.9568
+      },
+      {
+        "y": 42.3,
+        "text": "分期免点3期",
+        "confidence": 0.8851
+      },
+      {
+        "y": 63.7,
+        "text": "￥15999.00",
+        "confidence": 0.9535
+      }
+    ],
+    [
+      {
+        "y": 8.0,
+        "text": "技嘉（GIGABYTE）RTX5060",
+        "confidence": 0.9648
+      },
+      {
+        "y": 23.3,
+        "text": "Ti16G8G显卡台式电脑游.·.",
+        "confidence": 0.8612
+      },
+      {
+        "y": 42.7,
+        "text": "分期免惠3期商品好评率100%%",
+        "confidence": 0.8921
+      },
+      {
+        "y": 63.7,
+        "text": "￥4899.00",
+        "confidence": 0.9552
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "华硕",
+        "confidence": 0.9994
+      },
+      {
+        "y": 8.7,
+        "text": "（ASUS)",
+        "confidence": 0.9047
+      },
+      {
+        "y": 8.7,
+        "text": "i514400F/146",
+        "confidence": 0.9872
+      },
+      {
+        "y": 23.7,
+        "text": "00KF/RTX5060/5060Ti显卡",
+        "confidence": 0.9833
+      },
+      {
+        "y": 42.0,
+        "text": "分期免电",
+        "confidence": 0.8378
+      },
+      {
+        "y": 43.0,
+        "text": "3期",
+        "confidence": 0.9801
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评事97%",
+        "confidence": 0.9102
+      },
+      {
+        "y": 63.7,
+        "text": "￥7509.00",
+        "confidence": 0.9488
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "七彩虹5060战斧DUO8GB",
+        "confidence": 0.9522
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评车99%实迪品质好物",
+        "confidence": 0.8577
+      },
+      {
+        "y": 64.3,
+        "text": "￥4599.00",
+        "confidence": 0.9586
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "七彩虹5060UltraWOC8G",
+        "confidence": 0.943
+      },
+      {
+        "y": 43.3,
+        "text": "京东物流",
+        "confidence": 0.9947
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评率100%",
+        "confidence": 0.9232
+      },
+      {
+        "y": 64.7,
+        "text": "￥4799.00",
+        "confidence": 0.9546
+      }
+    ],
+    [
+      {
+        "y": 9.3,
+        "text": "万丽GeForceRTX5060OC8",
+        "confidence": 0.9676
+      },
+      {
+        "y": 24.3,
+        "text": "GBGDDR7雪狐DLSS5显",
+        "confidence": 0.9943
+      },
+      {
+        "y": 44.0,
+        "text": "商品好评享99%实惠好物放心选",
+        "confidence": 0.84
+      },
+      {
+        "y": 64.3,
+        "text": "￥3999.00",
+        "confidence": 0.9616
+      }
+    ],
+    [
+      {
+        "y": 8.0,
+        "text": "自营",
+        "confidence": 0.9907
+      },
+      {
+        "y": 9.0,
+        "text": "七彩虹",
+        "confidence": 0.9994
+      },
+      {
+        "y": 8.7,
+        "text": "（Colorful）隐星",
+        "confidence": 0.9505
+      },
+      {
+        "y": 24.3,
+        "text": "P16Pr013代酷容16英寸..",
+        "confidence": 0.8901
+      },
+      {
+        "y": 43.3,
+        "text": "京东物流",
+        "confidence": 0.9071
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评单97%",
+        "confidence": 0.8908
+      },
+      {
+        "y": 64.7,
+        "text": "￥10999.00",
+        "confidence": 0.9623
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "英特尔【林树推荐】14代酷睿",
+        "confidence": 0.9785
+      },
+      {
+        "y": 24.0,
+        "text": "i514600KF系列RTX5060Ti-..",
+        "confidence": 0.8819
+      },
+      {
+        "y": 43.3,
+        "text": "商品好评事98%闭吸入都靠进",
+        "confidence": 0.7554
+      },
+      {
+        "y": 64.3,
+        "text": "￥7099.00",
+        "confidence": 0.9522
+      }
+    ],
+    [
+      {
+        "y": 7.7,
+        "text": "七彩虹RTX5060主机台式diy",
+        "confidence": 0.9874
+      },
+      {
+        "y": 24.0,
+        "text": "组装电脑电竞游戏整机",
+        "confidence": 0.9897
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评单96%品质保障安心购",
+        "confidence": 0.9386
+      },
+      {
+        "y": 64.3,
+        "text": "￥7999.00",
+        "confidence": 0.956
+      }
+    ],
+    [
+      {
+        "y": 8.3,
+        "text": "机械师（MACHENIKE）曙光1",
+        "confidence": 0.9805
+      },
+      {
+        "y": 24.0,
+        "text": "6/16sRTX5060显卡|RTX50..",
+        "confidence": 0.9285
+      },
+      {
+        "y": 43.3,
+        "text": "分期免息",
+        "confidence": 0.8636
+      },
+      {
+        "y": 43.7,
+        "text": "3期",
+        "confidence": 0.9928
+      },
+      {
+        "y": 43.7,
+        "text": "实速品质好带",
+        "confidence": 0.8109
+      },
+      {
+        "y": 64.3,
+        "text": "￥11299.00",
+        "confidence": 0.9678
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "七彩虹5060UltraWOC8G",
+        "confidence": 0.9437
+      },
+      {
+        "y": 43.3,
+        "text": "京东物流",
+        "confidence": 0.9619
+      },
+      {
+        "y": 43.3,
+        "text": "闲限入都靠诺",
+        "confidence": 0.7079
+      },
+      {
+        "y": 64.3,
+        "text": "￥4799.00",
+        "confidence": 0.9392
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "华硕（ASUS)",
+        "confidence": 0.9324
+      },
+      {
+        "y": 9.3,
+        "text": ")514400F/146",
+        "confidence": 0.9633
+      },
+      {
+        "y": 24.0,
+        "text": "00KF/RTX5060/5060Ti显卡",
+        "confidence": 0.9848
+      },
+      {
+        "y": 43.3,
+        "text": "分期免息",
+        "confidence": 0.9503
+      },
+      {
+        "y": 43.0,
+        "text": "3期品质保障安心购",
+        "confidence": 0.9632
+      },
+      {
+        "y": 64.3,
+        "text": "￥7509.00",
+        "confidence": 0.9504
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "七彩虹5060战斧DUO8GB",
+        "confidence": 0.9481
+      },
+      {
+        "y": 44.0,
+        "text": "买过的都赞不绝口",
+        "confidence": 0.8869
+      },
+      {
+        "y": 64.3,
+        "text": "￥4599.00",
+        "confidence": 0.9632
+      }
+    ],
+    [
+      {
+        "y": 9.7,
+        "text": "万丽GeForceRTX5060OC8",
+        "confidence": 0.9695
+      },
+      {
+        "y": 23.7,
+        "text": "GBGDDR7雪狐DLSS5显·",
+        "confidence": 0.9448
+      },
+      {
+        "y": 43.3,
+        "text": "闲限入都靠进",
+        "confidence": 0.6998
+      },
+      {
+        "y": 64.3,
+        "text": "￥3999.00",
+        "confidence": 0.9615
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "机械革命蚊龙16Pro游戏本20",
+        "confidence": 0.9897
+      },
+      {
+        "y": 24.3,
+        "text": "26新款AIPCRTX4050/5060·.",
+        "confidence": 0.9262
+      },
+      {
+        "y": 43.3,
+        "text": "实惠品质好物",
+        "confidence": 0.9046
+      },
+      {
+        "y": 64.3,
+        "text": "￥7499.00",
+        "confidence": 0.9599
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "AMD锐龙R5-5600台式电脑整",
+        "confidence": 0.9975
+      },
+      {
+        "y": 24.0,
+        "text": "机RTX5060ti光追独显GTA6",
+        "confidence": 0.9856
+      },
+      {
+        "y": 43.3,
+        "text": "品质保障安心购",
+        "confidence": 0.9589
+      },
+      {
+        "y": 64.7,
+        "text": "￥2899.00",
+        "confidence": 0.9589
+      }
+    ],
+    [
+      {
+        "y": 8.3,
+        "text": "七彩虹（Colorful）RTX5060",
+        "confidence": 0.9526
+      },
+      {
+        "y": 24.0,
+        "text": "TIUltranC14400F/14490F/..",
+        "confidence": 0.8751
+      },
+      {
+        "y": 43.0,
+        "text": "分期免息3期",
+        "confidence": 0.8901
+      },
+      {
+        "y": 43.7,
+        "text": "买过的都贤不绝口",
+        "confidence": 0.9038
+      },
+      {
+        "y": 64.3,
+        "text": "￥8179.00",
+        "confidence": 0.9538
+      }
+    ],
+    [
+      {
+        "y": 9.3,
+        "text": "AMD锐龙R5-5600台式电脑整",
+        "confidence": 0.9946
+      },
+      {
+        "y": 24.0,
+        "text": "机RTX5060ti光追独显GTA6",
+        "confidence": 0.9793
+      },
+      {
+        "y": 43.7,
+        "text": "团限入都富讯",
+        "confidence": 0.5497
+      },
+      {
+        "y": 64.0,
+        "text": "￥3399.00",
+        "confidence": 0.959
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "七彩虹5060战斧豪华版8G",
+        "confidence": 0.992
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评车100%买过的都货不绝日",
+        "confidence": 0.8498
+      },
+      {
+        "y": 64.0,
+        "text": "￥4649.00",
+        "confidence": 0.9504
+      }
+    ],
+    [
+      {
+        "y": 8.3,
+        "text": "自营",
+        "confidence": 0.9959
+      },
+      {
+        "y": 8.7,
+        "text": "戴尔PrecisionT3680图",
+        "confidence": 0.9919
+      },
+      {
+        "y": 24.0,
+        "text": "形塔式工作站台式机主机i7.",
+        "confidence": 0.9283
+      },
+      {
+        "y": 43.0,
+        "text": "京东物流",
+        "confidence": 0.9229
+      },
+      {
+        "y": 43.7,
+        "text": "实惠品质好锁",
+        "confidence": 0.8154
+      },
+      {
+        "y": 64.3,
+        "text": "￥16299.00",
+        "confidence": 0.9477
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "英特尔UItra7-270KRTX5070",
+        "confidence": 0.9701
+      },
+      {
+        "y": 23.0,
+        "text": "主机/5060ti5080短剧aiop",
+        "confidence": 0.986
+      },
+      {
+        "y": 43.0,
+        "text": "分期免息 6期实康品质好物",
+        "confidence": 0.7852
+      },
+      {
+        "y": 64.3,
+        "text": "￥11199.00",
+        "confidence": 0.963
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "机械革命翼龙15Air/16X2026",
+        "confidence": 0.9855
+      },
+      {
+        "y": 23.7,
+        "text": "轻薄满功耗游戏本学生电脑",
+        "confidence": 0.995
+      },
+      {
+        "y": 42.3,
+        "text": "京东物流",
+        "confidence": 0.8727
+      },
+      {
+        "y": 43.3,
+        "text": "商品好评常100%",
+        "confidence": 0.8808
+      },
+      {
+        "y": 64.7,
+        "text": "预约商品",
+        "confidence": 0.9983
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "电竞叛客RTX5060X2WOC8",
+        "confidence": 0.9675
+      },
+      {
+        "y": 24.0,
+        "text": "G曜夜电竞游戏直播Ai运算··",
+        "confidence": 0.885
+      },
+      {
+        "y": 43.0,
+        "text": "商品好评率100%团限入都指询",
+        "confidence": 0.8752
+      },
+      {
+        "y": 64.0,
+        "text": "￥4199.00",
+        "confidence": 0.9558
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "七彩虹",
+        "confidence": 0.9994
+      },
+      {
+        "y": 8.7,
+        "text": "（Colorful）酷容i512",
+        "confidence": 0.9486
+      },
+      {
+        "y": 24.0,
+        "text": "400F/13400F/RTX5060电.·",
+        "confidence": 0.9427
+      },
+      {
+        "y": 64.0,
+        "text": "￥4499.00",
+        "confidence": 0.953
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "七彩虹",
+        "confidence": 0.9992
+      },
+      {
+        "y": 9.0,
+        "text": "I（Colorful)",
+        "confidence": 0.9397
+      },
+      {
+        "y": 9.0,
+        "text": "）RTX5060",
+        "confidence": 0.935
+      },
+      {
+        "y": 23.3,
+        "text": "TIUItra配14400F/14490F/..",
+        "confidence": 0.9069
+      },
+      {
+        "y": 42.3,
+        "text": "分期免息3期",
+        "confidence": 0.9714
+      },
+      {
+        "y": 43.7,
+        "text": "实惠好物放心选",
+        "confidence": 0.8758
+      },
+      {
+        "y": 64.0,
+        "text": "￥10799.00",
+        "confidence": 0.9629
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "AMD锐龙R5-5600台式电脑整",
+        "confidence": 0.9962
+      },
+      {
+        "y": 24.0,
+        "text": "机RTX5060ti光追独显GTA6",
+        "confidence": 0.9855
+      },
+      {
+        "y": 43.3,
+        "text": "实惠品质好物",
+        "confidence": 0.9685
+      },
+      {
+        "y": 63.7,
+        "text": "￥3799.00",
+        "confidence": 0.9604
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "英特尔林树推荐i514600KF/R",
+        "confidence": 0.9924
+      },
+      {
+        "y": 24.3,
+        "text": "TX5060Ti主机5070显卡直",
+        "confidence": 0.9709
+      },
+      {
+        "y": 43.7,
+        "text": "买过的都赞不绝日",
+        "confidence": 0.7237
+      },
+      {
+        "y": 64.3,
+        "text": "￥5221.11",
+        "confidence": 0.9686
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "英特尔intel电脑三角洲行动林",
+        "confidence": 0.9826
+      },
+      {
+        "y": 23.3,
+        "text": "树推荐i514600KFRTX506.·",
+        "confidence": 0.9316
+      },
+      {
+        "y": 42.7,
+        "text": "实惠好物放心选",
+        "confidence": 0.9018
+      },
+      {
+        "y": 63.7,
+        "text": "￥5209.00",
+        "confidence": 0.9554
+      }
+    ],
+    [
+      {
+        "y": 8.3,
+        "text": "英特尔（Intel）麦晓雯定制i5",
+        "confidence": 0.9661
+      },
+      {
+        "y": 23.7,
+        "text": "14600KFRTX5060ti主机林··",
+        "confidence": 0.9307
+      },
+      {
+        "y": 42.3,
+        "text": "京东物流",
+        "confidence": 0.7957
+      },
+      {
+        "y": 43.0,
+        "text": "商品好评串98%",
+        "confidence": 0.8814
+      },
+      {
+        "y": 63.0,
+        "text": "￥7332.22",
+        "confidence": 0.9478
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "英特尔",
+        "confidence": 0.9999
+      },
+      {
+        "y": 8.7,
+        "text": "（Intel）酷睿i9-13900",
+        "confidence": 0.922
+      },
+      {
+        "y": 23.3,
+        "text": "F/RTX5080/5070ti设计显卡",
+        "confidence": 0.9817
+      },
+      {
+        "y": 42.7,
+        "text": "实惠品质好物",
+        "confidence": 0.9636
+      },
+      {
+        "y": 64.0,
+        "text": "￥15229.00",
+        "confidence": 0.9601
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "七彩虹",
+        "confidence": 0.9995
+      },
+      {
+        "y": 8.0,
+        "text": "（Colorful）酷客i512",
+        "confidence": 0.9281
+      },
+      {
+        "y": 23.0,
+        "text": "400F/13400F/RTX5060电··",
+        "confidence": 0.9324
+      },
+      {
+        "y": 42.7,
+        "text": "买过的都赞不绝口",
+        "confidence": 0.928
+      },
+      {
+        "y": 63.7,
+        "text": "￥3599.00",
+        "confidence": 0.9532
+      }
+    ],
+    [
+      {
+        "y": 8.0,
+        "text": "英特尔（Intel）麦晓雯定制i5",
+        "confidence": 0.9667
+      },
+      {
+        "y": 23.3,
+        "text": "14600KFRTX5060ti主机林··",
+        "confidence": 0.935
+      },
+      {
+        "y": 42.3,
+        "text": "京东物流",
+        "confidence": 0.9921
+      },
+      {
+        "y": 43.0,
+        "text": "实惠品质好物",
+        "confidence": 0.9367
+      },
+      {
+        "y": 63.3,
+        "text": "￥7332.22",
+        "confidence": 0.9517
+      }
+    ],
+    [
+      {
+        "y": 8.0,
+        "text": "英特尔林树推荐i514600KF/R",
+        "confidence": 0.9908
+      },
+      {
+        "y": 23.7,
+        "text": "TX5060Ti主机5070显卡直-",
+        "confidence": 0.9344
+      },
+      {
+        "y": 42.7,
+        "text": "品质保障安心购",
+        "confidence": 0.9816
+      },
+      {
+        "y": 63.7,
+        "text": "￥5699.00",
+        "confidence": 0.95
+      }
+    ],
+    [
+      {
+        "y": 9.0,
+        "text": "七彩虹",
+        "confidence": 0.9999
+      },
+      {
+        "y": 9.0,
+        "text": "（Colorful）酷容i512",
+        "confidence": 0.9296
+      },
+      {
+        "y": 24.3,
+        "text": "400F/13400F/RTX5060电..·",
+        "confidence": 0.9292
+      },
+      {
+        "y": 43.7,
+        "text": "品质保障安心购",
+        "confidence": 0.9908
+      },
+      {
+        "y": 65.0,
+        "text": "￥3499.00",
+        "confidence": 0.9671
+      }
+    ],
+    [
+      {
+        "y": 9.3,
+        "text": "铭鑫RTX30506GBGDDR6LP",
+        "confidence": 0.995
+      },
+      {
+        "y": 24.3,
+        "text": "迷你光追ITX半高刀卡电竞··",
+        "confidence": 0.9017
+      },
+      {
+        "y": 43.0,
+        "text": "分期免息",
+        "confidence": 0.917
+      },
+      {
+        "y": 43.3,
+        "text": "6期实惠品质好物",
+        "confidence": 0.971
+      },
+      {
+        "y": 65.3,
+        "text": "￥1909.00",
+        "confidence": 0.9536
+      }
+    ],
+    [
+      {
+        "y": 8.3,
+        "text": "自营",
+        "confidence": 0.8899
+      },
+      {
+        "y": 9.0,
+        "text": "机械师",
+        "confidence": 0.9981
+      },
+      {
+        "y": 9.3,
+        "text": "（MACHENIKE）",
+        "confidence": 0.9242
+      },
+      {
+        "y": 24.0,
+        "text": "曙光S高性能游戏台式电脑··",
+        "confidence": 0.9265
+      },
+      {
+        "y": 43.3,
+        "text": "京东物流",
+        "confidence": 0.8021
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评停91%",
+        "confidence": 0.8704
+      },
+      {
+        "y": 65.3,
+        "text": "￥8699.00",
+        "confidence": 0.95
+      }
+    ],
+    [
+      {
+        "y": 9.3,
+        "text": "七彩虹",
+        "confidence": 0.9985
+      },
+      {
+        "y": 9.3,
+        "text": "(Colorful)",
+        "confidence": 0.9827
+      },
+      {
+        "y": 9.7,
+        "text": "RTX5060",
+        "confidence": 0.9952
+      },
+      {
+        "y": 24.0,
+        "text": "TIUltra配14400F/14490F/...",
+        "confidence": 0.8593
+      },
+      {
+        "y": 43.3,
+        "text": "分用免惠",
+        "confidence": 0.7699
+      },
+      {
+        "y": 43.7,
+        "text": "3期",
+        "confidence": 0.9967
+      },
+      {
+        "y": 44.3,
+        "text": "商品好评率98%",
+        "confidence": 0.8422
+      },
+      {
+        "y": 65.0,
+        "text": "￥10799.00",
+        "confidence": 0.9603
+      }
+    ],
+    [
+      {
+        "y": 9.3,
+        "text": "14400FRTX5060主机台式组",
+        "confidence": 0.9943
+      },
+      {
+        "y": 24.0,
+        "text": "装电脑电竞游戏整机",
+        "confidence": 0.9955
+      },
+      {
+        "y": 43.7,
+        "text": "商品好评率100%实惠好物放心选",
+        "confidence": 0.8716
+      },
+      {
+        "y": 65.3,
+        "text": "￥6989.00",
+        "confidence": 0.9508
+      }
+    ],
+    [
+      {
+        "y": 8.7,
+        "text": "华硕14代酷睿i7|RTX4050独显",
+        "confidence": 0.938
+      },
+      {
+        "y": 24.7,
+        "text": "32G+1.5T",
+        "confidence": 0.9958
+      },
+      {
+        "y": 43.7,
+        "text": "京东德流",
+        "confidence": 0.8613
+      },
+      {
+        "y": 43.0,
+        "text": "分期免息6期",
+        "confidence": 0.9414
+      },
+      {
+        "y": 65.3,
+        "text": "￥4677.00",
+        "confidence": 0.9406
+      }
+    ],
+    [
+      {
+        "y": 9.7,
+        "text": "英特尔林树推荐i514600KF/R",
+        "confidence": 0.9728
+      },
+      {
+        "y": 25.3,
+        "text": "TX5060Ti主机5070显卡直··",
+        "confidence": 0.9204
+      },
+      {
+        "y": 45.0,
+        "text": "团限入都客语",
+        "confidence": 0.6773
+      },
+      {
+        "y": 65.7,
+        "text": "￥7099.00",
+        "confidence": 0.9532
+      }
+    ],
+    [
+      {
+        "y": 9.7,
+        "text": "英特尔林树推荐i514600KF/R",
+        "confidence": 0.9815
+      },
+      {
+        "y": 25.3,
+        "text": "TX5060Ti主机5070显卡直.",
+        "confidence": 0.9496
+      },
+      {
+        "y": 45.0,
+        "text": "实惠品质好带",
+        "confidence": 0.7327
+      },
+      {
+        "y": 65.7,
+        "text": "￥6999.00",
+        "confidence": 0.9627
+      }
+    ],
+    [
+      {
+        "y": 9.7,
+        "text": "微星5600/5700X/9600X/650",
+        "confidence": 0.9631
+      },
+      {
+        "y": 25.0,
+        "text": "OXT/3070/7650gre/5060/5..",
+        "confidence": 0.9245
+      },
+      {
+        "y": 45.0,
+        "text": "分期免惠",
+        "confidence": 0.8939
+      },
+      {
+        "y": 44.7,
+        "text": "3期实惠好物放心话",
+        "confidence": 0.8296
+      },
+      {
+        "y": 66.3,
+        "text": "￥6899.00",
+        "confidence": 0.9559
+      }
+    ],
+    [
+      {
+        "y": 9.7,
+        "text": "英特尔UItra7-270KRTX5070",
+        "confidence": 0.9641
+      },
+      {
+        "y": 24.0,
+        "text": "主机/5060ti5080短剧aiop.",
+        "confidence": 0.9568
+      },
+      {
+        "y": 45.0,
+        "text": "实惠好微政心选",
+        "confidence": 0.8303
+      },
+      {
+        "y": 65.7,
+        "text": "￥15499.00",
+        "confidence": 0.9604
+      }
+    ],
+    [
+      {
+        "y": 9.7,
+        "text": "华硕R0G全家桶14600KF/RTX",
+        "confidence": 0.9746
+      },
+      {
+        "y": 25.3,
+        "text": "5060Ti组装电脑主机整机英·",
+        "confidence": 0.9608
+      },
+      {
+        "y": 44.3,
+        "text": "京东物流",
+        "confidence": 0.9313
+      },
+      {
+        "y": 44.7,
+        "text": "实惠好物放心选",
+        "confidence": 0.917
+      },
+      {
+        "y": 66.0,
+        "text": "￥4899.00",
+        "confidence": 0.9544
+      }
+    ],
+    [
+      {
+        "y": 9.7,
+        "text": "英特尔i5i7/RTX5060/4060Ti",
+        "confidence": 0.9768
+      },
+      {
+        "y": 25.0,
+        "text": "台式电脑主机游戏吃鸡三角·",
+        "confidence": 0.9443
+      },
+      {
+        "y": 44.7,
+        "text": "分期免息3期品质保障安心购",
+        "confidence": 0.938
+      },
+      {
+        "y": 65.7,
+        "text": "￥1799.00",
+        "confidence": 0.9501
+      }
+    ]
+  ]
+}
